@@ -5,6 +5,7 @@ import { FogOfWarData } from '../../map/FogOfWarData';
 import { TERRAIN } from '../../map/TerrainTypes';
 import { tileToScreen } from '../../iso/coordinates';
 import { createEcsWorld } from '../world';
+import { WILDLIFE } from '../../config/visualWildlife';
 
 // The system's Phaser side is faked: sprites are plain records, the deer art is ready at once.
 vi.mock('phaser', () => ({ default: {} }));
@@ -34,7 +35,9 @@ function fakeScene(cam: { scrollX: number; scrollY: number }) {
   const sprite = (): FakeSprite => {
     const s: FakeSprite = { visible: true, frame: { name: '0' } };
     const chain = () => s;
-    for (const m of ['setScale', 'setTint', 'setOrigin', 'setFlipX', 'setPosition', 'setDepth']) s[m] = chain;
+    for (const m of ['setScale', 'setOrigin', 'setFlipX', 'setDepth']) s[m] = chain;
+    s.setTint = (t: number) => ((s.tint = t), s);
+    s.setPosition = (x: number, y: number) => ((s.x = x), (s.y = y), s);
     s.setFrame = (f: number) => ((s.frame = { name: String(f) }), s);
     s.setVisible = (v: boolean) => ((s.visible = v), s);
     s.destroy = () => undefined;
@@ -63,6 +66,7 @@ function allVisible(): FogOfWarData {
 
 /** Points the camera at the first herd's home. */
 function camOn(sys: InstanceType<typeof WildlifeSystem>, cam: { scrollX: number; scrollY: number }): void {
+  expect(sys.debugState().herds.length).toBeGreaterThan(0);
   const h = sys.debugState().herds[0]!;
   const s = tileToScreen(h.home);
   cam.scrollX = s.sx - 640;
@@ -124,6 +128,7 @@ describe('WildlifeSystem (M38)', () => {
     const { scene } = fakeScene(cam);
     const sys = new WildlifeSystem(scene, world, meadow(), allVisible(), 5, [{ tx: 5, ty: 5 }], () => true);
     sys.update(16, 16);
+    expect(sys.debugState().herds.length).toBeGreaterThan(0);
     const h = sys.debugState().herds[0]!;
     const d = h.deer[0]!;
     world.add({ position: { tx: d.tx + 2, ty: d.ty }, unit: { unitType: 'scout' } } as never);
@@ -131,12 +136,58 @@ describe('WildlifeSystem (M38)', () => {
     expect(h.deer.some((x) => x.state === 'flee')).toBe(true);
   });
 
-  it('greys the coats in winter and thins the birds', () => {
-    const { scene } = fakeScene({ scrollX: 0, scrollY: 0 });
+  it('greys the coats of shown deer in winter and thins the birds', () => {
+    const cam = { scrollX: 0, scrollY: 0 };
+    const { scene, sprites } = fakeScene(cam);
     const sys = new WildlifeSystem(scene, createEcsWorld(), meadow(), allVisible(), 5, [], () => true);
+    sys.update(16, 16);
+    camOn(sys, cam);
+    sys.update(16, 16);
+    expect(sprites.length).toBeGreaterThan(0);
+    expect(sprites.every((s) => s.tint === 0xffffff)).toBe(true);
     sys.setWinter(1);
+    expect(sprites.every((s) => s.tint === WILDLIFE.winterTint)).toBe(true);
     sys.setClimate({ current: 'clear', previous: 'clear', fade: 1 } as never, { current: 'winter' } as never);
-    expect(sys.debugState().winter).toBe(1);
     expect(sys.debugState().factor).toBeLessThan(1);
+  });
+
+  it('hides a deer for the one frame it is moved off a just-built tile', () => {
+    const cam = { scrollX: 0, scrollY: 0 };
+    const { scene, sprites } = fakeScene(cam);
+    const sys = new WildlifeSystem(scene, createEcsWorld(), meadow(), allVisible(), 5, [], () => true);
+    sys.update(16, 16);
+    camOn(sys, cam);
+    sys.update(16, 16);
+    expect(sprites.some((s) => s.visible)).toBe(true);
+    // Relocate every deer by 2 tiles at once, as stepHerd does off a just-built tile.
+    for (const h of sys.debugState().herds)
+      for (const d of h.deer) {
+        d.tx += 2;
+        d.fromTx = d.tx;
+      }
+    sys.update(0, 0);
+    expect(sprites.every((s) => !s.visible)).toBe(true);
+    sys.update(0, 0);
+    expect(sprites.some((s) => s.visible)).toBe(true);
+  });
+
+  it('skips the water scan while a dry view stays put, rescans when the camera moves', () => {
+    const map = meadow();
+    map.setTile(60, 60, TERRAIN.water);
+    let reads = 0;
+    const counting = { width: 64, height: 64, isPassable: (x: number, y: number) => map.isPassable(x, y), getTile: (x: number, y: number) => (reads++, map.getTile(x, y)) };
+    const cam = { scrollX: 0, scrollY: 0 };
+    const { scene } = fakeScene(cam);
+    const sys = new WildlifeSystem(scene, createEcsWorld(), counting, allVisible(), 5, [], () => true);
+    for (let i = 0; i < 3; i++) sys.update(16, 16); // placement + the first scans
+    const settle = (): number => {
+      const before = reads;
+      for (let i = 0; i < 6; i++) sys.update(WILDLIFE.scanMs, 16);
+      return reads - before;
+    };
+    settle();
+    expect(settle()).toBe(0);
+    cam.scrollX += 400;
+    expect(settle()).toBeGreaterThan(0);
   });
 });

@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { installRecordingCanvas } from './testing/recordingCanvas.testkit';
 import type { Pixels } from './weatherArt';
-import { generateWildlifeArt, paintBirdShadow, paintBirdStrip, paintDrop, paintFish, paintRing, WILDLIFE_KEYS } from './wildlifeArt';
+import { ART_SCALE } from './canvas';
+import { generateWildlifeArt, paintBirdShadow, paintBirdStrip, paintDrop, paintFish, paintRing, WILDLIFE_KEYS, WILDLIFE_WORLD } from './wildlifeArt';
 
 beforeAll(() => installRecordingCanvas());
 
@@ -26,8 +27,11 @@ describe('wildlife art', () => {
     for (const [name, paint] of Object.entries(painters)) {
       const a = paint();
       expect(a.data.length, name).toBe(a.width * a.height * 4);
-      expect(a.width, name).toBeLessThanOrEqual(60);
-      expect(a.height, name).toBeLessThanOrEqual(14);
+      // Painted at ART_SCALE: texture px = world px × ART_SCALE (bird strips hold 4 frames).
+      const world = WILDLIFE_WORLD[name as keyof typeof WILDLIFE_WORLD];
+      const frames = name === 'crow' || name === 'gull' ? 4 : 1;
+      expect(a.width, name).toBe(world.w * ART_SCALE * frames);
+      expect(a.height, name).toBe(world.h * ART_SCALE);
       expect(paint().data, name).toEqual(a.data);
       expect(opaque(a), name).toBeGreaterThan(0);
     }
@@ -35,7 +39,7 @@ describe('wildlife art', () => {
   it('bird strips have four distinct flap frames', () => {
     for (const k of ['crow', 'gull'] as const) {
       const s = paintBirdStrip(k);
-      expect(s.width).toBe(56);
+      expect(s.width).toBe(WILDLIFE_WORLD[k].w * ART_SCALE * 4);
       const fs = [0, 1, 2, 3].map((f) => JSON.stringify(frame(s, f)));
       expect(new Set(fs).size).toBe(4);
     }
@@ -49,6 +53,27 @@ describe('wildlife art', () => {
     };
     expect(lum(paintBirdStrip('crow'))).toBeLessThan(70);
     expect(lum(paintBirdStrip('gull'))).toBeGreaterThan(150);
+  });
+  it('birds are legible: crow ~20×14, gull ~24×14 world px, gull wing tips grey', () => {
+    expect(WILDLIFE_WORLD.crow).toEqual({ w: 20, h: 14 });
+    expect(WILDLIFE_WORLD.gull).toEqual({ w: 24, h: 14 });
+    expect(WILDLIFE_WORLD.fish).toEqual({ w: 16, h: 9 });
+    // Each crow frame covers a good share of its box (not a speck).
+    const crow = paintBirdStrip('crow');
+    const frameArea = (crow.width / 4) * crow.height;
+    expect(opaque(crow) / 4 / frameArea).toBeGreaterThan(0.12);
+    // Gull: some opaque pixels are mid-grey (the wing tips), not all white.
+    const g = paintBirdStrip('gull');
+    let grey = 0;
+    for (let i = 0; i < g.data.length; i += 4) {
+      const v = (g.data[i]! + g.data[i + 1]! + g.data[i + 2]!) / 3;
+      if (g.data[i + 3]! > 200 && v > 50 && v < 140) grey++;
+    }
+    expect(grey).toBeGreaterThan(20);
+  });
+  it('all wildlife textures together stay far under 2 MB', () => {
+    const bytes = Object.values(painters).reduce((n, p) => n + p().data.length, 0);
+    expect(bytes).toBeLessThan(64 * 1024);
   });
   it('registers each texture once, strips as 4 frames', () => {
     const added: string[] = [];

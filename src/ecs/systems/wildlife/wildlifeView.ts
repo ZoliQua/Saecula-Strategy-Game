@@ -1,6 +1,7 @@
 import { visibleAt } from '../../../game/birds';
 import type { Herd } from '../../../game/herd';
-import { ringTiles, type WildlifeMap } from '../../../game/wildlife';
+import { TILE_HEIGHT, TILE_WIDTH } from '../../../config/constants';
+import type { WildlifeMap } from '../../../game/wildlife';
 import { screenToTile, tileToScreen, type TileCoord } from '../../../iso/coordinates';
 import type { ViewRect } from '../../../iso/liveView';
 import { TERRAIN, isSea } from '../../../map/TerrainTypes';
@@ -73,54 +74,90 @@ export function threatsNear(
   return out;
 }
 
+export interface TileBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 /** The tile range a view covers (its four corners in tile space), clamped to the map. */
-function viewTileBox(view: ViewRect, width: number, height: number): { x0: number; y0: number; x1: number; y1: number } {
-  const corners = [
-    screenToTile({ sx: view.x, sy: view.y }),
-    screenToTile({ sx: view.right, sy: view.y }),
-    screenToTile({ sx: view.x, sy: view.bottom }),
-    screenToTile({ sx: view.right, sy: view.bottom }),
-  ];
+export function viewTileBox(view: ViewRect, width: number, height: number): TileBox {
+  const a = screenToTile({ sx: view.x, sy: view.y });
+  const b = screenToTile({ sx: view.right, sy: view.y });
+  const c = screenToTile({ sx: view.x, sy: view.bottom });
+  const d = screenToTile({ sx: view.right, sy: view.bottom });
   return {
-    x0: Math.max(0, Math.floor(Math.min(...corners.map((c) => c.tx)))),
-    y0: Math.max(0, Math.floor(Math.min(...corners.map((c) => c.ty)))),
-    x1: Math.min(width - 1, Math.ceil(Math.max(...corners.map((c) => c.tx)))),
-    y1: Math.min(height - 1, Math.ceil(Math.max(...corners.map((c) => c.ty)))),
+    x0: Math.max(0, Math.floor(Math.min(a.tx, b.tx, c.tx, d.tx))),
+    y0: Math.max(0, Math.floor(Math.min(a.ty, b.ty, c.ty, d.ty))),
+    x1: Math.min(width - 1, Math.ceil(Math.max(a.tx, b.tx, c.tx, d.tx))),
+    y1: Math.min(height - 1, Math.ceil(Math.max(a.ty, b.ty, c.ty, d.ty))),
   };
 }
 
-/** The fish-school tiles (TERRAIN.fish) the viewer sees and the camera shows, in row order. */
-export function fishCandidates(map: WildlifeMap, fog: FogLike, view: ViewRect): TileCoord[] {
-  const out: TileCoord[] = [];
-  const b = viewTileBox(view, map.width, map.height);
-  for (let ty = b.y0; ty <= b.y1; ty++) {
-    for (let tx = b.x0; tx <= b.x1; tx++) {
-      if (map.getTile(tx, ty) !== TERRAIN.fish || !fog.isVisible(tx, ty)) continue;
-      const s = tileToScreen({ tx, ty });
-      if (inView(view, s.sx, s.sy, 0)) out.push({ tx, ty });
-    }
-  }
-  return out;
+/** Tile count of a box (0 when empty). */
+export function boxTiles(b: TileBox): number {
+  return Math.max(0, b.x1 - b.x0 + 1) * Math.max(0, b.y1 - b.y0 + 1);
+}
+
+/** A gull circle prefers open water: sea this many tiles away on all four sides (the circle is 40–90 px wide). */
+const OPEN_WATER_TILES = 2;
+
+export interface WaterScan {
+  /** Seen fish-school tiles in view, row order. */
+  fish: TileCoord[];
+  /**
+   * The seen sea tile in view nearest the view centre (ties: row order),
+   * preferring open water (sea OPEN_WATER_TILES away on all four sides) so
+   * the circling gulls stay over the water. Null: no seen sea in view.
+   */
+  sea: TileCoord | null;
+  /** Tiles examined (≤ the view's tile box). */
+  visited: number;
 }
 
 /**
- * The seen sea tile (open water or a fish school) nearest the view
- * centre, scanning rings outward in row order: the same view always gives
- * the same tile. Null when the view shows no seen water.
+ * One pass over the view's tile box for both the fish jumps and the gull
+ * circle: no ring search, no per-tile allocation (only the results).
  */
-export function seaTileInView(map: WildlifeMap, fog: FogLike, view: ViewRect): TileCoord | null {
-  const c = tileUnder(screenToTile({ sx: (view.x + view.right) / 2, sy: (view.y + view.bottom) / 2 }));
-  // Half the view's extent in tiles (a tile is 64 × 32 px) reaches its corners.
-  const maxR = Math.ceil(view.width / 64 + view.height / 32) + 1;
-  for (let r = 0; r <= maxR; r++) {
-    for (const t of ringTiles(c.tx, c.ty, r)) {
-      if (t.tx < 0 || t.ty < 0 || t.tx >= map.width || t.ty >= map.height) continue;
-      if (!isSea(map.getTile(t.tx, t.ty)) || !fog.isVisible(t.tx, t.ty)) continue;
-      const s = tileToScreen(t);
-      if (inView(view, s.sx, s.sy, 0)) return t;
+export function scanWater(map: WildlifeMap, fog: FogLike, view: ViewRect): WaterScan {
+  const b = viewTileBox(view, map.width, map.height);
+  const fish: TileCoord[] = [];
+  const cx = (view.x + view.right) / 2;
+  const cy = (view.y + view.bottom) / 2;
+  const halfW = TILE_WIDTH / 2;
+  const halfH = TILE_HEIGHT / 2;
+  let best: TileCoord | null = null;
+  let bestScore = Infinity;
+  let visited = 0;
+  for (let ty = b.y0; ty <= b.y1; ty++) {
+    for (let tx = b.x0; tx <= b.x1; tx++) {
+      visited++;
+      const t = map.getTile(tx, ty);
+      if (!isSea(t)) continue;
+      // tileToScreen inline (no allocation).
+      const sx = (tx - ty) * halfW;
+      const sy = (tx + ty) * halfH;
+      if (!inView(view, sx, sy, 0) || !fog.isVisible(tx, ty)) continue;
+      if (t === TERRAIN.fish) fish.push({ tx, ty });
+      const k = OPEN_WATER_TILES;
+      const open =
+        tx - k >= 0 &&
+        ty - k >= 0 &&
+        tx + k < map.width &&
+        ty + k < map.height &&
+        isSea(map.getTile(tx - k, ty)) &&
+        isSea(map.getTile(tx + k, ty)) &&
+        isSea(map.getTile(tx, ty - k)) &&
+        isSea(map.getTile(tx, ty + k));
+      const score = (sx - cx) ** 2 + (sy - cy) ** 2 + (open ? 0 : 1e12);
+      if (score < bestScore) {
+        bestScore = score;
+        best = { tx, ty };
+      }
     }
   }
-  return null;
+  return { fish, sea: best, visited };
 }
 
 /** True when the map holds any sea tile at all (gull scans are skipped on dry maps). */

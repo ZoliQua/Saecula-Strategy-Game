@@ -31,7 +31,7 @@ export const WILDLIFE = {
   grazeFrameMs: 700,
   walkCycleTiles: 1.1,
   runCycleTiles: 2.2,
-  winterTint: 0xb4b0aa,
+  winterTint: 0xa3a6ae,
   scale: 0.8,
   paintBudgetMs: 2,
 } as const;
@@ -50,6 +50,14 @@ export const BIRDS = {
   flapFrameMs: 90,
   shadowAlpha: 0.18,
   maxFlocks: 3,
+  /** Half-width (px) of a crossing flock and of a startled one. */
+  crossSpreadPx: 48,
+  startleSpreadPx: 36,
+  /**
+   * Birds never draw smaller on screen than this share of their world
+   * size: at zoom 0.5 they are shown at 1.4× world size (shadows are not).
+   */
+  minScreenScale: 0.7,
 } as const;
 
 /** Fish jumping out of the water (M38). View-only. */

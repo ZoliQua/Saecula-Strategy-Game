@@ -103,7 +103,10 @@ export class BirdPlanner {
     const count = BIRDS.flock[0] + Math.floor(this.rng() * (BIRDS.flock[1] - BIRDS.flock[0] + 1));
     const birds: Flight['birds'] = [];
     for (let i = 0; i < count; i++) {
-      birds.push({ ox: (this.rng() * 2 - 1) * spread, oy: (this.rng() * 2 - 1) * spread * 0.6, phase: Math.floor(this.rng() * 4) });
+      // Spread evenly across the flock's width with a little jitter, so birds do not pile into one blot.
+      const slot = count > 1 ? (i / (count - 1)) * 2 - 1 : 0;
+      const ox = (slot * 0.8 + (this.rng() * 2 - 1) * 0.2) * spread;
+      birds.push({ ox, oy: (this.rng() * 2 - 1) * spread * 0.6, phase: Math.floor(this.rng() * 4) });
     }
     return birds;
   }
@@ -162,7 +165,7 @@ export class BirdPlanner {
     }
     return {
       kind: 'crow',
-      birds: this.flock(14),
+      birds: this.flock(BIRDS.startleSpreadPx),
       path: 'cross',
       x0,
       y0,
@@ -197,7 +200,7 @@ export class BirdPlanner {
     }
     return {
       kind: 'crow',
-      birds: this.flock(16),
+      birds: this.flock(BIRDS.crossSpreadPx),
       path: 'cross',
       x0,
       y0,
@@ -215,6 +218,8 @@ export class BirdPlanner {
 
   private gullCircle(sea: TileCoord): Flight {
     const s = tileToScreen(sea);
+    // The circle's ground point sits `altitude` below the sea tile, so the drawn gulls circle over the water.
+    const altitude = this.altitude();
     return {
       kind: 'gull',
       birds: this.flock(0.25).map((b, i) => ({ ox: b.ox, oy: b.oy, phase: (b.phase + i) % 4 })),
@@ -224,9 +229,9 @@ export class BirdPlanner {
       x1: s.sx,
       y1: s.sy,
       cx: s.sx,
-      cy: s.sy,
+      cy: s.sy + altitude,
       r: this.range(BIRDS.gullRadiusPx),
-      altitude: this.altitude(),
+      altitude,
       ageMs: 0,
       lifeMs: BIRDS.gullCircleMs * 2,
       rises: false,

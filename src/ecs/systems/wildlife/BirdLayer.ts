@@ -3,6 +3,7 @@ import { BIRDS } from '../../../config/visualWildlife';
 import { BirdPlanner, flightPoint, visibleAt, type BirdInput, type Flight } from '../../../game/birds';
 import { screenToTile } from '../../../iso/coordinates';
 import type { ViewRect } from '../../../iso/liveView';
+import { ART_SCALE } from '../../../iso/art/canvas';
 import { WILDLIFE_KEYS } from '../../../iso/art/wildlifeArt';
 import { inView, tileUnder, type FogLike } from './wildlifeView';
 
@@ -10,6 +11,11 @@ import { inView, tileUnder, type FogLike } from './wildlifeView';
 const BIRD_DEPTH = 8_600;
 /** A circling flock fades in and out over this long (no pop at either end of its life). */
 const FADE_MS = 700;
+
+/** Display scale of a bird image at camera `zoom` (textures are painted at ART_SCALE). */
+export function birdScale(zoom: number): number {
+  return Math.max(1, BIRDS.minScreenScale / Math.max(zoom, 0.01)) / ART_SCALE;
+}
 
 interface BirdSprite {
   readonly bird: Phaser.GameObjects.Image;
@@ -33,8 +39,9 @@ export class BirdLayer {
     const size = BIRDS.maxFlocks * BIRDS.flock[1];
     for (let i = 0; i < size; i++) {
       // Unlit: the birds are in the air, not on the lit ground plane.
-      const bird = scene.add.image(0, 0, WILDLIFE_KEYS.crow, 0).setDepth(BIRD_DEPTH).setVisible(false);
-      const shadow = scene.add.image(0, 0, WILDLIFE_KEYS.shadow).setVisible(false);
+      const bird = scene.add.image(0, 0, WILDLIFE_KEYS.crow, 0).setDepth(BIRD_DEPTH).setScale(1 / ART_SCALE).setVisible(false);
+      // Painted at ART_SCALE; the shadow keeps its world size at every zoom.
+      const shadow = scene.add.image(0, 0, WILDLIFE_KEYS.shadow).setScale(1 / ART_SCALE).setVisible(false);
       this.pool.push({ bird, shadow });
     }
   }
@@ -44,7 +51,9 @@ export class BirdLayer {
     return this.flights.length;
   }
 
-  update(gameMs: number, input: Omit<BirdInput, 'active'>, fog: FogLike, view: ViewRect): void {
+  update(gameMs: number, input: Omit<BirdInput, 'active'>, fog: FogLike, view: ViewRect, zoom = 1): void {
+    // Zoom floor: zoomed far out a bird keeps a readable size on screen.
+    const scale = birdScale(zoom);
     for (const f of this.planner.update(gameMs, { ...input, active: this.flights.length })) this.flights.push(f);
     for (const f of this.flights) f.ageMs += gameMs;
     for (let i = this.flights.length - 1; i >= 0; i--) {
@@ -58,12 +67,15 @@ export class BirdLayer {
         const s = this.pool[n];
         if (!s) break;
         const p = flightPoint(f, b);
+        // The bird shows over seen ground (the tile under its drawn position); its shadow only where that lands on seen ground.
+        const under = tileUnder(screenToTile({ sx: p.x, sy: p.y }));
+        if (!visibleAt(fog, under.tx, under.ty) || !inView(view, p.x, p.y)) continue;
         const ground = tileUnder(screenToTile({ sx: p.groundX, sy: p.groundY }));
-        if (!visibleAt(fog, ground.tx, ground.ty) || !inView(view, p.x, p.y)) continue;
         n++;
         s.bird
           .setTexture(WILDLIFE_KEYS[f.kind], p.frame)
           .setFlipX(p.flip)
+          .setScale(scale)
           .setPosition(p.x, p.y)
           .setAlpha(fade)
           .setVisible(true);
@@ -71,7 +83,7 @@ export class BirdLayer {
           .setPosition(p.groundX, p.groundY)
           .setDepth(ground.tx + ground.ty + 0.2)
           .setAlpha(BIRDS.shadowAlpha * fade)
-          .setVisible(true);
+          .setVisible(visibleAt(fog, ground.tx, ground.ty));
       }
     }
     for (let i = n; i < this.pool.length; i++) this.hide(this.pool[i]);

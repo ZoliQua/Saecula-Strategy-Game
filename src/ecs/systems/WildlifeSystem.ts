@@ -17,15 +17,23 @@ import { settingsStore } from '../../ui/settings';
 import type { EcsWorld } from '../world';
 import { BirdLayer } from './wildlife/BirdLayer';
 import { FishJumpLayer } from './wildlife/FishJumpLayer';
-import { deerVisible, fishCandidates, inView, lerpColor, mapHasSea, seaTileInView, threatsNear, tileUnder, type FogLike } from './wildlife/wildlifeView';
+import { deerVisible, inView, lerpColor, mapHasSea, scanWater, threatsNear, tileUnder, viewTileBox, type FogLike, type TileBox } from './wildlife/wildlifeView';
 
 /** A deer stands on its tile like a unit (renderDepth: tile depth + 0.3, interpolated along the step). */
 const DEER_DEPTH_OFFSET = 0.3;
+/** Dry-view water scans skipped before one re-check (8 × WILDLIFE.scanMs = 2 s of game time). */
+const DRY_RECHECK = 8;
 
 interface DeerSprite {
   readonly sprite: Phaser.GameObjects.Sprite;
   unlight: (() => void) | null;
+  /** Pose of the last drawn frame (a jump off a just-built tile is hidden for one frame). */
+  lastTx: number;
+  lastTy: number;
 }
+
+/** A pose this far (tiles) from the last drawn one is a relocation, not a step: skip that frame. */
+const JUMP_TILES = 1.5;
 
 export interface WildlifeStats {
   herds: number;
@@ -58,6 +66,12 @@ export class WildlifeSystem {
   private seaTile: TileCoord | null = null;
   private startles: TileCoord[] = [];
   private scanMs = Infinity;
+  /** The water scan runs on the frame after the threat scan, so no single frame carries both. */
+  private waterDue = false;
+  /** View tile box of the last water scan that found no seen sea: skipped until the camera moves. */
+  private dryBox: TileBox | null = null;
+  /** Skipped dry scans; after DRY_RECHECK the box is scanned again (a unit may have walked to the shore). */
+  private drySkips = 0;
   private winter = 0;
   private tint = 0xffffff;
   private factor = 1;
@@ -121,22 +135,25 @@ export class WildlifeSystem {
     }
     const view = liveView(this.scene.cameras.main);
     this.scanMs += gameDeltaMs;
-    if (this.scanMs >= WILDLIFE.scanMs) {
+    // At most one scan part per frame: the water scan runs the frame after the threat scan.
+    if (this.waterDue) {
+      this.waterDue = false;
+      this.scanWaterIn(view);
+    } else if (this.scanMs >= WILDLIFE.scanMs) {
       this.scanMs = 0;
       this.scan(herds, view);
+      this.waterDue = this.hasSea;
     }
     // Stepped every frame (cheap) with the scanned threats, so the deer move smoothly.
     herds.forEach((h, i) => stepHerd(h, this.map, this.threats[i] ?? [], gameDeltaMs, this.keepAway));
     this.drawDeer(herds, view);
-    this.birds.update(gameDeltaMs, { view, factor: this.factor, startles: this.startles, seaInView: this.seaTile }, this.fog, view);
+    this.birds.update(gameDeltaMs, { view, factor: this.factor, startles: this.startles, seaInView: this.seaTile }, this.fog, view, this.scene.cameras.main.zoom);
     this.fish?.update(gameDeltaMs, this.fishTiles, this.fog);
   }
 
   private scan(herds: readonly Herd[], view: ViewRect): void {
     const units = [...this.world.with('unit', 'position')];
     this.threats = threatsNear(units, herds, WILDLIFE.calmTiles);
-    this.fishTiles = this.hasSea ? fishCandidates(this.map, this.fog, view) : [];
-    this.seaTile = this.hasSea ? seaTileInView(this.map, this.fog, view) : null;
     // Only units the viewer sees, on screen, startle crows (a hidden scout must not give itself away).
     const seen = units.filter((u) => !u.dying && this.fog.isVisible(u.position.tx, u.position.ty)).map((u) => u.position);
     this.startles = startleTiles(
@@ -146,6 +163,18 @@ export class WildlifeSystem {
       }),
       this.map,
     );
+  }
+
+  private scanWaterIn(view: ViewRect): void {
+    const box = viewTileBox(view, this.map.width, this.map.height);
+    const d = this.dryBox;
+    if (d && d.x0 === box.x0 && d.y0 === box.y0 && d.x1 === box.x1 && d.y1 === box.y1 && ++this.drySkips < DRY_RECHECK) return;
+    this.drySkips = 0;
+    const r = scanWater(this.map, this.fog, view);
+    this.fishTiles = r.fish;
+    this.seaTile = r.sea;
+    // No seen sea in this box: fish (a kind of sea) are none too, so the next scans wait for the camera.
+    this.dryBox = r.sea ? null : box;
   }
 
   private drawDeer(herds: readonly Herd[], view: ViewRect): void {
@@ -162,7 +191,15 @@ export class WildlifeSystem {
           continue;
         }
         const art = this.art!;
-        const e = entry ?? this.createDeer(d);
+        const e = entry ?? this.createDeer(d, pose.tx, pose.ty);
+        const jumped = e.sprite.visible && Math.hypot(pose.tx - e.lastTx, pose.ty - e.lastTy) > JUMP_TILES;
+        e.lastTx = pose.tx;
+        e.lastTy = pose.ty;
+        if (jumped) {
+          // Moved off a tile that was just built on: no one-frame teleport on screen.
+          e.sprite.setVisible(false);
+          continue;
+        }
         const { slot, flip } = headingSlot(pose.facing);
         const f = readyDeerFrame(deerFrameIndex(d.stag, slot, pose.anim, pose.frame));
         const s = tileToScreen(pose);
@@ -186,13 +223,13 @@ export class WildlifeSystem {
     return this.art !== null;
   }
 
-  private createDeer(d: object): DeerSprite {
+  private createDeer(d: object, tx: number, ty: number): DeerSprite {
     const sprite = lit(this.scene.add.sprite(0, 0, DEER_KEY, 0))
       .setScale(1 / ART_SCALE)
       .setTint(this.tint);
     // Cast shadow along the sun, like a unit's (the soft contact shadow is baked into the frames).
     const unlight = LightManager.of(this.scene)?.attachCaster(sprite, DEER_KEY) ?? null;
-    const e = { sprite, unlight };
+    const e = { sprite, unlight, lastTx: tx, lastTy: ty };
     this.deerSprites.set(d, e);
     return e;
   }
@@ -290,6 +327,7 @@ export class WildlifeSystem {
     this.deerSprites.clear();
     this.birds?.destroy();
     this.fish?.destroy();
+    // The small generateWildlifeArt textures (a few KB) stay for the next match, like the weather art.
     // The deer sheet is match art: dropped with the match (a new match bakes it again on first sight).
     if (this.art) releaseDeerArt(this.scene);
   }

@@ -1,3 +1,4 @@
+import { tileToScreen } from '../iso/coordinates';
 import { describe, expect, it } from 'vitest';
 import { BIRDS } from '../config/visualWildlife';
 import { TERRAIN } from '../map/TerrainTypes';
@@ -107,6 +108,21 @@ describe('flightPoint', () => {
         expect([0, 1, 2, 3]).toContain(p.frame);
       });
     }
+  });
+  it('draws circling gulls round the sea tile itself (the ground point is shifted by the altitude)', () => {
+    const [f] = run(new BirdPlanner(5), 300000, { seaInView: { tx: 10, ty: 10 } });
+    const sea = tileToScreen({ tx: 10, ty: 10 });
+    let sy = 0;
+    let n = 0;
+    for (let age = 0; age < f!.lifeMs; age += 350) {
+      f!.ageMs = age;
+      f!.birds.forEach((_, i) => {
+        sy += flightPoint(f!, i).y;
+        n++;
+      });
+    }
+    expect(Math.abs(sy / n - sea.sy)).toBeLessThan(f!.r * 0.5 * 0.3);
+    expect(f!.cy - sea.sy).toBeCloseTo(f!.altitude, 6);
   });
   it('a crossing ends outside the view', () => {
     const [f] = run(new BirdPlanner(5), 120000);
