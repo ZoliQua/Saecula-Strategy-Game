@@ -52,6 +52,7 @@ export class CarryFxSystem {
   /** Per corpse, whether its tile was visible at the last fog re-check. */
   private seen = new WeakMap<Corpse, boolean>();
   private fogMs = 0;
+  // Re-registering a sheet (replaceCanvasTexture fires REMOVE) would wipe its corpses; today sheets register only on first use.
   private readonly onTextureRemoved = (key: string): void => void this.remains?.dropTexture(key);
   private readonly nodes = new Map<number, boolean>();
   private lastFood = new WeakMap<Entity, FoodSource>();

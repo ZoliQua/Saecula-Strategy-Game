@@ -20,7 +20,7 @@ export async function carryTally(page) {
  * M42 worst case: the camera on the human's town centre (zoom 1); 10 swordsmen for the human and 10 for the
  * first AI on passable, visible tiles about 5 tiles apart, each ordered to attack one of the other side
  * (attackIntent), so about a dozen corpses lie by the time sampling starts; plus 6 villagers for the human
- * with loads (2 wood, 2 gold, 2 food; half and full). A page-side 3 s interval (window.__carryTimer) walks the
+ * with loads (2 wood, 2 gold, 2 food; half and nearly full, 0.9, so none walks off to deposit). A page-side 3 s interval (window.__carryTimer) walks the
  * villagers between two tiles about 8 apart (their load refilled, so a drop-off does not empty it) and sends
  * every idle living swordsman at the nearest living enemy one. It changes the match. Returns __remains('stats').
  */
@@ -73,7 +73,8 @@ export async function bringBattle(page) {
     };
     ours.forEach((e, i) => theirs[i] && attack(e, theirs[i]));
     theirs.forEach((e, i) => ours[i] && attack(e, ours[i]));
-    const loads = [['wood', 0.5], ['wood', 1], ['gold', 0.5], ['gold', 1], ['food', 0.5], ['food', 1]];
+    // "Full" is 0.9, not 1: a full villager walks off to deposit (GatheringSystem.handleFull).
+    const loads = [['wood', 0.5], ['wood', 0.9], ['gold', 0.5], ['gold', 0.9], ['food', 0.5], ['food', 0.9]];
     const carriers = [];
     for (const [type, share] of loads) {
       const a = find({ tx: cx - 3, ty: cy - 3 });

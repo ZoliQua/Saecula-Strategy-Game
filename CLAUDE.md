@@ -3977,7 +3977,7 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   textúra (a testek a meglévő lapokat használják, és egyiket sem tartják
   meg); JS-bundle
   < 2 MB gzip.
-- **Állapot (2027-01-19):** kész. Döntések: `src/game/loads.ts` (`loadKindOf`,
+- **Állapot (2027-01-18):** kész. Döntések: `src/game/loads.ts` (`loadKindOf`,
   `loadSize` — fél teherig (`LOADS.bigFrom` 0,5) kicsi, fölötte nagy —,
   `showsLoad`, `foodSourceOf`, `loadPlace`, `loadFrame`) és `src/game/remains.ts`
   (`remainsEligible`, `isLastDeathFrame`, `RemainsBook`: legfeljebb
@@ -4019,8 +4019,8 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   ismeretlen forrásnál az utoljára látott, különben bogyó. Mérve
   (`scripts/perf/`, 1280×720; az új `--battle` a `libCarry.mjs` `bringBattle`-jével
   az ember városházájánál 10–10 kardforgatót küld egymásra (az ember és az
-  első AI oldalán) és 6 terhelt falusit (2 fa, 2 arany, 2 étel; fél és teli)
-  járat, a frametime-é a `--no-carry-fx` az egyenlő feltételű pár, a texmem
+  első AI oldalán) és 6 terhelt falusit (2 fa, 2 arany, 2 étel; fél és teli;
+  a mérések után a „teli” 0,9 lett, lásd lent) járat, a frametime-é a `--no-carry-fx` az egyenlő feltételű pár, a texmem
   minden sorban kiírja a `loadMB`-t; a gép terhelt: 1 perces load a futások
   elején 15–33, kivéve a `naval6 --battle` futást (116) és a 4. pár
   bekapcsolt futását (136), a 3. pár kikapcsolt futásának mintavétele előtt 94):
@@ -4050,19 +4050,24 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   illetve 0,93 / 0,93 / 1,00 / 0,90 ms (medián 0,93): **+0,025 ms**. A 3. pár
   kikapcsolt és a 4. pár bekapcsolt futása a külső terhelési csúcs alatt
   futott. Egy pár nélküli első próba (bekapcsolva): p95 1,8, átlag 1,14 ms. A
-  `REMAINS.max` és `hardMax` nem változott. A teljes tesztcsomag **5297 teszt**
-  (3 kihagyott; 488 fájl), `tsc` és `eslint src` hibátlan, `smoke:input` 5/5.
-  Nyitva hagyott apróságok: a szállítóhajóba szálló és a harangra menedékbe
+  `REMAINS.max` és `hardMax` nem változott. A záró átnézés után: a
+  `CarryFxSystem` bekötését egységteszt őrzi (`CarryFxSystem.test.ts`: egy
+  haldoklóból egy test, a textúra `REMOVE` eseménye eldobja a lap testeit, a
+  `destroy` leveszi a figyelőt, a fejlesztői ki/be kapcsoló üríti a terheket és
+  a testeket); a `--battle` mérésben a 4–6 látott teher oka, hogy a teli
+  falusi (`carrying = capacity`) a `GatheringSystem` szerint lerakni indul és a
+  következő visszatöltésig üres — a mérőeszköz „teli” terhe ezért 0,9 (a
+  nagy méretű teher marad, a fenti mérések még az 1-es értékkel készültek). A
+  teljes tesztcsomag **5301 teszt** (3 kihagyott; 489 fájl), `tsc` és
+  `eslint src` hibátlan, `smoke:input` 5/5. Nyitva hagyott apróságok: a szállítóhajóba szálló és a harangra menedékbe
   menő falusi terhét böngésző nem ellenőrizte (a test képe eltűnik, a
   `loadLook` ezt fedi); a gabonás kosarat csak egységteszt fedi (a próbameccsen
   nem volt farm); épület mögött fekvő testet nem rendeztünk be (a mélység a
   haldokló testé −0,05, ugyanazon a mezőnkénti skálán); egyes irányokban (a
   hátsó nézetek, NW/N) a halálanimáció utolsó képkockája térdelő, roskadt
   alaknak látszik, nem fekvőnek (a meglévő halál-grafika, nem az M42-é); a
-  `CarryFxSystem` bekötésére (a látott-halmaz és a textúra-figyelő) nincs
-  egységteszt; a `--battle` mérésben a 6 terhelt falusiból a pillanatfelvétel
-  4–6 terhet mutat (a falusik mind terheltek és láthatók, a különbséget nem
-  vizsgáltuk); a kinézetet csak fej nélküli képernyőképek ellenőrizték
+  kb. 90 KB-os teher-szalag a meccsek között is a memóriában marad (mint az M38
+  kis élővilág-textúrái); a kinézetet csak fej nélküli képernyőképek ellenőrizték
   (tesztjáték kell).
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**

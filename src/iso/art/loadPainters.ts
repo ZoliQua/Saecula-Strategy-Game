@@ -163,7 +163,7 @@ function woodAlong(big: boolean): Paint {
     ...top.map((dx): [number, number, number] => [CX + dx - 0.6, B - r - rowH, r]),
   ];
   const faces = stack(...ends.map(([cx, cy, rr], i) => endLog(cx, cy, rr, i + 1)));
-  return stack(faces, ropeLoop(ends, B - r - rowH / 2), faces);
+  return stack(faces, ropeLoop(ends, B - r - rowH / 2));
 }
 
 // ---- gold ------------------------------------------------------------------------------------

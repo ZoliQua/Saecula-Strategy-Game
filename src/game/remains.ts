@@ -34,7 +34,6 @@ export function darken(color: number, k: number): number {
 
 interface Entry<T> {
   readonly item: T;
-  readonly born: number;
   fadeAt: number;
 }
 
@@ -52,7 +51,7 @@ export class RemainsBook<T> {
   /** Adds an item; returns the items dropped past the hard ceiling (oldest first). */
   add(item: T, nowMs: number): T[] {
     this.now = Math.max(this.now, nowMs);
-    this.entries.push({ item, born: nowMs, fadeAt: nowMs + REMAINS.lifeMs });
+    this.entries.push({ item, fadeAt: nowMs + REMAINS.lifeMs });
     let solid = this.solidAt(this.now);
     for (const e of this.entries) {
       if (solid <= REMAINS.max) break;
