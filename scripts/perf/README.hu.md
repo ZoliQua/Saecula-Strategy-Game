@@ -31,7 +31,12 @@ mapjével együtt szélesség × magasság × 4 bájtnak számít. A terep-darab
 külön is szerepelnek, azzal együtt, hogy hány van teljes, háromnegyedes és
 fél felbontásban a memóriában, és külön a tetők hó-rétegei (`snow~*`, csak a
 saját képük: az épület normal mapjét kölcsönzik) és az időjárás
-részecske-textúrái (`fx_weather_*`); a JSON az összeget a textúrakulcs
+részecske-textúrái (`fx_weather_*`), valamint az élővilág textúrái
+(`wildlife_*`: a szarvaslap a normal mapjével és az árnyékával, a madár- és
+halképkockák, M38). A Phaser a normal mapet a kép méretével adja meg, ezért az
+összeg a fél méretű normal mapet (egységlapok, szarvas) teljes méretben
+számolja; a `wildlifeMB` minden élővilág-vásznat a saját, feltöltött méretén
+számol, a `wildlifeTallyMB` az összeg szokása szerint. A JSON az összeget a textúrakulcs
 előtagja szerint is csoportosítja.
 
 A csúcsot a szkript a textúra-kerettel veti össze: szárazföldi térképen
@@ -86,5 +91,7 @@ hibánál 1-es kóddal lép ki.
 | `--season` | csak a frametime: rögzített évszak (`cycle` — váltakozó, `spring`, `summer`, `autumn`, `winter`) |
 | `--weather` | csak a frametime: kényszerített időjárás a bemelegítés után (`clear`, `rain`, `storm`, `snow`, `fog`), 16×-os sebességgel beúsztatva a mintavétel előtt |
 | `--onset` | csak a frametime (télen): mintavétel közben 2 s-onként minden tető hó-rétegét eldobja és újrafesti |
+| `--wildlife` | mindkettő: egy szarvascsordát a látómezőbe hoz (`window.__wildlife('herd')`), és megvárja, amíg a szarvaslap teljesen kisül (140 képkocka); a texmem tengeres térképen ezután egy látott halrajon egy halugrást is megvár; az élővilág statisztikáját kiírja (M38). A texmem a városházák bejárása után, a frametime a bemelegítés és az időjárás után teszi, és a csordával a képen vesz mintát |
+| `--no-wildlife` | csak a frametime: a főmenüben, a meccs indulása előtt kikapcsolja az élővilág megjelenítési beállítását — a `--wildlife` egyenlő feltételű párja |
 
 Az eredmény JSON-ként a `scripts/perf/results/` alá kerül (a git figyelmen kívül hagyja).

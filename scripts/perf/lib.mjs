@@ -80,11 +80,15 @@ export async function openPage(pw, { width, height, gpu = false }) {
   return { browser, page, errors };
 }
 
-/** Opens the game, waits for the main menu, then starts GameScene on `setup` and waits until the match runs. */
-export async function startMatch(page, url, setup) {
+/**
+ * Opens the game, waits for the main menu, then starts GameScene on `setup` and waits until the match runs.
+ * `beforeStart(page)`, if given, runs at the main menu (for example to change a display setting).
+ */
+export async function startMatch(page, url, setup, beforeStart = null) {
   await page.goto(url);
   await page.waitForFunction(() => !!window.__game && window.__game.scene.isActive('MainMenuScene'), null, { timeout: 120_000 });
   await page.waitForTimeout(1000);
+  if (beforeStart) await beforeStart(page);
   const t0 = Date.now();
   await page.evaluate((s) => {
     const g = window.__game;
@@ -260,7 +264,8 @@ export async function aim(page, zoom, fx, fy) {
  * Texture memory as the texture manager holds it: width × height × 4 of
  * every source and data source (normal maps), in MB; terrain chunks of
  * the running map separately, the M37 roof snow overlays (snow~*, own
- * albedo only) and weather particle textures (fx_weather_*), and stream
+ * albedo only), weather particle textures (fx_weather_*) and the M38
+ * wildlife textures (wildlife_*, normal maps and the deer shadow included), and stream
  * counts per resolution level.
  */
 export async function textureTally(page) {
@@ -274,6 +279,8 @@ export async function textureTally(page) {
     let snow = 0;
     let snowCount = 0;
     let weather = 0;
+    let wildlife = 0;
+    let wildlifeTally = 0;
     const groups = {};
     for (const key of g.textures.getTextureKeys()) {
       const t = g.textures.get(key);
@@ -291,6 +298,14 @@ export async function textureTally(page) {
         snowCount++;
       }
       if (key.startsWith('fx_weather_')) weather += bytes;
+      // M38: the deer sheet (albedo, its normal map data source and wildlife_deer#shadow) and the bird and fish frames.
+      // Phaser gives a data source the albedo's size (setDataSource), so the total above counts the deer's
+      // half-size normal map at full size, as it does every unit sheet's; wildlifeMB counts what is uploaded:
+      // each source canvas at its own size (wildlifeTallyMB keeps the total's convention).
+      if (key.startsWith('wildlife_')) {
+        wildlifeTally += bytes;
+        for (const s of sources) wildlife += (s.source?.width ?? s.width ?? 0) * (s.source?.height ?? s.height ?? 0) * 4;
+      }
     }
     const st = chunks.stats();
     const mb = (b) => Math.round((b / 1048576) * 10) / 10;
@@ -298,8 +313,73 @@ export async function textureTally(page) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 25)
       .map(([k, v]) => [k, mb(v)]);
-    return { totalMB: mb(all), terrainMB: mb(terrain), snowMB: mb(snow), snowCount, weatherMB: mb(weather), groups: Object.fromEntries(top), chunks: { full: st.full, mid: st.mid ?? 0, half: st.half } };
+    return { totalMB: mb(all), terrainMB: mb(terrain), snowMB: mb(snow), snowCount, weatherMB: mb(weather), wildlifeMB: Math.round((wildlife / 1048576) * 100) / 100, wildlifeTallyMB: Math.round((wildlifeTally / 1048576) * 100) / 100, groups: Object.fromEntries(top), chunks: { full: st.full, mid: st.mid ?? 0, half: st.half } };
   });
+}
+
+/**
+ * M38 wildlife worst case: brings the nearest deer herd into sight
+ * (window.__wildlife('herd')), keeps the camera on it until the deer sheet is
+ * fully baked (140 frames, painted in time slices only while a deer shows),
+ * and on a map with sea centres the camera on a seen fish school until a fish
+ * jumps. Returns window.__wildlife('stats').
+ */
+export async function bringWildlife(page, { sea = false, timeoutMs = 90_000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  // Herd placement and the art are lazy (first enabled update): let a few frames pass first.
+  await page.waitForFunction(() => !!window.__wildlife?.('stats'), null, { timeout: 30_000 });
+  const brought = await page.evaluate(() => window.__wildlife('herd'));
+  if (!brought) console.log('wildlife: no seen spot for a herd near the view centre');
+  for (;;) {
+    const st = await page.evaluate(() => window.__wildlife('stats'));
+    if (st.deerFramesPainted >= 140) break;
+    if (Date.now() > deadline) {
+      console.log(`wildlife: deer bake incomplete (${st.deerFramesPainted} / 140 frames)`);
+      break;
+    }
+    // A herd that fled out of sight stops the bake: bring it back.
+    if (st.shownDeer === 0) await page.evaluate(() => window.__wildlife('herd'));
+    await page.waitForTimeout(500);
+  }
+  if (sea) {
+    const school = await page.evaluate(async () => {
+      const { TERRAIN } = await import('/src/map/TerrainTypes.ts');
+      const sc = window.__game.scene.getScene('GameScene');
+      const fog = sc.runner.fogData;
+      const map = sc.mapData;
+      for (let ty = 0; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          if (map.getTile(tx, ty) !== TERRAIN.fish || !fog.isVisible(tx, ty)) continue;
+          const cam = sc.cameras.main;
+          cam.setZoom(1);
+          cam.centerOn((tx - ty) * 32, (tx + ty) * 16 + 16);
+          return [tx, ty];
+        }
+      }
+      return null;
+    });
+    if (!school) console.log('wildlife: no seen fish school');
+    else {
+      const until = Date.now() + 30_000;
+      let seen = false;
+      while (Date.now() < until && !seen) {
+        seen = (await page.evaluate(() => window.__wildlife('stats').jumps)) > 0;
+        if (!seen) await page.waitForTimeout(250);
+      }
+      console.log(seen ? `wildlife: a fish jumped at ${school.join(',')}` : `wildlife: no fish jump in 30 s at ${school.join(',')}`);
+    }
+  }
+  const stats = await page.evaluate(() => window.__wildlife('stats'));
+  console.log(`wildlife: ${JSON.stringify(stats)}`);
+  return stats;
+}
+
+/** Sets the M38 wildlife display setting (settingsStore, persisted like the settings screen does). */
+export async function setWildlife(page, on) {
+  await page.evaluate(async (v) => {
+    const { settingsStore } = await import('/src/ui/settings.ts');
+    settingsStore.getState().setWildlife(v);
+  }, on);
 }
 
 /** Writes `data` as JSON under scripts/perf/results/ and returns the path. */
