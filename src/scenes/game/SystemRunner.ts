@@ -438,9 +438,9 @@ export class SystemRunner {
     this.wind.setClimate(w, s);
   }
 
-  /** The render-only effects the dev hooks reach (window.__wildlife, __trails, __wind). */
+  /** The render-only effects the dev hooks reach (window.__wildlife, __trails, __wind, __buildfx). */
   devFx(): DevFx {
-    return { wildlife: this.wildlife, trails: this.trails, wind: this.wind };
+    return { wildlife: this.wildlife, trails: this.trails, wind: this.wind, buildings: this.buildingFx };
   }
 
   /** The tile under the camera centre (the audio listener). */

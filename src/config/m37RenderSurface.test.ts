@@ -49,6 +49,11 @@ const RENDER_ONLY = [
   'ecs/systems/wind/LeafLayer.ts',
   'ecs/systems/wind/leafPlan.ts',
   'iso/art/leafArt.ts',
+  'iso/art/scaffoldArt.ts',
+  'iso/scaffoldTextures.ts',
+  'ecs/systems/buildingFx/BuildingScaffold.ts',
+  'ecs/systems/buildingFx/ForgeSparks.ts',
+  'ecs/systems/buildingFx/forgeAnchors.ts',
 ];
 
 const isSource = (f: string) => f.endsWith('.ts') && !/\.(test|testkit|sim\.test)\.ts$/.test(f) && !f.endsWith('.d.ts');

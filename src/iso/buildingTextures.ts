@@ -24,6 +24,7 @@ import type { FlagAnchor, GlowPoint, LitArt } from './art/lighting/normalLayer';
 import type { AnchoredLight } from './art/lighting/buildingLights';
 import type { VolumePoint } from './art/lighting/shadowGeometry';
 import type { RoofPolygon } from './art/lighting/roofFaces';
+import { releaseScaffoldFor } from './scaffoldTextures';
 import { releaseSnowFor } from './snowTextures';
 
 /**
@@ -99,9 +100,10 @@ export function rebaseCivArt(host: TextureHost, owners: ReadonlyMap<CivId, numbe
 
 type TextureHost = Pick<Phaser.Scene, 'textures'>;
 
-/** Removes a building texture, dropping first the snow overlay that borrows its normal map. */
+/** Removes a building texture, dropping first the snow overlay that borrows its normal map (and its scaffold overlay). */
 function removeTexture(host: TextureHost, key: string): void {
   releaseSnowFor(host, key);
+  releaseScaffoldFor(host, key);
   host.textures.remove(key);
 }
 

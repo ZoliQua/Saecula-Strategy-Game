@@ -18,7 +18,7 @@ export const SCAFFOLD = {
   /** Building types never scaffolded. */
   skipTypes: ['wall', 'farm', 'wonder'],
   /** Distance between vertical poles. */
-  poleEveryPx: 14,
+  poleEveryPx: 20,
   /** Distance between horizontal ledgers. */
   ledgerEveryPx: 11,
   /** How far the scaffold sticks out past the silhouette. */
