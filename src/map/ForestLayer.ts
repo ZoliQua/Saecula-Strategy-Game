@@ -5,12 +5,16 @@ import { LightManager, lit } from '../iso/art/lighting/LightManager';
 import { shadowKey } from '../iso/art/lighting/litTextures';
 import { shearQuad, type Pt2 } from '../iso/art/lighting/shadowGeometry';
 import { SHADOW_DEPTH } from '../iso/art/lighting/CastShadows';
+import { isSwayPipeline, setSceneWindClock } from '../iso/art/lighting/IsoLightPipeline';
+import { swayLightsActive, writeSwayQuad, type SwayTarget } from '../iso/art/lighting/swayQuad';
+import { isDeciduous } from '../game/wind';
 import { TREE_VARIANTS } from '../iso/art/trees';
 import type { Box, CoverSource, PlacedCover } from '../iso/coverage';
 import { frameCover } from '../iso/frameCover';
 import { DECOR_ORIGIN_Y, decorKeys } from '../iso/textures';
 import { depthRow, lowerBound, treePlacement, visibleRows, type ForestSource } from './forestLayout';
 import { FOG_UNEXPLORED, type FogOfWarData } from './FogOfWarData';
+import { cpuRotation, rotatedCorners, treeQuads } from './forestSway';
 import { TERRAIN } from './TerrainTypes';
 
 /** Trees draw just above units' ground decals on their row (units sit at +0.3). */
@@ -193,6 +197,7 @@ export class ForestLayer implements CoverSource {
   /** Per frame: the sway clock. */
   update(time: number): void {
     this.time = time;
+    setSceneWindClock(this.scene, time);
     this.sway = this.scene.cameras.main.zoom >= TERRAIN_LOOK.swayMinZoom;
   }
 
@@ -212,6 +217,9 @@ export class ForestLayer implements CoverSource {
     const unit = pipeline.setGameObject(obj, obj.frame);
     const tint = Phaser.Renderer.WebGL.Utils.getTintAppendFloatAlpha(0xffffff, camera.alpha * obj.alpha);
     const m = (camera as unknown as { matrix: Matrix }).matrix;
+    // GPU sway (M40) only where the vertex shader decodes the tag and draws at all; else the old rigid rotation.
+    const gpu = this.sway && isSwayPipeline(pipeline) && swayLightsActive(pipeline);
+    const zoom = camera.zoom;
     const end = view.right + REACH_X;
     for (let k = lowerBound(row.xs, view.x - REACH_X); k < row.ids.length && (row.xs[k] ?? Infinity) <= end; k++) {
       const id = row.ids[k] ?? 0;
@@ -223,24 +231,59 @@ export class ForestLayer implements CoverSource {
       const left = -0.5 * w;
       const top = -this.originY * h;
       const ph = this.phase[id] ?? 0;
-      const rot = this.sway ? Math.sin(this.time * 0.0011 + ph) * 0.025 + Math.sin(this.time * 0.0031 + ph * 2) * 0.008 : 0;
-      const c = Math.cos(rot);
-      const sn = Math.sin(rot);
       const ox = (this.x[id] ?? 0) - camera.scrollX;
       const oy = (this.y[id] ?? 0) - camera.scrollY;
-      const X = (lx: number, ly: number) => m.getX(ox + lx * c - ly * sn, oy + lx * sn + ly * c);
-      const Y = (lx: number, ly: number) => m.getY(ox + lx * c - ly * sn, oy + lx * sn + ly * c);
-      const right = left + w;
-      const bottom = top + h;
+      if (gpu) {
+        for (const q of treeQuads(left, top, w, h, f, this.originY, zoom)) {
+          for (const c of q) {
+            const lx = c.x;
+            c.x = m.getX(ox + lx, oy + c.y);
+            c.y = m.getY(ox + lx, oy + c.y);
+          }
+          writeSwayQuad(pipeline as unknown as SwayTarget, obj, q[0], q[1], q[2], q[3], tint, ph, f.glTexture);
+        }
+        continue;
+      }
+      const [a, b, c, d] = rotatedCorners(left, top, w, h, this.sway ? cpuRotation(this.time, ph) : 0);
+      const X = (p: Pt2) => m.getX(ox + p[0], oy + p[1]);
+      const Y = (p: Pt2) => m.getY(ox + p[0], oy + p[1]);
       pipeline.batchQuad(
         obj,
-        X(left, top), Y(left, top),
-        X(left, bottom), Y(left, bottom),
-        X(right, bottom), Y(right, bottom),
-        X(right, top), Y(right, top),
+        X(a), Y(a), X(b), Y(b), X(c), Y(c), X(d), Y(d),
         f.u0, f.v0, f.u1, f.v1,
         tint, tint, tint, tint, 0, f.glTexture, unit,
       );
+    }
+  }
+
+  /**
+   * Standing, explored deciduous trees whose trunk base is inside `view` ± `margin`
+   * (falling leaves, M40): base x, crown y (0.65 of the sprite up), crown width
+   * (half the sprite) and the tile.
+   */
+  forEachLeafTree(
+    view: { x: number; y: number; right: number; bottom: number },
+    margin: number,
+    fn: (x: number, crownY: number, crownW: number, tx: number, ty: number) => void,
+  ): void {
+    const texture = this.scene.textures.get(decorKeys.trees);
+    const { first, last } = visibleRows(view.y - margin, view.bottom + margin, this.map.width + this.map.height - 1, 16, 16);
+    const w = this.map.width;
+    for (let r = Math.max(0, first); r <= Math.min(this.rowAt.length - 1, last); r++) {
+      const row = this.rowAt[r];
+      if (!row) continue;
+      const end = view.right + margin;
+      for (let k = lowerBound(row.xs, view.x - margin); k < row.ids.length && (row.xs[k] ?? Infinity) <= end; k++) {
+        const id = row.ids[k] ?? 0;
+        if (this.alive[id] !== 1 || this.hidden(id)) continue;
+        const frame = this.frame[id] ?? 0;
+        if (!isDeciduous(frame >> 1)) continue;
+        const y = this.y[id] ?? 0;
+        if (y < view.y - margin || y > view.bottom + margin) continue;
+        const f = texture.get(frame);
+        const s = this.scale[id] ?? 1;
+        fn(this.x[id] ?? 0, y - 0.65 * f.cutHeight * s, 0.5 * f.cutWidth * s, id % w, Math.floor(id / w));
+      }
     }
   }
 

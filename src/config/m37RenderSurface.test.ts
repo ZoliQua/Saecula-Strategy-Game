@@ -39,6 +39,8 @@ const RENDER_ONLY = [
   'iso/art/trailArt.ts',
   'iso/art/lighting/isoLightVert.ts',
   'iso/art/lighting/swayQuad.ts',
+  'map/forestSway.ts',
+  'map/SwayBush.ts',
 ];
 
 const isSource = (f: string) => f.endsWith('.ts') && !/\.(test|testkit|sim\.test)\.ts$/.test(f) && !f.endsWith('.d.ts');
