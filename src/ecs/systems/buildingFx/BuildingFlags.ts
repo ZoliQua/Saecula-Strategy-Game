@@ -10,6 +10,8 @@ import type { EcsWorld } from '../../world';
 interface Flown {
   key: string;
   color: number;
+  /** The sprite the cloths follow (a re-created sprite re-attaches them). */
+  sprite: object;
 }
 
 /**
@@ -63,10 +65,10 @@ export class BuildingFlags {
       }
       const color = playerColor(e.owner?.playerId ?? 1);
       const was = this.flown.get(e);
-      // A re-skin (age-up) brings new anchors; a conversion of owner a new colour.
-      if (was?.key !== key || was.color !== color) {
+      // A re-skin (age-up) brings new anchors, a conversion a new colour, a new sprite a new target.
+      if (was?.key !== key || was.color !== color || was.sprite !== sprite) {
         this.overlay.attach(e, sprite, anchors, color);
-        this.flown.set(e, { key, color });
+        this.flown.set(e, { key, color, sprite });
       }
       const show = sprite.visible && !e.dying && (!e.underConstruction || isWonderStageKey(key));
       const half = sprite.displayWidth / 2 + m;

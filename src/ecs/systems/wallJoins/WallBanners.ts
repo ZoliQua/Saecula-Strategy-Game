@@ -8,6 +8,7 @@ import { lit } from '../../../iso/art/lighting/LightManager';
 import { wallBannerAnchor } from '../../../iso/art/walls/paintWall';
 import { pieceHasPost } from '../../../iso/art/walls/wallPiece';
 import { flagClock } from '../../../iso/flagOverlay';
+import { liveView } from '../../../iso/liveView';
 import type { AgeId, CivId } from '../../../types';
 
 const SCALE = 1 / ART_SCALE;
@@ -17,10 +18,13 @@ const SCALE = 1 / ART_SCALE;
  * (M41) tinted with the owner's colour, flying from the pole painted on
  * post pieces in the scene's wind (frame, length and tilt from the shared
  * flag clock, as the building flags), so wall textures need no team
- * variants. Render proxies only.
+ * variants. Outside the live view (+ FLAGS.viewMarginPx) a banner keeps
+ * its last pose (a fresh one hangs calm). Render proxies only.
  */
 export class WallBanners {
   private readonly banners = new Map<object, Phaser.GameObjects.Image>();
+  /** Banners posed at least once (an unposed banner off view still gets its calm pose). */
+  private readonly posed = new WeakSet<Phaser.GameObjects.Image>();
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -41,8 +45,15 @@ export class WallBanners {
     const [dx, dy] = wallBannerAnchor(age, civ);
     const x = sprite.x + dx;
     const y = sprite.y + dy;
+    const view = liveView(this.scene.cameras.main);
+    const m = FLAGS.viewMarginPx;
+    const inView = x > view.x - m && x < view.right + m && y > view.y - m && y < view.bottom + m;
+    if (!inView && this.posed.has(banner)) return;
+    this.posed.add(banner);
     const { wave, tSec, wind } = flagClock(this.scene);
-    const pose = flagPose(wave, flagOffset(x, y), wind.dir, wind.strength, gust(x, y, tSec, wind.dir, wind.strength));
+    const pose = inView
+      ? flagPose(wave, flagOffset(x, y), wind.dir, wind.strength, gust(x, y, tSec, wind.dir, wind.strength))
+      : flagPose(0, 0, wind.dir, 0, 1);
     banner
       .setPosition(x, y)
       .setFrame(flagFrame(1, pose.frame))

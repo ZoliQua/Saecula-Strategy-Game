@@ -93,6 +93,18 @@ describe('BuildingFlags', () => {
     expect(flags.stats().shown).toBe(2);
   });
 
+  it('re-attaches to a replaced sprite', () => {
+    const { world, images, flags } = setup();
+    const e = building(world, 'tc1', {}, { x: 10, y: 10 });
+    flags.update(world as never);
+    const old = e.sprite as unknown as { visible: boolean };
+    (e as unknown as { sprite: unknown }).sprite = { ...old, x: 50 };
+    old.visible = false;
+    flags.update(world as never);
+    expect(shown(images)).toBe(1);
+    expect(images.find((i) => i.visible)?.x).toBe(50);
+  });
+
   it('frees the cloths when the building leaves the world', () => {
     const { world, images, flags } = setup();
     const e = building(world, 'tc2');

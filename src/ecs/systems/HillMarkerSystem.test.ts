@@ -239,7 +239,7 @@ describe('HillMarkerSystem (M19)', () => {
     for (let frame = 0; frame < HILL_ART_FRAMES; frame++) {
       // Step the flag clock one standard frame (M41: the cloth follows it, not the time).
       if (frame > 0) stepStandardFrame(scene);
-      marker.update(frame * HILL_MARK.flag.frameMs);
+      marker.update(frame * 140);
       for (const part of parts()) {
         const box = partBox(part);
         for (const spot of spots) {

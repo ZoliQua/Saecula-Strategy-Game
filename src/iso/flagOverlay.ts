@@ -56,6 +56,13 @@ interface Entry {
   readonly anchors: readonly FlagAnchor[];
   readonly images: Image[];
   mode: Mode;
+  /** Sprite state the still pose was made from (a moved, re-sorted or faded sprite re-poses it). */
+  stillKey: string;
+}
+
+/** Cheap fingerprint of the sprite state a still cloth depends on. */
+function spriteKey(s: SpriteLike): string {
+  return `${s.x},${s.y},${s.depth},${s.alpha},${s.scaleX},${s.scaleY},${s.flipX ? 1 : 0}`;
 }
 
 /**
@@ -74,10 +81,10 @@ export class FlagOverlay {
   attach(owner: object, sprite: SpriteLike, anchors: readonly FlagAnchor[], color: number): void {
     this.detach(owner);
     const images = anchors.map(() => this.acquire().setTint(color).setOrigin(FLAGS.origin.x, FLAGS.origin.y).setVisible(false));
-    this.entries.set(owner, { sprite, anchors, images, mode: 'hidden' });
+    this.entries.set(owner, { sprite, anchors, images, mode: 'hidden', stillKey: '' });
   }
 
-  /** Shows or hides `owner`'s cloths; `waving` false holds them on frame 0 (posed once). */
+  /** Shows or hides `owner`'s cloths; `waving` false holds them on frame 0 (posed again only when the sprite moved or changed depth, alpha or scale). */
   pose(owner: object, show: boolean, waving: boolean): void {
     const e = this.entries.get(owner);
     if (!e) return;
@@ -86,9 +93,11 @@ export class FlagOverlay {
       e.mode = 'hidden';
       return;
     }
-    if (!waving && e.mode === 'still') return;
-    const { wave, tSec, wind } = flagClock(this.scene);
     const s = e.sprite;
+    const key = waving ? '' : spriteKey(s);
+    if (!waving && e.mode === 'still' && e.stillKey === key) return;
+    e.stillKey = key;
+    const { wave, tSec, wind } = flagClock(this.scene);
     const kx = Math.abs(s.scaleX) * ART_SCALE;
     const ky = s.scaleY * ART_SCALE;
     const flip = s.flipX ? -1 : 1;

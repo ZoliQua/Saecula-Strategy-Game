@@ -124,6 +124,27 @@ describe('FlagOverlay', () => {
     expect(overlay.count()).toEqual({ shown: 2, waving: 0 });
   });
 
+  it('re-poses a still cloth only when its sprite moved or changed depth or alpha', () => {
+    const { overlay, images } = setup();
+    const s = { ...sprite };
+    overlay.attach(B, s, anchors, 1);
+    overlay.pose(B, true, false);
+    const moves: number[] = [];
+    const setPos = images[0]!.setPosition as (x: number, y: number) => FakeImage;
+    images[0]!.setPosition = (x: number, y: number) => (moves.push(x), setPos(x, y));
+    overlay.pose(B, true, false);
+    expect(moves).toHaveLength(0);
+    s.x = 140;
+    overlay.pose(B, true, false);
+    expect(images[0]!.x).toBe(130);
+    s.depth = 9;
+    overlay.pose(B, true, false);
+    s.alpha = 0.5;
+    overlay.pose(B, true, false);
+    overlay.pose(B, true, false);
+    expect(moves).toHaveLength(3);
+  });
+
   it('waves through frames as the clock runs', () => {
     const { overlay, images, scene } = setup();
     setSceneWind(scene, { strength: 1, dir: { x: 1, y: 0 } });

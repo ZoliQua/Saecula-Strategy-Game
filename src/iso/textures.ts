@@ -3,7 +3,6 @@ import { MENU_CIV } from '../config/civs';
 import { BUILDING_SPECS } from '../ecs/archetypes/building';
 import { buildingTexture, registerLitArt } from './buildingTextures';
 import { paintConstructionSite } from './art/buildings';
-import { paintWallBanner } from './art/walls/wallBanner';
 import { generateFlagArt } from './art/flagArt';
 import { paintCrown } from './art/crown';
 import { HILL_ART, HILL_ART_FRAMES } from './art/hillArt';
@@ -68,7 +67,6 @@ export const FX_KEYS = {
   debris: 'fx_debris',
   glow: 'fx_glow',
   explosion: 'fx_explosion',
-  wallBanner: 'fx_wall_banner',
   crown: 'fx_crown',
   hillPole: 'fx_hill_pole',
   hillFlag: 'fx_hill_flag',
@@ -168,11 +166,6 @@ function generateCombatFx(scene: Phaser.Scene): void {
     if (scene.textures.exists(key)) continue;
     const strip = paint();
     registerStrip(scene, key, strip, strip.width / HILL_ART_FRAMES, HILL_ART_FRAMES);
-  }
-  if (!scene.textures.exists(FX_KEYS.wallBanner)) {
-    const banner = paintWallBanner();
-    registerCanvas(scene, FX_KEYS.wallBanner, banner);
-    attachNormalMap(scene, FX_KEYS.wallBanner, normalMapFor(banner, null, FOLIAGE_DERIVE));
   }
   generateFlagArt(scene);
   if (!scene.textures.exists(FX_KEYS.explosion)) {
