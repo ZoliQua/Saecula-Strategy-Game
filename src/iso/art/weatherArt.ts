@@ -127,7 +127,7 @@ export function fogVeilPixels(): Pixels {
   return p;
 }
 
-function toCanvas(p: Pixels): HTMLCanvasElement {
+export function toCanvas(p: Pixels): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(p.width, p.height);
   const img = ctx.createImageData(p.width, p.height);
   img.data.set(p.data);

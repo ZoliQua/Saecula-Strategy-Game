@@ -35,3 +35,28 @@ export const WILDLIFE = {
   scale: 0.8,
   paintBudgetMs: 2,
 } as const;
+
+/** Crow and gull flights (M38). View-only. */
+export const BIRDS = {
+  flock: [5, 9],
+  passEveryMs: [25000, 60000],
+  winterFactor: 0.4,
+  startleCooldownMs: 30000,
+  startleZoneTiles: 6,
+  flySpeedPx: 70,
+  altitude: [60, 110],
+  gullCircleMs: 14000,
+  gullRadiusPx: [40, 90],
+  flapFrameMs: 90,
+  shadowAlpha: 0.18,
+  maxFlocks: 3,
+} as const;
+
+/** Fish jumping out of the water (M38). View-only. */
+export const FISH_JUMP = {
+  everyMs: [3500, 9000],
+  durationMs: 900,
+  arcPx: 18,
+  ringMs: 1100,
+  drops: 4,
+} as const;
