@@ -37,6 +37,7 @@ const RENDER_ONLY = [
   'ecs/systems/trails/WorkLayer.ts',
   'ecs/systems/trails/trailView.ts',
   'iso/art/trailArt.ts',
+  'iso/art/flagArt.ts',
   'iso/art/lighting/isoLightVert.ts',
   'iso/art/lighting/swayQuad.ts',
   'map/forestSway.ts',

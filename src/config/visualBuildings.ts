@@ -44,7 +44,7 @@ export const FLAGS = {
   frames: 8,
   big: { w: 26, h: 15 },
   small: { w: 18, h: 11 },
-  origin: { x: 0.04, y: 0.1 },
+  origin: { x: 0.04, y: 0.15 },
   /** Frames per second: calm + wind × strength × gust. */
   rate: { calm: 1.2, wind: 5.5 },
   /** Cloth length factor; `full` = strength × gust at which it is fully out. */

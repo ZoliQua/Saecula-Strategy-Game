@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CIV_IDS } from '../../config/civs';
-import type { AgeId } from '../../types';
+import { FLAGS } from '../../config/visual';
+import type { AgeId, CivId } from '../../types';
 import type { LitArt } from './lighting/normalLayer';
-import { lightingData, PIN_TEAM } from './testing/pinnedArt.testkit';
+import { lightingData, PIN_TEAM, PINNED_BUILDING_TYPES } from './testing/pinnedArt.testkit';
 import { hashPainting, installRecordingCanvas, type RecordedCanvas } from './testing/recordingCanvas.testkit';
 
 /*
@@ -83,48 +84,67 @@ describe('IsoPainter live flag cloth', () => {
   });
 });
 
-describe.each(CIV_IDS)('%s town centre in live mode', (civ) => {
-  it.each(AGES)('age %s: one anchor per flag() call, each at a painted pole top', (age) => {
-    painter.setLiveFlagCloth(true);
-    const tops: Array<readonly [number, number]> = [];
-    let identity = true;
-    const orig = painter.IsoPainter.prototype.flag;
-    const spy = vi.spyOn(painter.IsoPainter.prototype, 'flag').mockImplementation(function (this: InstanceType<typeof painter.IsoPainter>, u, v, z, pole, team, big, still) {
-      const t = this.ctx.getTransform();
-      const o = t.transformPoint(new DOMPoint(0, 0));
-      const one = t.transformPoint(new DOMPoint(1, 1));
-      if (o.x !== 0 || o.y !== 0 || one.x !== 1 || one.y !== 1) identity = false;
-      if (!still) {
-        const [x, y] = this.p(u, v, z);
-        tops.push([x, y - pole]);
-      }
-      orig.call(this, u, v, z, pole, team, big, still);
-    });
-    let art: LitArt;
-    try {
-      art = buildings.paintBuilding('town_center', PIN_TEAM, age, civ, false);
-    } finally {
-      spy.mockRestore();
+/** One painting of the pin list (`<type>@<age>` or `wonder~s<stage>`). */
+type PinCase = readonly [string, () => LitArt];
+
+function pinCases(civ: CivId): PinCase[] {
+  const cases: PinCase[] = [];
+  for (const age of AGES)
+    for (const type of PINNED_BUILDING_TYPES) cases.push([`${type}@${age}`, () => buildings.paintBuilding(type, PIN_TEAM, age, civ, false)]);
+  for (const stage of [1, 2, 3] as const) cases.push([`wonder~s${stage}`, () => buildings.paintWonderStage(stage, civ)]);
+  return cases;
+}
+
+/** Paints in live mode, spying on flag(): the pole tops of the live (non-still) flags and whether every flag() ran untransformed. */
+function paintSpied(paint: () => LitArt): { art: LitArt; tops: Array<readonly [number, number]>; identity: boolean } {
+  painter.setLiveFlagCloth(true);
+  const tops: Array<readonly [number, number]> = [];
+  let identity = true;
+  const orig = painter.IsoPainter.prototype.flag;
+  const spy = vi.spyOn(painter.IsoPainter.prototype, 'flag').mockImplementation(function (this: InstanceType<typeof painter.IsoPainter>, u, v, z, pole, team, big, still) {
+    const t = this.ctx.getTransform();
+    const o = t.transformPoint(new DOMPoint(0, 0));
+    const one = t.transformPoint(new DOMPoint(1, 1));
+    if (o.x !== 0 || o.y !== 0 || one.x !== 1 || one.y !== 1) identity = false;
+    if (!still) {
+      const [x, y] = this.p(u, v, z);
+      tops.push([x, y - pole]);
     }
-    expect(identity).toBe(true);
-    const flags = art.flags ?? [];
-    expect(flags.length).toBe(tops.length);
-    counted.set(`${civ}@${age}`, flags.length);
-    const log = (art.canvas as unknown as RecordedCanvas).log;
-    const { width, height } = art.canvas;
-    // A symmetric trim keeps the centre and the bottom: the point moves with the crop.
-    const trimL = 7;
-    const trimT = 31;
-    flags.forEach((a, i) => {
-      const [px, py] = flagArt.flagTexturePoint(width, height, a);
-      const [tx, ty] = flagArt.flagTexturePoint(width - 2 * trimL, height - trimT, a);
-      expect(tx).toBeCloseTo(px - trimL, 9);
-      expect(ty).toBeCloseTo(py - trimT, 9);
-      const top = tops[i] ?? [NaN, NaN];
-      // The hanging point sits one px right of and below the pole top (on the 2 px pole stroke).
-      expect(Math.hypot(px - 1 - top[0], py - 1 - top[1])).toBeLessThan(1e-9);
-      expect(log).toContain(`lineTo(${top[0]},${top[1]})`);
-    });
+    orig.call(this, u, v, z, pole, team, big, still);
+  });
+  try {
+    return { art: paint(), tops, identity };
+  } finally {
+    spy.mockRestore();
+  }
+}
+
+describe.each(CIV_IDS)('%s buildings in live mode', (civ) => {
+  it('every pinned painting: one anchor per flag() call, each at a painted pole top, its cloth inside the frame', () => {
+    const problems: string[] = [];
+    for (const [name, paint] of pinCases(civ)) {
+      const { art, tops, identity } = paintSpied(paint);
+      if (!identity) problems.push(`${name}: flag() under a transform`);
+      const flags = art.flags ?? [];
+      if (flags.length !== tops.length) problems.push(`${name}: ${flags.length} anchors for ${tops.length} flags`);
+      if (name.startsWith('town_center@')) counted.set(`${civ}@${name.slice(-1)}`, flags.length);
+      const log = (art.canvas as unknown as RecordedCanvas).log;
+      const { width, height } = art.canvas;
+      flags.forEach((a, i) => {
+        const [px, py] = flagArt.flagTexturePoint(width, height, a);
+        // A symmetric trim keeps the centre and the bottom: the point moves with the crop.
+        const [tx, ty] = flagArt.flagTexturePoint(width - 14, height - 31, a);
+        if (Math.abs(tx - (px - 7)) > 1e-9 || Math.abs(ty - (py - 31)) > 1e-9) problems.push(`${name}: trim moves the point`);
+        const top = tops[i] ?? [NaN, NaN];
+        // The hanging point sits one px right of and below the pole top (on the 2 px pole stroke).
+        if (Math.hypot(px - 1 - top[0], py - 1 - top[1]) > 1e-9) problems.push(`${name}: anchor ${i} off its pole top`);
+        if (!log.includes(`lineTo(${top[0]},${top[1]})`)) problems.push(`${name}: pole ${i} not painted`);
+        const w = a.big ? FLAGS.big.w : FLAGS.small.w;
+        // The stamped cloth spans x px − 1 .. px − 1 + w and rises about 1.5 px above the hanging point.
+        if (px - 1 < 0 || px - 1 + w > width || py - 2 < 0) problems.push(`${name}: cloth ${i} leaves the frame`);
+      });
+    }
+    expect(problems).toEqual([]);
   });
 });
 
