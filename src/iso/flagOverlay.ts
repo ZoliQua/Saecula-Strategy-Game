@@ -26,7 +26,20 @@ export interface FlagClock {
   readonly wind: SceneWind;
 }
 
-const clocks = new WeakMap<object, { wave: number; tSec: number }>();
+interface Clock {
+  wave: number;
+  tSec: number;
+  wind: SceneWind;
+}
+
+/** One clock object per scene, updated in place (no allocation per pose). */
+const clocks = new WeakMap<object, Clock>();
+
+function clockOf(scene: object): Clock {
+  let c = clocks.get(scene);
+  if (!c) clocks.set(scene, (c = { wave: 0, tSec: 0, wind: sceneWind(scene) }));
+  return c;
+}
 
 /**
  * Advances the scene's flag clock (once per frame, real ms): the wave phase
@@ -34,18 +47,21 @@ const clocks = new WeakMap<object, { wave: number; tSec: number }>();
  * step (tab switch) counts as FLAGS.maxStepMs.
  */
 export function tickFlagClock(scene: object, realDtMs: number): void {
-  let c = clocks.get(scene);
-  if (!c) clocks.set(scene, (c = { wave: 0, tSec: 0 }));
+  const c = clockOf(scene);
   const dt = Math.min(FLAGS.maxStepMs, Math.max(0, Number.isFinite(realDtMs) ? realDtMs : 0));
   const { strength } = sceneWind(scene);
   c.wave = advanceWave(c.wave, dt, strength, 1);
   c.tSec += dt / 1000;
 }
 
-/** The scene's flag clock (wave 0 before the first tick) and its wind. */
+/**
+ * The scene's flag clock (wave 0 before the first tick) and its current wind.
+ * The same object is returned (and updated) every call: read it, don't keep it.
+ */
 export function flagClock(scene: object): FlagClock {
-  const c = clocks.get(scene);
-  return { wave: c?.wave ?? 0, tSec: c?.tSec ?? 0, wind: sceneWind(scene) };
+  const c = clockOf(scene);
+  c.wind = sceneWind(scene);
+  return c;
 }
 
 type Image = Phaser.GameObjects.Image;
@@ -57,12 +73,30 @@ interface Entry {
   readonly images: Image[];
   mode: Mode;
   /** Sprite state the still pose was made from (a moved, re-sorted or faded sprite re-poses it). */
-  stillKey: string;
+  sx: number;
+  sy: number;
+  sDepth: number;
+  sAlpha: number;
+  sScaleX: number;
+  sScaleY: number;
+  sFlip: boolean;
 }
 
-/** Cheap fingerprint of the sprite state a still cloth depends on. */
-function spriteKey(s: SpriteLike): string {
-  return `${s.x},${s.y},${s.depth},${s.alpha},${s.scaleX},${s.scaleY},${s.flipX ? 1 : 0}`;
+/** True when the still pose of `e` was made from the sprite's current state. */
+function stillFits(e: Entry, s: SpriteLike): boolean {
+  return (
+    e.sx === s.x && e.sy === s.y && e.sDepth === s.depth && e.sAlpha === s.alpha && e.sScaleX === s.scaleX && e.sScaleY === s.scaleY && e.sFlip === s.flipX
+  );
+}
+
+function stamp(e: Entry, s: SpriteLike): void {
+  e.sx = s.x;
+  e.sy = s.y;
+  e.sDepth = s.depth;
+  e.sAlpha = s.alpha;
+  e.sScaleX = s.scaleX;
+  e.sScaleY = s.scaleY;
+  e.sFlip = s.flipX;
 }
 
 /**
@@ -81,7 +115,7 @@ export class FlagOverlay {
   attach(owner: object, sprite: SpriteLike, anchors: readonly FlagAnchor[], color: number): void {
     this.detach(owner);
     const images = anchors.map(() => this.acquire().setTint(color).setOrigin(FLAGS.origin.x, FLAGS.origin.y).setVisible(false));
-    this.entries.set(owner, { sprite, anchors, images, mode: 'hidden', stillKey: '' });
+    this.entries.set(owner, { sprite, anchors, images, mode: 'hidden', sx: NaN, sy: NaN, sDepth: NaN, sAlpha: NaN, sScaleX: NaN, sScaleY: NaN, sFlip: false });
   }
 
   /** Shows or hides `owner`'s cloths; `waving` false holds them on frame 0 (posed again only when the sprite moved or changed depth, alpha or scale). */
@@ -94,16 +128,16 @@ export class FlagOverlay {
       return;
     }
     const s = e.sprite;
-    const key = waving ? '' : spriteKey(s);
-    if (!waving && e.mode === 'still' && e.stillKey === key) return;
-    e.stillKey = key;
+    if (!waving && e.mode === 'still' && stillFits(e, s)) return;
+    stamp(e, s);
     const { wave, tSec, wind } = flagClock(this.scene);
     const kx = Math.abs(s.scaleX) * ART_SCALE;
     const ky = s.scaleY * ART_SCALE;
     const flip = s.flipX ? -1 : 1;
-    e.anchors.forEach((a, i) => {
+    for (let i = 0; i < e.anchors.length; i++) {
+      const a = e.anchors[i];
       const img = e.images[i];
-      if (!img) return;
+      if (!a || !img) continue;
       const x = s.x + a.dx * kx * flip;
       const y = s.y + a.dy * ky;
       const pose = waving
@@ -117,7 +151,7 @@ export class FlagOverlay {
         .setDepth(s.depth + FLAGS.depth)
         .setAlpha(s.alpha)
         .setVisible(true);
-    });
+    }
     e.mode = waving ? 'waving' : 'still';
   }
 

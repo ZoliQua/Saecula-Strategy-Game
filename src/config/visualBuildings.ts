@@ -34,6 +34,8 @@ export const SCAFFOLD = {
   fadeOutMs: 700,
   /** Depth offset above the building. */
   depth: 0.012,
+  /** Buildings this far outside the live camera view get no scaffold (world px). */
+  viewMarginPx: 160,
   /** The unbuilt part of the building drawn as a faint plan. */
   ghost: { alpha: 0.16, tint: 0xe8dcc0, depth: 0.0002 },
 } as const;

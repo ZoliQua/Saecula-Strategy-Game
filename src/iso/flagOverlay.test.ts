@@ -75,6 +75,16 @@ describe('flag clock', () => {
     expect(flagClock(a).tSec).toBeCloseTo(0.1, 9);
   });
 
+  it('hands out one clock object per scene, updated in place, with the current wind', () => {
+    const scene = {};
+    const c = flagClock(scene);
+    tickFlagClock(scene, 40);
+    expect(flagClock(scene)).toBe(c);
+    expect(c.tSec).toBeCloseTo(0.04, 9);
+    setSceneWind(scene, { strength: 0.9, dir: { x: 0, y: 1 } });
+    expect(flagClock(scene).wind.strength).toBe(0.9);
+  });
+
   it('starts at wave 0 with the scene wind', () => {
     const scene = {};
     setSceneWind(scene, { strength: 0.3, dir: { x: 0, y: 1 } });
@@ -143,6 +153,28 @@ describe('FlagOverlay', () => {
     overlay.pose(B, true, false);
     overlay.pose(B, true, false);
     expect(moves).toHaveLength(3);
+  });
+
+  it('re-poses a still cloth when its sprite changes scale or flips, and not again after', () => {
+    const { overlay, images } = setup();
+    const s = { ...sprite };
+    overlay.attach(B, s, anchors, 1);
+    overlay.pose(B, true, false);
+    let moves = 0;
+    const setPos = images[0]!.setPosition as (x: number, y: number) => FakeImage;
+    images[0]!.setPosition = (x: number, y: number) => (moves++, setPos(x, y));
+    s.scaleX = 0.25;
+    overlay.pose(B, true, false);
+    s.scaleY = 0.25;
+    overlay.pose(B, true, false);
+    s.flipX = true;
+    overlay.pose(B, true, false);
+    for (let i = 0; i < 5; i++) overlay.pose(B, true, false);
+    expect(moves).toBe(3);
+    // Hidden then shown again: posed once more.
+    overlay.pose(B, false, false);
+    overlay.pose(B, true, false);
+    expect(moves).toBe(4);
   });
 
   it('waves through frames as the clock runs', () => {

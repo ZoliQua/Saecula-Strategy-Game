@@ -28,6 +28,8 @@ export class BuildingFlags {
   private readonly flown = new Map<Entity, Flown>();
   private readonly unsubscribe: () => void;
   private devWaving = true;
+  /** Reused every frame: the in-view buildings that may wave, with their distance to the view centre. */
+  private readonly wavers: Array<{ e: Entity; d: number }> = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -53,7 +55,8 @@ export class BuildingFlags {
     const m = FLAGS.viewMarginPx;
     const cx = view.x + view.width / 2;
     const cy = view.y + view.height / 2;
-    const wavers: Array<{ e: Entity; d: number }> = [];
+    const wavers = this.wavers;
+    let n = 0;
     let cloths = 0;
     for (const e of world.with('building')) {
       const sprite = e.sprite;
@@ -75,10 +78,17 @@ export class BuildingFlags {
       const inView =
         sprite.x > view.x - half && sprite.x < view.right + half && sprite.y > view.y - m && sprite.y - sprite.displayHeight < view.bottom + m;
       if (show && inView && this.devWaving) {
-        wavers.push({ e, d: (sprite.x - cx) ** 2 + (sprite.y - cy) ** 2 });
+        const d = (sprite.x - cx) ** 2 + (sprite.y - cy) ** 2;
+        const w = wavers[n];
+        if (w) {
+          w.e = e;
+          w.d = d;
+        } else wavers.push({ e, d });
+        n++;
         cloths += anchors.length;
       } else this.overlay.pose(e, show, false);
     }
+    wavers.length = n;
     if (cloths > FLAGS.maxInView) wavers.sort((a, b) => a.d - b.d);
     let waving = 0;
     for (const { e } of wavers) {

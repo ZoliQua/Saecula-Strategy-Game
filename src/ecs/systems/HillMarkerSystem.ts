@@ -89,7 +89,7 @@ export class HillMarkerSystem {
     const breath = look.status === 'held' && !this.waiting() ? Math.sin((time / M.breatheMs) * Math.PI * 2) : 0;
     proxies.glow.setAlpha((1 + M.breatheDepth * breath) / (1 + M.breatheDepth));
     const cloth = CLOTH[look.status];
-    // The standards fly on the scene's flag clock (M41), so they wave with the building flags.
+    // The standards fly on the scene's flag clock (M41), so they wave with the building flags (one frame behind: BuildingFxSystem ticks it later).
     const step = (flagClock(this.scene).wave * M.flag.frames) / FLAGS.frames;
     proxies.standards.forEach(({ tile, pole, cloth: image, swords }, i) => {
       const seen = this.fog.get(tile.tx, tile.ty) !== FOG_UNEXPLORED;

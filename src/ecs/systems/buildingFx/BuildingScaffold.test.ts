@@ -65,13 +65,13 @@ function setup(type = 'barracks', key = 'barracks~a') {
         return i;
       },
     },
-    cameras: { main: { worldView: { x: -500, y: -500, right: 500, bottom: 500 } } },
+    cameras: { main: { width: 1000, height: 1000, zoom: 1, scrollX: -500, scrollY: -500 } },
     textures: { exists: (k: string) => !gone.has(k) },
   } as unknown as Phaser.Scene;
   const world = new World<Entity>();
   const sprite = { texture: { key }, frame: { width: 120, height: 200 }, visible: true, x: 0, y: 0, displayWidth: 60, displayHeight: 100, originX: 0.5, originY: 1, flipX: false, rotation: 0, depth: 5, alpha: 0.8 };
   const e = world.add({ building: { type, footprint: { width: 3, height: 3 } }, sprite, underConstruction: { elapsed: 50, totalTime: 100 } } as unknown as Entity) as Site;
-  return { sys: new BuildingScaffold(scene, world as never), world, images, e, sprite };
+  return { sys: new BuildingScaffold(scene, world as never), world, images, e, sprite, scene };
 }
 
 const shown = (images: FakeImage[]) => images.filter((i) => i.visible && i.texture.key !== '__DEFAULT');
@@ -171,6 +171,30 @@ describe('BuildingScaffold', () => {
     world.remove(e);
     expect(shown(images)).toEqual([]);
     expect(sys.stats()).toEqual({ scaffolds: 0, ghosts: 0 });
+  });
+
+  it('keeps the pool and overlays while a site rises off view, frees them once none rises', () => {
+    const { sys, world, e, sprite } = setup();
+    sys.update(world as never, 0);
+    sprite.x = 5000;
+    for (let t = 16; t <= 4 * SCAFFOLD.fadeOutMs; t += 16) sys.update(world as never, t);
+    expect(released).not.toHaveBeenCalled();
+    // Finished off view: nothing rises any more, so the textures go after the fade time.
+    world.removeComponent(e, 'underConstruction' as never);
+    const done = 4 * SCAFFOLD.fadeOutMs;
+    for (let t = done; t <= done + 2 * SCAFFOLD.fadeOutMs; t += 16) sys.update(world as never, t);
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('culls against the live camera view (scroll and zoom), not last frame\'s worldView', () => {
+    const { sys, world, images, sprite, scene } = setup();
+    sprite.x = 1400;
+    sys.update(world as never, 0);
+    expect(shown(images)).toEqual([]);
+    const cam = scene.cameras.main as unknown as { scrollX: number };
+    cam.scrollX = 600;
+    sys.update(world as never, 16);
+    expect(sys.stats()).toEqual({ scaffolds: 1, ghosts: 1 });
   });
 
   it('releases a site that leaves the view and shows it again on return', () => {

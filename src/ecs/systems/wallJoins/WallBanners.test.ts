@@ -48,6 +48,7 @@ describe('WallBanners (M41)', () => {
     const frames = new Set<number>();
     for (let i = 0; i < 40; i++) {
       tickFlagClock(scene, 50);
+      banners.beginFrame();
       banners.sync(owner, post(400, 300), 1, 1, 'hungarian', 0xff0000, true);
       frames.add(images[0]!.frame);
     }
@@ -61,14 +62,29 @@ describe('WallBanners (M41)', () => {
     const far = post(800 + FLAGS.viewMarginPx + 50, 300);
     for (let i = 0; i < 20; i++) {
       tickFlagClock(scene, 50);
+      banners.beginFrame();
       banners.sync(owner, far, 1, 1, 'hungarian', 0xff0000, true);
     }
     expect(images[0]!.poses).toBe(1);
     expect(images[0]!.visible).toBe(true);
     // Scrolled into view: it waves again.
     (scene.cameras.main as { scrollX: number }).scrollX = 500;
+    // Same frame: the view taken at beginFrame still holds it off view.
+    banners.sync(owner, far, 1, 1, 'hungarian', 0xff0000, true);
+    expect(images[0]!.poses).toBe(1);
+    banners.beginFrame();
     banners.sync(owner, far, 1, 1, 'hungarian', 0xff0000, true);
     expect(images[0]!.poses).toBe(2);
+  });
+
+  it('takes the camera view once per frame, not per banner', async () => {
+    const live = await import('../../../iso/liveView');
+    const spy = vi.spyOn(live, 'liveView');
+    const { banners } = setup();
+    banners.beginFrame();
+    for (let i = 0; i < 10; i++) banners.sync({}, post(100 + i * 10, 300), 1, 1, 'hungarian', 0xff0000, true);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 
   it('a hidden banner is not posed', () => {

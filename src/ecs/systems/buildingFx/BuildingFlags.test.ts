@@ -134,6 +134,24 @@ describe('BuildingFlags', () => {
     expect(images).toHaveLength(2);
   });
 
+  it('reuses its waver list frame to frame and forgets buildings that left the view', async () => {
+    const { world, flags } = setup();
+    const near = building(world, 'tc1', {}, { x: 20, y: 10 });
+    const far = building(world, 'tc1', {}, { x: 300, y: 100 });
+    flags.update(world as never);
+    const list = (flags as unknown as { wavers: unknown[] }).wavers;
+    expect(list).toHaveLength(2);
+    (near.sprite as unknown as { x: number }).x = 5000;
+    const { FlagOverlay } = await import('../../../iso/flagOverlay');
+    const pose = vi.spyOn(FlagOverlay.prototype, 'pose');
+    flags.update(world as never);
+    expect((flags as unknown as { wavers: unknown[] }).wavers).toBe(list);
+    expect(list).toHaveLength(1);
+    expect(pose.mock.calls.filter((c) => c[2]).map((c) => c[0])).toEqual([far]);
+    pose.mockRestore();
+    expect(flags.stats()).toEqual({ shown: 2, waving: 1 });
+  });
+
   it('a building outside the view holds its cloth still', () => {
     const { world, flags } = setup();
     building(world, 'tc1', {}, { x: 5000, y: 0 });

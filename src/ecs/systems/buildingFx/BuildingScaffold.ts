@@ -3,6 +3,7 @@ import { SCAFFOLD } from '../../../config/visual';
 import { lit } from '../../../iso/art/lighting/LightManager';
 import { BUILDING_LIGHT, isWonderStageKey } from '../../../iso/buildingTextures';
 import { showsTexture } from '../../../iso/damageTextures';
+import { liveView, type ViewRect } from '../../../iso/liveView';
 import { releaseAllScaffold, scaffoldKeyFor, scaffoldTexture } from '../../../iso/scaffoldTextures';
 import type { Entity } from '../../components';
 import type { EcsWorld } from '../../world';
@@ -12,9 +13,6 @@ import { fadeOutAlpha, ghostCrop, scaffoldCrop, wantsScaffold } from './scaffold
 
 type Sprite = Phaser.GameObjects.Sprite;
 type Image = Phaser.GameObjects.Image;
-
-/** Buildings this far outside the camera view get no scaffold (world px). */
-const VIEW_MARGIN = 160;
 
 interface Site {
   scaffold: Image | null;
@@ -40,7 +38,11 @@ export class BuildingScaffold {
   private readonly budget = new FrameBudget(SCAFFOLD.paintBudgetMs);
   private readonly unsubscribe: () => void;
   private enabled = true;
-  /** Real time a site or a fading scaffold was last seen (textures go after SCAFFOLD.fadeOutMs without any). */
+  /**
+   * Real time a scaffolded site (in view or not) or a fading scaffold was last
+   * seen: the pool and the overlay textures go only after SCAFFOLD.fadeOutMs
+   * without any, so scrolling away from a rising building does not repaint it.
+   */
   private lastSeen = -Infinity;
   private holding = false;
 
@@ -71,7 +73,7 @@ export class BuildingScaffold {
 
   update(world: EcsWorld, realNow: number): void {
     if (!this.enabled) return;
-    const view = this.scene.cameras.main.worldView;
+    const view = liveView(this.scene.cameras.main);
     const inUse = new Set<string>();
     for (const s of this.sites.values()) if (s.scaffold) inUse.add(s.scaffold.texture.key);
     this.budget.begin();
@@ -87,12 +89,17 @@ export class BuildingScaffold {
         this.fadeOut(e, sprite, realNow);
         continue;
       }
-      if (isWonderStageKey(key) || !wantsScaffold(e.building.type, sprite.frame.height) || !sprite.visible || !nearView(sprite, view)) {
+      if (isWonderStageKey(key) || !wantsScaffold(e.building.type, sprite.frame.height)) {
         this.release(e);
         continue;
       }
+      // Still rising, even off view or in fog: keep the pool and the overlays.
       this.lastSeen = realNow;
       this.holding = true;
+      if (!sprite.visible || !nearView(sprite, view)) {
+        this.release(e);
+        continue;
+      }
       const roofs = BUILDING_LIGHT.get(key)?.roofs ?? [];
       const overlay = scaffoldTexture(this.scene, key, e.building.footprint.width, inUse, this.budget.more, roofs);
       if (!overlay) {
@@ -203,7 +210,8 @@ function match(img: Image, sprite: Sprite): Image {
   return img.setPosition(sprite.x, sprite.y).setRotation(sprite.rotation);
 }
 
-function nearView(sprite: Sprite, view: Phaser.Geom.Rectangle): boolean {
-  const m = VIEW_MARGIN + sprite.displayWidth / 2;
-  return sprite.x > view.x - m && sprite.x < view.right + m && sprite.y > view.y - VIEW_MARGIN && sprite.y - sprite.displayHeight < view.bottom + VIEW_MARGIN;
+function nearView(sprite: Sprite, view: ViewRect): boolean {
+  const vm = SCAFFOLD.viewMarginPx;
+  const m = vm + sprite.displayWidth / 2;
+  return sprite.x > view.x - m && sprite.x < view.right + m && sprite.y > view.y - vm && sprite.y - sprite.displayHeight < view.bottom + vm;
 }

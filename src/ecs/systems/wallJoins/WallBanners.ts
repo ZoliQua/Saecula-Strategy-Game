@@ -8,7 +8,7 @@ import { lit } from '../../../iso/art/lighting/LightManager';
 import { wallBannerAnchor } from '../../../iso/art/walls/paintWall';
 import { pieceHasPost } from '../../../iso/art/walls/wallPiece';
 import { flagClock } from '../../../iso/flagOverlay';
-import { liveView } from '../../../iso/liveView';
+import { liveView, type ViewRect } from '../../../iso/liveView';
 import type { AgeId, CivId } from '../../../types';
 
 const SCALE = 1 / ART_SCALE;
@@ -20,13 +20,23 @@ const SCALE = 1 / ART_SCALE;
  * flag clock, as the building flags), so wall textures need no team
  * variants. Outside the live view (+ FLAGS.viewMarginPx) a banner keeps
  * its last pose (a fresh one hangs calm). Render proxies only.
+ *
+ * RenderSystem poses the banners before BuildingFxSystem ticks the flag clock,
+ * so banners (like the hill standards) lag the building flags by one frame.
  */
 export class WallBanners {
   private readonly banners = new Map<object, Phaser.GameObjects.Image>();
   /** Banners posed at least once (an unposed banner off view still gets its calm pose). */
   private readonly posed = new WeakSet<Phaser.GameObjects.Image>();
+  /** The live camera view of this frame: taken by the first posted banner after beginFrame. */
+  private view: ViewRect | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {}
+
+  /** Starts a frame (RenderSystem, before its wall loop): the camera view is taken once, by the first banner posed. */
+  beginFrame(): void {
+    this.view = null;
+  }
 
   /** Places (or hides) the banner of a wall showing `piece` in `age` and `civ`'s style. */
   sync(owner: object, sprite: Phaser.GameObjects.Sprite, piece: number, age: AgeId, civ: CivId, color: number, show: boolean): void {
@@ -45,7 +55,7 @@ export class WallBanners {
     const [dx, dy] = wallBannerAnchor(age, civ);
     const x = sprite.x + dx;
     const y = sprite.y + dy;
-    const view = liveView(this.scene.cameras.main);
+    const view = (this.view ??= liveView(this.scene.cameras.main));
     const m = FLAGS.viewMarginPx;
     const inView = x > view.x - m && x < view.right + m && y > view.y - m && y < view.bottom + m;
     if (!inView && this.posed.has(banner)) return;
