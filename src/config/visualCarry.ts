@@ -41,19 +41,19 @@ export const LOADS = {
   walkTiltRad: 0.05,
   /** Villager load placement per painted heading slot (SE, E, NE, N, NW). */
   villager: [
-    { dx: -3, dy: -19, behind: true, view: 'across' },
-    { dx: -4, dy: -19, behind: true, view: 'along' },
-    { dx: -2, dy: -18, behind: false, view: 'along' },
-    { dx: 0, dy: -18, behind: false, view: 'across' },
-    { dx: 2, dy: -18, behind: false, view: 'along' },
+    { dx: -6, dy: -12, behind: true, view: 'across' },
+    { dx: -6, dy: -12, behind: true, view: 'along' },
+    { dx: -3, dy: -11, behind: false, view: 'along' },
+    { dx: 0, dy: -10, behind: false, view: 'across' },
+    { dx: 3, dy: -11, behind: false, view: 'along' },
   ] as readonly VillagerLoadSlot[],
   /** Fishing boat catch placement per painted heading slot (on deck, always in front). */
   boat: [
-    { dx: 2, dy: -9 },
-    { dx: 3, dy: -8 },
-    { dx: 2, dy: -9 },
-    { dx: 0, dy: -10 },
-    { dx: -2, dy: -9 },
+    { dx: 3, dy: -3 },
+    { dx: 5, dy: -3 },
+    { dx: 3, dy: -4 },
+    { dx: 0, dy: -4 },
+    { dx: -3, dy: -4 },
   ] as readonly BoatLoadSlot[],
 } as const;
 
