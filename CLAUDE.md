@@ -3630,11 +3630,11 @@ rajz-rögzítések bitre változatlanok.
 Változat: kiadatlan. A tulajdonos 2026-12-28-án „Merge majd folytasd éjszaka,
 akár lehet 2 lépés is”-sel két lépést kért; ez a második, a scope Claude
 döntése, a tulajdonos felülírhatja. A felhőárnyékok (`TileMap`) és a kéményfüst
-már megvannak; a fák és bokrok viszont mozdulatlanok, és ősszel sem hullik
-levél. **Csak megjelenés:** a játékmenet, az AI, a szimulációk, a körmérkőzés, a
+már megvannak; a fák ma merev egészként billegnek a tövük körül (a CPU-n, a
+`ForestLayer.drawRow`-ban), a bokrok mozdulatlanok, és ősszel sem hullik levél. **Csak megjelenés:** a játékmenet, az AI, a szimulációk, a körmérkőzés, a
 mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlanok.
-- **Ringó lombok** (Claude döntése): a fák (`ForestLayer`) és a bokrok a
-  csúcsukon enyhén ringanak, a tövük áll (csak a sprite felső része mozdul, a
+- **Ringó lombok** (Claude döntése): a merev billegés helyett a fák
+  (`ForestLayer`) és a bokrok hajlanak: a csúcsukon enyhén ringanak, a tövük áll (csak a sprite felső része mozdul, a
   törzs alja nem csúszik el); fánként eltérő fázissal (a világbeli helyből), hogy
   ne mozduljon az erdő egy tömbben. A mozgás GPU-n, a csúcsárnyalóban történik,
   újrafestés és új textúra nélkül, a fény- és évszak-csővezetékekkel együtt (a
