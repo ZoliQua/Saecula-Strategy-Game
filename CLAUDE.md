@@ -3421,6 +3421,82 @@ változatlanok. A vadászat (4.6 „vadról”) későbbi, játékmenetet érint
   96×96, 4 játékosos eset p95-e legfeljebb 0,5 ms-mal nő (fej nélküli
   mérés, a valódi Chrome-ablakos mérés a tulajdonosé, mint az M37-nél);
   JS-bundle < 2 MB gzip.
+- **Állapot (2027-01-04):** kész, egy keret-kockázattal (lásd lent: a tengeres
+  textúra-keret). Csordák: `src/game/wildlife.ts` (`placeHerds`: a térkép magja
+  `WILDLIFE.salt`-tal, saját generátor, kicsi / közepes / nagy térképen 3 / 5 / 7
+  csorda, 3–5 szarvas, füves mező az erdő szélén, 14 mezőre a kezdőhelyektől és
+  12-re egymástól), `src/game/herd.ts` (`stepHerd`: legelés, állás, kószálás 5
+  mezőn belül, menekülés 5 mezőnél közelebbi egység elől, megnyugvás 9 mező
+  fölött, mezőről mezőre csak járható, épület nélküli mezőn; beépült otthonnál
+  új otthon 8 mezőn belül, sikertelen keresés után `calmMs` szünettel). Madarak és
+  halak: `src/game/birds.ts` (átszálló varjak, erdő széli egységre felröppenő
+  raj, tengeren körző sirályok; télen 0,4-es szorzó, zivatarban és havazásban
+  nincs; egyszerre legfeljebb `BIRDS.maxFlocks` 3), `src/game/fishJump.ts` (ív,
+  a csobbanáskor induló gyűrű, cseppek). Grafika: `src/iso/art/units/deer.ts`
+  (a ló-rig lábmodellje, karcsúbb test, hosszú nyak, nagy fül, fehér tükör fekete
+  farokkal, pettyek, a bikán ágas agancs), `deerSheet.ts` (bika és tehén, 5
+  irány tükrözéssel 8-ra, legelés 2 + lépés 6 + vágta 6, 140 képkocka; 460×624-es
+  lap, fél méretű normal map, negyed méretű árnyék, 1 506 960 B), `DeerArt.ts`
+  (az első látott szarvasnál sül), `sheetUpload.ts` (a `UnitArt`-tal közös
+  feltöltő), `src/iso/art/wildlifeArt.ts` (madár- és halképkockák, ~49 KB).
+  Bekötés: `src/ecs/systems/WildlifeSystem.ts`, `wildlife/BirdLayer.ts`,
+  `wildlife/FishJumpLayer.ts`, `wildlife/wildlifeView.ts` (tiszta láthatóság és
+  pásztázás); csak a `SystemRunner` hívja (a fej nélküli meccs, a menü és az AI
+  nem importálja, ezt a `m37RenderSurface.test.ts` őrzi), „Élővilág” kapcsoló a
+  Megjelenítés lapon (`settings.wildlife`, alapból be; kikapcsolva nincs
+  elhelyezés, pásztázás, sütés és tervezés, a csordák állapota megáll),
+  fejlesztői `window.__wildlife('herd' | 'stats')`. A mentési séma nem változott
+  (22), a szimulációk és a rajz-rögzítések bitre azonosak. Claude döntései: a
+  `WILDLIFE.scale` 0,82 → 0,8 (0,82-vel a lap 1,61 MB, a 1,6 MB-os célon túl);
+  a szarvaslap sütése szét van osztva (az első látáskor ~8–15 képkocka, egy
+  lépés legfeljebb ~3 ms, addig a szarvas rejtve; utána képkockánként
+  `WILDLIFE.paintBudgetMs` 2 ms, csak amíg szarvas látszik); a szarvas a
+  `LightManager.attachCaster`-rel vet árnyékot a nap irányába, mint az egységek
+  (a 77 KB-os `wildlife_deer#shadow` ezért marad); a `stepHerd` minden képkockán
+  lép (a 250 ms-os lépés vágtában ~0,7 mezős ugrást adna), a fenyegetések
+  `WILDLIFE.scanMs`-enként (250 ms) pásztázódnak; a víz pásztázása a következő
+  képkockára esik (egy képkockán legfeljebb egy pásztázás), a nézet mezőkeretére
+  korlátos, és ha a nézetben nincs látott tenger, a kamera mozdulásáig (és 8
+  pásztázásonként egy újraellenőrzésig) kimarad; a madár és a hal `ART_SCALE`-en
+  festett (varjú 20×14, sirály 24×14, hal 16×9 világpixel), a madár képernyőn
+  nem lesz kisebb a világméret 0,7-szeresénél (`BIRDS.minScreenScale`), a sirály
+  köre úgy tolódik, hogy a *rajzolt* madár legyen a víz fölött; a `forestInView`
+  bemenet kimaradt (nem használta semmi); a téli szorzó által elutasított
+  felröppenés is elhasználja a zóna 30 s-os várakozását (különben télen
+  képkockánként újrasorsolódna); csak a játékos által látott, képernyőn lévő
+  egység riaszt varjat (rejtett felderítő nem árulja el magát). Mérve
+  (`scripts/perf/`, 1280×720; az új `--wildlife` a csordát a képre hozza, megvárja
+  a 140 képkockát és tengeren egy halugrást; a `--no-wildlife` a meccs előtt
+  kikapcsolja a beállítást): JS-bundle **0,87 MB** gzip (M37: 0,86). Az
+  élővilág textúrái a feltöltött méretükön **1,48 MB** (1 556 368 B, ≤ 2 MB); a
+  `texmem` összeg szokása szerint, amely a fél méretű normal mapet is teljes
+  méretben számolja (a Phaser `setDataSource` az albedó méretét adja, az
+  egységlapoknál is), **2,31 MB**. Textúra (swiftshader, ugyanabban a
+  munkamenetben): `distinct6` 164,9 → 171,6 MB (a többletből a szarvas 2,2, a
+  hosszabb futás alatt épült falak 4,5 MB); `naval6 --ships --trade` élővilág
+  nélkül **399,9 MB** (0,1 MB tartalék a 400-ból), élővilággal 393,9 MB, de ez a
+  futás nem vethető össze: a 0,8-as nagyításnál 43 MB nem terep-textúra
+  felszabadult (az okát nem vizsgáltuk); a 1,2-es nagyításon a nem terep-textúrák
+  363,2 → 366,1 MB (szarvas 2,2, falak 0,5). **A tengeres legrosszabb eset a keret
+  szélén áll:** az élővilág 1,5 MB-ja (az összesítő szerint 2,3) a 399,9 MB-os
+  alaphoz adva ~401–402 MB volna; a forgatókönyv futásonkénti szórása (M37:
+  391,6–403,8 MB) nagyobb ennél. Képkocka-CPU (`frametime.mjs`, `medium4`, fej
+  nélküli Chrome GPU-val, 1 játékperc bemelegítés 4×-en, 30 s mintavétel, a
+  csordával a képen, felváltva, ismétlésenként a p95): élővilággal 6,5 / 6,6 /
+  7,1 / 7,1 ms (medián 6,85), nélküle 7,0 / 6,6 / 8,1 / 7,0 ms (medián 7,0) —
+  **a különbség −0,15 ms, a +0,5 ms-os kereten belül**; átlag 2,47 / 2,51 ms
+  (medián). A gép erősen terhelt volt (1 perces load 28–93), futásonként csak
+  60–243 képkocka, ezért a szórás (±0,8 ms) nagyobb, mint a mért különbség; a
+  `BIRDS.maxFlocks` és a `WILDLIFE.scanMs` nem változott. A teljes tesztcsomag
+  4986 teszt (3 kihagyott), `tsc` és `eslint` hibátlan, `smoke:input` 5/5 (az
+  első két próba a terhelés miatt a 180 s-os időkorlátba futott). Nyitva hagyott
+  apróságok: a tengeres textúra-keret (tulajdonosi döntés: elfogadja-e szélső
+  esetként, mint az M21-ben, vagy a szarvaslap csökkenjen); a víz pásztázásának
+  képkocka-költségét tengeres frametime-mérés nem mérte (a `medium4` rét); a beépült mezőről ugró szarvas egy
+  képkockára eltűnik (nem úszik be); a madár-láthatósági szabályt csak a
+  böngésző ellenőrizte; a kis élővilág-textúrák (~49 KB) a meccsek között
+  megmaradnak; a sirályokat és a halugrásokat csak fej nélküli képernyőképek
+  mutatták (tesztjáték kell).
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

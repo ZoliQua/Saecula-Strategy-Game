@@ -12,6 +12,19 @@ raises the patch version.
 
 ### Added
 
+- **Living world:** deer herds (a stag with antlers and his does) graze, wander
+  and rest at the forest edges, and bolt at a gallop when a unit comes close,
+  then calm down and drift back; in winter their coats are greyer. Small
+  flocks of crows take off from the woods when a unit steps to the forest edge
+  and now and then cross the view; on maps with sea, gulls circle over the
+  water; fish leap from the schools you see, with a splash ring and drops.
+  The birds cast a faint shadow, are rarer in winter and stay away in storms
+  and snowfall. Only what you see right now shows (not the explored but unseen
+  ground). The display settings have a new "Élővilág" (wildlife) switch. Looks
+  only: the animals are not units, cannot be selected or hunted, never block a
+  path and are not saved; play, the AI and saves (schema 22) are unchanged.
+  `perf:texmem` and `perf:frame` take `--wildlife`, `perf:frame` also
+  `--no-wildlife`.
 - **Seasons and weather:** a new "Évszak" (Season) row on the setup screen:
   cycling (the default: spring, summer, autumn and winter, 15 game minutes
   each, starting in spring) or one fixed season. Spring brings fresher green
