@@ -519,3 +519,4 @@ export const WEATHER_ART = {
 } as const;
 export * from './visualWildlife';
 export * from './visualTracks';
+export * from './visualWind';
