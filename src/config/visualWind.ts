@@ -55,7 +55,7 @@ export const WIND = {
     flutterRate: 3.2,
     /** Tumble: the leaf's height follows |cos| of this rate (rad/s), floored at tumbleMin. */
     tumbleRate: [4, 7],
-    tumbleMin: 0.25,
+    tumbleMin: 0.4,
     /** Below this zoom a leaf grows to keep its screen size (zoom 0.5 → 1.5×), else it is a speck. */
     holdSizeBelowZoom: 0.75,
     /** Lighter and more saturated than the ground litter, so a falling leaf reads against it. */
