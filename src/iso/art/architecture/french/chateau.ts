@@ -68,7 +68,8 @@ function paintChateau(p: IsoPainter, s: ArchStyle, team: number): void {
   const roofAt = (u: number, v: number) => WALL + rise * (1 - Math.max(Math.abs(u - 1.5), Math.abs(v - 1.4)) / run);
   tallStack(p, 1.18, 1.5, roofAt(1.18, 1.5) - 4, WALL + rise + 16, shade(stone, 0.96));
   tallStack(p, 1.62, 1.08, roofAt(1.62, 1.08) - 4, WALL + rise + 22, shade(stone, 0.96));
-  p.flag(1.5, 1.4, WALL + rise + 2, 24, team, true);
+  // Still (baked, M41): the side turrets painted next cover part of this cloth.
+  p.flag(1.5, 1.4, WALL + rise + 2, 24, team, true, true);
   // Side turrets, then the front one.
   turret(p, s, U0, V1, TURRET_R, 0, TURRET_TOP, { corbels: true, steep: 2.5, lights: [60, 100] });
   turret(p, s, U1, V0, TURRET_R, 0, TURRET_TOP, { corbels: true, steep: 2.5, lights: [100] });

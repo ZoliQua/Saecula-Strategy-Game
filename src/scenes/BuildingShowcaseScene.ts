@@ -4,13 +4,13 @@ import { BUILDING_SPECS } from '../ecs/archetypes/building';
 import { AGE_STYLED_BUILDINGS } from '../iso/art/architecture/ageStyle';
 import { ART_SCALE, BUILDING_BOTTOM_PAD } from '../iso/art/canvas';
 import { LightManager, lit } from '../iso/art/lighting/LightManager';
+import type { FlagAnchor } from '../iso/art/lighting/normalLayer';
 import { BUILDING_LIGHT, buildingTexture, wallTexture, wonderStageTexture } from '../iso/buildingTextures';
-import { FX_KEYS } from '../iso/textures';
+import { FlagOverlay, tickFlagClock } from '../iso/flagOverlay';
 import { playerColor } from '../game/Player';
 import { wallNeighbourMaskBy } from '../game/wallNeighbours';
 import { tileToScreen } from '../iso/coordinates';
 import { wallBannerAnchor } from '../iso/art/walls/paintWall';
-import { WALL_BANNER_ORIGIN } from '../iso/art/walls/wallBanner';
 import { pieceHasPost, wallPiece } from '../iso/art/walls/wallPiece';
 import { silhouetteRequested, silhouetteScene } from './showcaseSilhouette';
 import type { AgeId, BuildingType, CivId } from '../types';
@@ -44,6 +44,8 @@ const CELL_H = 270;
 export class BuildingShowcaseScene extends Phaser.Scene {
   private opts: BuildingShowcaseOptions = {};
   private lighting: LightManager | null = null;
+  /** The shown buildings' team flags, waving in the default wind (M41). */
+  private flags: FlagOverlay | null = null;
 
   constructor() {
     super({ key: 'BuildingShowcaseScene' });
@@ -62,9 +64,12 @@ export class BuildingShowcaseScene extends Phaser.Scene {
     const silhouette = silhouetteRequested(this.opts.silhouette);
     // Silhouettes are unlit: no lights, shadows or window glows.
     this.lighting = silhouette ? null : new LightManager(this, { phase: this.opts.phase ?? 0.4, fixed: true });
+    this.flags = new FlagOverlay(this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.lighting?.destroy();
       this.lighting = null;
+      this.flags?.destroy();
+      this.flags = null;
     });
     const ages = this.opts.ages ?? [1, 2, 3];
     if (this.opts.wonder) this.layWonder();
@@ -96,6 +101,7 @@ export class BuildingShowcaseScene extends Phaser.Scene {
         img.setOrigin(0.5, 1 - BUILDING_BOTTOM_PAD / img.height).setDepth(row * 10 + col * 0.01);
         lit(img);
         const info = BUILDING_LIGHT.get(key);
+        this.flyFlags(img, info?.flags);
         this.lighting?.attachBuilding({
           sprite: img,
           type,
@@ -130,6 +136,7 @@ export class BuildingShowcaseScene extends Phaser.Scene {
         const img = lit(this.add.image(x, y, key).setScale(1 / ART_SCALE)).setDepth(row);
         img.setOrigin(0.5, 1 - BUILDING_BOTTOM_PAD / img.height);
         const info = BUILDING_LIGHT.get(key);
+        this.flyFlags(img, info?.flags);
         this.lighting?.attachBuilding({
           sprite: img, type: 'wonder', footprint: { w: 4, h: 4 }, volume: info?.volume ?? [], glows: info?.glows ?? [],
           lights: info?.lights ?? [], isComplete: () => i === 3, heightScale: () => 1,
@@ -168,6 +175,7 @@ export class BuildingShowcaseScene extends Phaser.Scene {
         const p = c(tx, ty);
         const img = lit(this.add.image(p.sx, p.sy + 16, key).setScale(1 / ART_SCALE));
         img.setOrigin(0.5, 1 - BUILDING_BOTTOM_PAD / img.height).setDepth(tx + ty + ox + oy);
+        this.flyFlags(img, BUILDING_LIGHT.get(key)?.flags);
         this.lighting?.attachBuilding({
           sprite: img, type: 'wall', footprint: { w: 1, h: 1 }, volume: BUILDING_LIGHT.get(key)?.volume ?? [],
           glows: BUILDING_LIGHT.get(key)?.glows ?? [], lights: BUILDING_LIGHT.get(key)?.lights ?? [],
@@ -181,9 +189,9 @@ export class BuildingShowcaseScene extends Phaser.Scene {
         const piece = wallPiece(mask, u + ox, v + oy);
         const img = place(wallTexture(this, piece, age, civ), u, v);
         if (!pieceHasPost(piece)) continue;
+        // The wall banner flies as a small cloth from its post (as WallBanners does in a match).
         const [dx, dy] = wallBannerAnchor(age, civ);
-        this.add.image(img.x + dx, img.y + dy, FX_KEYS.wallBanner).setScale(1 / ART_SCALE)
-          .setOrigin(WALL_BANNER_ORIGIN.x, WALL_BANNER_ORIGIN.y).setTint(color).setDepth(img.depth + 0.001);
+        this.flags?.attach(img, img, [{ dx, dy, big: false }], color);
       }
     });
     const k = ((rows.length - 1) / 2) * 15;
@@ -191,7 +199,14 @@ export class BuildingShowcaseScene extends Phaser.Scene {
     this.cameras.main.setZoom(this.opts.zoom ?? 0.9).centerOn(mid.sx, mid.sy);
   }
 
+  /** Team cloths at a shown building's flag anchors (in the showcase player's colour). */
+  private flyFlags(img: Phaser.GameObjects.Image, anchors: readonly FlagAnchor[] | undefined): void {
+    if (anchors?.length) this.flags?.attach(img, img, anchors, playerColor(this.opts.playerId ?? 1));
+  }
+
   override update(_time: number, delta: number): void {
     this.lighting?.update(delta);
+    tickFlagClock(this, delta);
+    this.flags?.poseAll();
   }
 }

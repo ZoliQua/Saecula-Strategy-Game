@@ -58,6 +58,8 @@ export const FLAGS = {
   strip: { ampPx: 2.2, waves: 1.05, crest: 0.16, rim: 0.8 },
   maxInView: 120,
   viewMarginPx: 96,
+  /** Longest real frame step the flag clock takes (ms): a tab switch does not spin the cloths. */
+  maxStepMs: 100,
 } as const;
 
 /** Sparks over working forges. */

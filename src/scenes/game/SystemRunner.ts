@@ -409,7 +409,7 @@ export class SystemRunner {
     this.selection.update();
     this.crowns?.update();
     this.hillMarker.update(time);
-    this.buildingFx.update(delta);
+    this.buildingFx.update(delta, realDelta);
     this.projectileRender.update();
     this.healthBars.update();
     this.ambientFx.update(delta);

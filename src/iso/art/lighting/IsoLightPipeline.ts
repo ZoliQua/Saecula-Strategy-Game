@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { WIND } from '../../../config/visual';
 import type { SeasonGrade } from '../../../game/seasonGrade';
-import { windDirection, wrapTime, type WindDir } from '../../../game/wind';
+import { wrapTime } from '../../../game/wind';
 import { buildIsoLightFrag } from './isoLightFrag';
 import { buildIsoLightVert } from './isoLightVert';
+import { sceneWind } from './sceneWind';
 import { seasonPipelinesActive } from './seasonGate';
 import type { Vec3 } from './viewSpace';
 
@@ -33,26 +33,9 @@ export function setSceneSeason(scene: Phaser.Scene, grade: SeasonGrade): void {
   seasonByScene.set(scene, { ...grade });
 }
 
-/** Wind the sway vertex shader uses while rendering a scene (M40). */
-export interface SceneWind {
-  strength: number;
-  dir: WindDir;
-}
+export { clearSceneWind, DEFAULT_WIND, sceneWind, setSceneWind, type SceneWind } from './sceneWind';
 
-const windByScene = new WeakMap<Phaser.Scene, SceneWind>();
 const windClockByScene = new WeakMap<Phaser.Scene, number>();
-/** Scenes without a set wind (the main-menu diorama) keep today's gentle clear-weather sway. */
-const DEFAULT_WIND: SceneWind = { strength: WIND.strength.clear, dir: windDirection(0) };
-
-/** Sets the wind strength and direction the sway uses while rendering `scene` (M40). */
-export function setSceneWind(scene: Phaser.Scene, wind: SceneWind): void {
-  windByScene.set(scene, { strength: wind.strength, dir: { x: wind.dir.x, y: wind.dir.y } });
-}
-
-/** Drops the scene's wind: the sway falls back to the default (clear weather, seed-0 direction). */
-export function clearSceneWind(scene: Phaser.Scene): void {
-  windByScene.delete(scene);
-}
 
 /** Sets the sway clock (real ms) of `scene`, wrapped seamlessly to `WIND.sway.wrapSec`. */
 export function setSceneWindClock(scene: Phaser.Scene, timeMs: number): void {
@@ -86,7 +69,7 @@ export class IsoLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipel
     const c = sun?.color ?? [0, 0, 0];
     this.set3f('uSunDir', d[0], d[1], d[2]);
     this.set3f('uSunColor', c[0], c[1], c[2]);
-    const wind = windByScene.get(scene) ?? DEFAULT_WIND;
+    const wind = sceneWind(scene);
     this.set4f('uWind', windClockByScene.get(scene) ?? 0, wind.strength, wind.dir.x, wind.dir.y);
     viewOrigin ??= new Phaser.Math.Vector2();
     camera.getWorldPoint(0, 0, viewOrigin);

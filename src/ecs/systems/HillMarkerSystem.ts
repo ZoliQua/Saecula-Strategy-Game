@@ -1,12 +1,13 @@
 import type Phaser from 'phaser';
 import { HILL } from '../../config/balance';
-import { HILL_MARK } from '../../config/visual';
+import { FLAGS, HILL_MARK } from '../../config/visual';
 import { hillState } from '../../game/hill';
 import { hillLook, type HillLook, type HillStatus } from '../../game/hillClocks';
 import type { PlayerManager } from '../../game/PlayerManager';
 import { ART_SCALE } from '../../iso/art/canvas';
 import { lit } from '../../iso/art/lighting/LightManager';
 import { tileToScreen, type TileCoord } from '../../iso/coordinates';
+import { flagClock } from '../../iso/flagOverlay';
 import { tileDepth } from '../../iso/depth';
 import { FX_KEYS } from '../../iso/textures';
 import { FOG_UNEXPLORED, type FogOfWarData } from '../../map/FogOfWarData';
@@ -73,7 +74,7 @@ export class HillMarkerSystem {
     private readonly waiting: () => boolean,
   ) {}
 
-  /** `time` is real time (ms): the flags and the glow only. */
+  /** `time` is real time (ms): the glow only (the flags follow the flag clock). */
   update(time: number): void {
     const hill = hillState(this.world);
     if (!hill) return;
@@ -88,12 +89,14 @@ export class HillMarkerSystem {
     const breath = look.status === 'held' && !this.waiting() ? Math.sin((time / M.breatheMs) * Math.PI * 2) : 0;
     proxies.glow.setAlpha((1 + M.breatheDepth * breath) / (1 + M.breatheDepth));
     const cloth = CLOTH[look.status];
+    // The standards fly on the scene's flag clock (M41), so they wave with the building flags.
+    const step = (flagClock(this.scene).wave * M.flag.frames) / FLAGS.frames;
     proxies.standards.forEach(({ tile, pole, cloth: image, swords }, i) => {
       const seen = this.fog.get(tile.tx, tile.ty) !== FOG_UNEXPLORED;
       pole.setVisible(seen);
       image.setVisible(seen);
       swords.setVisible(seen && look.status === 'contested');
-      if (cloth.waves) image.setFrame((Math.floor(time / M.flag.frameMs) + i) % M.flag.frames);
+      if (cloth.waves) image.setFrame(Math.floor(step + i) % M.flag.frames);
     });
   }
 

@@ -5,7 +5,8 @@ vi.mock('../../iso/art/lighting/LightManager', () => ({ lit: <T>(go: T): T => go
 
 import { UNIT_BALANCE } from '../../config/balance';
 import { CIV_DEFS } from '../../config/civs';
-import { HILL_MARK } from '../../config/visual';
+import { FLAGS, HILL_MARK } from '../../config/visual';
+import { flagRate } from '../../game/flagWave';
 import { inHillZone, hillTiles } from '../../game/hill';
 import { CB_PLAYER_COLORS, playerColor, setTeamPalette } from '../../game/Player';
 import { createPlayers } from '../../game/PlayerManager';
@@ -14,6 +15,8 @@ import { HILL_ART, HILL_ART_FRAMES } from '../../iso/art/hillArt';
 import { installRecordingCanvas } from '../../iso/art/testing/recordingCanvas.testkit';
 import { frameBox, frameRect, sheetGeometry } from '../../iso/art/units/sheet';
 import { FX_KEYS } from '../../iso/textures';
+import { tickFlagClock } from '../../iso/flagOverlay';
+import { setSceneWind } from '../../iso/art/lighting/sceneWind';
 import { screenToTile, tileToScreen } from '../../iso/coordinates';
 import { FogOfWarData } from '../../map/FogOfWarData';
 import { MapData } from '../../map/MapData';
@@ -102,6 +105,12 @@ function setup({ allies = 0, seen = 'all', waiting = () => false, map = new MapD
   const fake = fakeScene();
   const marker = new HillMarkerSystem(fake.scene, world, players, fog, waiting);
   return { world, players, hill, fog, marker, map, ...fake };
+}
+
+/** Advances a scene's flag clock (calm air) by one hill-standard frame. */
+function stepStandardFrame(scene: object): void {
+  const ms = ((1000 * FLAGS.frames) / HILL_MARK.flag.frames / flagRate(0, 1)) * 1.001;
+  for (let t = 0; t < ms; t += 50) tickFlagClock(scene, Math.min(50, ms - t));
 }
 
 const STATES = ['empty', 'held', 'contested'] as const;
@@ -216,7 +225,8 @@ describe('HillMarkerSystem (M19)', () => {
   });
 
   it.each(STATES)('%s: no part of a standard covers a unit standing on or crossing any of the 49 tiles', (status) => {
-    const { marker, hill, parts } = setup();
+    const { marker, hill, parts, scene } = setup();
+    setSceneWind(scene, { strength: 0, dir: { x: 1, y: 0 } });
     Object.assign(hill, STATE[status]);
     const { side, up, down } = unitReach();
     const tiles = [...hillTiles(CENTRE)];
@@ -227,6 +237,8 @@ describe('HillMarkerSystem (M19)', () => {
 
     const covered = new Set<string>();
     for (let frame = 0; frame < HILL_ART_FRAMES; frame++) {
+      // Step the flag clock one standard frame (M41: the cloth follows it, not the time).
+      if (frame > 0) stepStandardFrame(scene);
       marker.update(frame * HILL_MARK.flag.frameMs);
       for (const part of parts()) {
         const box = partBox(part);
@@ -347,14 +359,22 @@ describe('HillMarkerSystem (M19)', () => {
     expect(alphas(0)).toEqual(alphas(HILL_MARK.breatheMs / 4));
   });
 
-  it('the flags fly through their frames', () => {
-    const { marker, hill, cloths } = setup();
+  it('the flags fly through their frames on the scene flag clock (M41)', () => {
+    const { marker, hill, cloths, scene } = setup();
+    setSceneWind(scene, { strength: 0.5, dir: { x: 1, y: 0 } });
     hill.holderTeam = 1;
     marker.update(0);
     const before = cloths().map((c) => c.frame);
-    marker.update(HILL_MARK.flag.frameMs);
+    // Enough real time for the shared wave to step one standard frame.
+    const msPerFrame = (1000 * FLAGS.frames) / HILL_MARK.flag.frames / flagRate(0.5, 1);
+    for (let t = 0; t < msPerFrame + 50; t += 50) tickFlagClock(scene, 50);
+    marker.update(0);
     expect(cloths().map((c) => c.frame)).not.toEqual(before);
     for (const c of cloths()) expect(c.frame).toBeLessThan(HILL_MARK.flag.frames);
+    // The time argument no longer moves the cloth: the glow only.
+    const now = cloths().map((c) => c.frame);
+    marker.update(12345);
+    expect(cloths().map((c) => c.frame)).toEqual(now);
   });
 
   it('goes with the match', () => {

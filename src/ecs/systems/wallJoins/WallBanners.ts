@@ -1,18 +1,23 @@
 import type Phaser from 'phaser';
+import { FLAGS } from '../../../config/visual';
+import { flagOffset, flagPose } from '../../../game/flagWave';
+import { gust } from '../../../game/wind';
 import { ART_SCALE } from '../../../iso/art/canvas';
+import { flagFrame } from '../../../iso/art/flagArt';
 import { lit } from '../../../iso/art/lighting/LightManager';
 import { wallBannerAnchor } from '../../../iso/art/walls/paintWall';
-import { WALL_BANNER_ORIGIN } from '../../../iso/art/walls/wallBanner';
 import { pieceHasPost } from '../../../iso/art/walls/wallPiece';
-import { FX_KEYS } from '../../../iso/textures';
+import { flagClock } from '../../../iso/flagOverlay';
 import type { AgeId, CivId } from '../../../types';
 
 const SCALE = 1 / ART_SCALE;
 
 /**
- * Team banners on wall posts: one small white cloth texture tinted with
- * the owner's colour, flying from the pole painted on post pieces, so
- * wall textures need no team variants. Render proxies only.
+ * Team banners on wall posts: the small row of the white flag-cloth strip
+ * (M41) tinted with the owner's colour, flying from the pole painted on
+ * post pieces in the scene's wind (frame, length and tilt from the shared
+ * flag clock, as the building flags), so wall textures need no team
+ * variants. Render proxies only.
  */
 export class WallBanners {
   private readonly banners = new Map<object, Phaser.GameObjects.Image>();
@@ -27,20 +32,24 @@ export class WallBanners {
       return;
     }
     if (!banner) {
-      banner = lit(this.scene.add.image(0, 0, FX_KEYS.wallBanner).setOrigin(WALL_BANNER_ORIGIN.x, WALL_BANNER_ORIGIN.y));
+      banner = lit(this.scene.add.image(0, 0, FLAGS.key, flagFrame(1, 0)).setOrigin(FLAGS.origin.x, FLAGS.origin.y));
       banner.setTint(color);
       this.banners.set(owner, banner);
     }
+    banner.setVisible(show);
+    if (!show) return;
     const [dx, dy] = wallBannerAnchor(age, civ);
-    const now = this.scene.time.now;
-    // Gentle flutter, out of phase between posts.
-    const flutter = 0.86 + 0.14 * Math.sin(now * 0.0045 + sprite.x * 0.07 + sprite.y * 0.03);
+    const x = sprite.x + dx;
+    const y = sprite.y + dy;
+    const { wave, tSec, wind } = flagClock(this.scene);
+    const pose = flagPose(wave, flagOffset(x, y), wind.dir, wind.strength, gust(x, y, tSec, wind.dir, wind.strength));
     banner
-      .setPosition(sprite.x + dx, sprite.y + dy)
-      .setScale(SCALE * flutter, SCALE)
-      .setDepth(sprite.depth + 0.001)
-      .setAlpha(sprite.alpha)
-      .setVisible(show);
+      .setPosition(x, y)
+      .setFrame(flagFrame(1, pose.frame))
+      .setScale(SCALE * pose.scaleX, SCALE)
+      .setRotation(pose.rotation)
+      .setDepth(sprite.depth + FLAGS.depth)
+      .setAlpha(sprite.alpha);
   }
 
   remove(owner: object): void {
