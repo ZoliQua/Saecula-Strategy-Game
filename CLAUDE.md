@@ -3509,6 +3509,58 @@ változatlanok. A vadászat (4.6 „vadról”) későbbi, játékmenetet érint
   megmaradnak; a sirályokat és a halugrásokat csak fej nélküli képernyőképek
   mutatták (tesztjáték kell).
 
+### M39 — A mozgás és a munka nyomai
+Ág: `feat/M39-tracks-work` (a `main`-ből, a PR #43 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-28-án „Merge majd folytasd éjszaka, akár lehet
+2 lépés is”-sel a következő lépést kérte; a scope Claude döntése, a tulajdonos
+felülírhatja. A felkínált „csata és pusztulás látványa” nagy része már megvan
+(`CombatFxSystem`: torkolattűz, füst, becsapódás, nyílvessző, perzselés;
+`BuildingFxSystem`: füst, tűz, ledőlés, romhalmaz; `AmbientFxSystem`:
+kéményfüst), ezért az M39 a valódi hiányokat pótolja. **Csak megjelenés:** a
+játékmenet, az AI, a szimulációk, a körmérkőzés, a mentési séma (22) és a
+rajz-rögzítések bitre változatlanok.
+- **Hajók nyomvonala** (Claude döntése): a mozgó hajó mögött kétágú, V alakú
+  habcsík, amely néhány másodperc alatt elhalványul, és orrhullám-fröccs; a
+  méret a hajótípustól függ (halászhajó kicsi, fregatt nagy), a sűrűség a
+  sebességtől. Álló hajónál nincs. A télen hidegebb víz színéhez igazodik
+  (M37 évszak-áttűnés).
+- **Por a mozgó lovasok és kocsik mögött** (Claude döntése): a mozgó lovas
+  egység (az `isCavalry` osztály, a király és a kereskedőkocsi is) száraz
+  szárazföldön kis porfelhőket hagy; esőben, zivatarban és havazásban nincs por
+  (helyette télen hó-porzás). A gyalogos nem porzik.
+- **Nyomok a hóban** (Claude döntése): télen (az évszak-áttűnés hó-súlya
+  `TRACKS.snowMin` fölött) a szárazföldön mozgó egységek lábnyomot, a kocsik
+  és az ágyú keréknyomot hagynak, amely `TRACKS.lifeMs` alatt elhalványul;
+  egyszerre legfeljebb `TRACKS.max` nyom (a legrégebbi esik ki). A szarvasok
+  (M38) is nyomot hagynak.
+- **Munka közben** (Claude döntése): a fát vágó falusi mellől faforgács, a
+  bányászó mellől kőpor és aranyszikra, a bogyót szedő és az arató mellől
+  apró levél- vagy pelyvaszem pattan a munka ütemére; a halászhajó mellől
+  csobbanás. Csak a nézetben, ritkítva (`WORK_FX.everyMs`), korlátos számmal.
+- **Köd és láthatóság:** mindez csak az emberi játékos által éppen látott
+  mezőkön jelenik meg (`fogData.isVisible`), és csak a kamera nézetében.
+- **Kapcsoló** (Claude döntése): nincs új kapcsoló; a harci és az épület-effektek
+  mintájára mindig él (olcsó, pooled részecskék és képek).
+- **Felépítés:** egy új, csak a `SystemRunner` által hívott rendszer
+  (`TrailFxSystem`) és tiszta, tesztelt döntési modulok (`src/game/tracks.ts`:
+  mikor és hova kerül nyom vagy por; `src/game/workFx.ts`: a munka üteme); a
+  számok egy új `src/config/visualTracks.ts`-ben (a `visual.ts`
+  újraexportálja). A `m37RenderSurface.test.ts` `RENDER_ONLY` listája az új
+  rendszert és rajzolóit is őrzi (a fej nélküli meccs, a menü és az AI nem
+  importálja).
+- **Tesztek:** a döntési modulok (hajó: mozgásban van, álló nincs, méret típus
+  szerint; por: lovas és kocsi száraz időben, gyalogos nem, eső és hó alatt nem;
+  hónyom: csak a hó-súly fölött, élettartam, a korlát a legrégebbit dobja;
+  munka: ütem, csak a megfelelő munkán, ritkítás); ködben nincs semmi; a
+  rajzolók textúrái determinisztikusak és a keretben maradnak; a szimulációk és a
+  rajz-rögzítések változatlanok.
+- Nem része: lábnyom sárban vagy homokban, épületek munka-animációja (forgó
+  szélmalom, vízikerék), lengő zászló, új hang, hajó-fröccs ágyúlövéskor, nyom a
+  minimapen, a fej nélküli meccs.
+- Keret (10.): az új textúrák együtt ≤ 1 MB; a 96×96, 4 játékosos eset
+  képkocka-CPU p95-e legfeljebb 0,5 ms-mal nő (fej nélküli mérés, ugyanazzal a
+  protokollal mint az M38); JS-bundle < 2 MB gzip.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
