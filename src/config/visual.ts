@@ -517,3 +517,4 @@ export const WEATHER_ART = {
   snow: { size: 14, color: 0xfbfdff, alpha: 0.95 },
   fog: { size: 256, fogCells: 4, fogOctaves: 4, alpha: 0.9 },
 } as const;
+export * from './visualWildlife';
