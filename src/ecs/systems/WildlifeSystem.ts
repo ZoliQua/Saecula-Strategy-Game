@@ -21,8 +21,9 @@ import { deerVisible, inView, lerpColor, mapHasSea, scanWater, threatsNear, tile
 
 /** A deer stands on its tile like a unit (renderDepth: tile depth + 0.3, interpolated along the step). */
 const DEER_DEPTH_OFFSET = 0.3;
-/** Dry-view water scans skipped before one re-check (8 × WILDLIFE.scanMs = 2 s of game time). */
-const DRY_RECHECK = 8;
+/** Water scans skipped on an unchanged view before one re-check (8 × WILDLIFE.scanMs = 2 s of game time). */
+const WATER_RECHECK = 8;
+const NO_STARTLES: TileCoord[] = [];
 
 interface DeerSprite {
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -68,10 +69,13 @@ export class WildlifeSystem {
   private scanMs = Infinity;
   /** The water scan runs on the frame after the threat scan, so no single frame carries both. */
   private waterDue = false;
-  /** View tile box of the last water scan that found no seen sea: skipped until the camera moves. */
-  private dryBox: TileBox | null = null;
-  /** Skipped dry scans; after DRY_RECHECK the box is scanned again (a unit may have walked to the shore). */
-  private drySkips = 0;
+  /** View tile box of the last water scan: while the camera stays on it, the cached result is kept. */
+  private waterBox: TileBox | null = null;
+  /** Skipped water scans; after WATER_RECHECK the box is scanned again (fog may have cleared, a unit reached the shore). */
+  private waterSkips = 0;
+  /** Each unit's tile at the last threat scan: only a unit that arrived on a new tile startles crows. */
+  private unitTiles = new Map<object, number>();
+  private nextUnitTiles = new Map<object, number>();
   private winter = 0;
   private tint = 0xffffff;
   private factor = 1;
@@ -154,27 +158,35 @@ export class WildlifeSystem {
   private scan(herds: readonly Herd[], view: ViewRect): void {
     const units = [...this.world.with('unit', 'position')];
     this.threats = threatsNear(units, herds, WILDLIFE.calmTiles);
-    // Only units the viewer sees, on screen, startle crows (a hidden scout must not give itself away).
-    const seen = units.filter((u) => !u.dying && this.fog.isVisible(u.position.tx, u.position.ty)).map((u) => u.position);
-    this.startles = startleTiles(
-      seen.filter((p) => {
-        const s = tileToScreen(p);
-        return inView(view, s.sx, s.sy, 0);
-      }),
-      this.map,
-    );
+    // Crows startle when a unit steps onto a forest-edge tile, not while it stands there (a woodcutter
+    // at work): only units whose tile changed since the last scan count. Only units the viewer sees,
+    // on screen, startle crows (a hidden scout must not give itself away).
+    const arrived: TileCoord[] = [];
+    const next = this.nextUnitTiles;
+    next.clear();
+    for (const u of units) {
+      const key = Math.floor(u.position.tx) * 65536 + Math.floor(u.position.ty);
+      next.set(u, key);
+      const prev = this.unitTiles.get(u);
+      if (prev === undefined || prev === key || u.dying || !this.fog.isVisible(u.position.tx, u.position.ty)) continue;
+      const s = tileToScreen(u.position);
+      if (inView(view, s.sx, s.sy, 0)) arrived.push(u.position);
+    }
+    this.nextUnitTiles = this.unitTiles;
+    this.unitTiles = next;
+    this.startles = arrived.length > 0 ? startleTiles(arrived, this.map) : NO_STARTLES;
   }
 
   private scanWaterIn(view: ViewRect): void {
     const box = viewTileBox(view, this.map.width, this.map.height);
-    const d = this.dryBox;
-    if (d && d.x0 === box.x0 && d.y0 === box.y0 && d.x1 === box.x1 && d.y1 === box.y1 && ++this.drySkips < DRY_RECHECK) return;
-    this.drySkips = 0;
+    const b = this.waterBox;
+    const same = b !== null && b.x0 === box.x0 && b.y0 === box.y0 && b.x1 === box.x1 && b.y1 === box.y1;
+    if (same && ++this.waterSkips < WATER_RECHECK) return;
+    this.waterSkips = 0;
     const r = scanWater(this.map, this.fog, view);
     this.fishTiles = r.fish;
     this.seaTile = r.sea;
-    // No seen sea in this box: fish (a kind of sea) are none too, so the next scans wait for the camera.
-    this.dryBox = r.sea ? null : box;
+    this.waterBox = box;
   }
 
   private drawDeer(herds: readonly Herd[], view: ViewRect): void {
@@ -329,6 +341,7 @@ export class WildlifeSystem {
     this.fish?.destroy();
     // The small generateWildlifeArt textures (a few KB) stay for the next match, like the weather art.
     // The deer sheet is match art: dropped with the match (a new match bakes it again on first sight).
-    if (this.art) releaseDeerArt(this.scene);
+    // Unconditional: a match that ends mid-bake has the sheet registered before `art` is set.
+    releaseDeerArt(this.scene);
   }
 }
