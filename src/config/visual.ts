@@ -520,3 +520,4 @@ export const WEATHER_ART = {
 export * from './visualWildlife';
 export * from './visualTracks';
 export * from './visualWind';
+export * from './visualBuildings';
