@@ -209,6 +209,7 @@ each version contains.
 | M36 | Town bell: villagers shelter in the town centre | 🔧 unreleased |
 | M37 | Seasons and weather | 🔧 unreleased |
 | M38 | Living world: deer, birds, fish | 🔧 unreleased |
+| M39 | Traces of movement and work: wakes, dust, prints | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

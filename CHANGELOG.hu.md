@@ -12,6 +12,19 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **A mozgás és a munka nyomai:** a mozgó hajók mögött kétágú, V alakú
+  habcsík és orrhullám-fröccs jelenik meg (a hajótípus szerinti méretben,
+  lassan kevésbé erősen, télen hidegebb színnel); a lovas egységek és a
+  kereskedőkocsik száraz földön kis porfelhőt hagynak (esőben,
+  zivatarban és havazásban nem); télen a szárazföldön mozgó egységek
+  lábnyomot, a kocsik és az ágyúk keréknyomot, a szarvasok pata-nyomot
+  hagynak, amely kb. 14 másodperc alatt elhalványul; a dolgozók a munkájuk
+  ütemében faforgácsot, kőport, aranyszikrát, levelet vagy pelyvát, a
+  halászhajók csobbanást vetnek. Csak az éppen látott földön és a nézetben,
+  korlátos számú, újrahasznosított részecskével. Csak megjelenés: a
+  játékmenet, az AI és a mentés (22-es séma) változatlan. A `perf:texmem` és
+  a `perf:frame` új kapcsolói a `--tracks` és a `--no-trail-fx`; a texmem a
+  `trailMB`-t is kiírja.
 - **Élővilág:** szarvascsordák (egy agancsos bika és a tehenei) legelnek,
   kószálnak és pihennek az erdők szélén, és vágtában elfutnak, ha egy egység a
   közelükbe ér, majd megnyugszanak és visszaszivárognak; télen szürkésebb a

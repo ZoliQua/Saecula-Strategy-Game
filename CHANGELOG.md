@@ -12,6 +12,17 @@ raises the patch version.
 
 ### Added
 
+- **Traces of movement and work:** moving ships leave a V-shaped foam wake and
+  a bow splash (size by ship type, fainter when slow, colder in winter);
+  mounted units and trade carts raise small dust puffs on dry
+  ground (none in rain, storm or snow); in winter, units on land leave
+  foot prints, carts and cannons wheel tracks, and deer hoof prints, which
+  fade after about 14 seconds; workers throw wood chips, stone dust, gold
+  sparks, leaves or chaff, and fishing boats a splash, in the rhythm of their
+  work. Only on ground you see right now and inside the view, with capped,
+  pooled particles. Looks only: play, the AI and saves (schema 22) are
+  unchanged. `perf:texmem` and `perf:frame` take `--tracks` and
+  `--no-trail-fx`; texmem also reports `trailMB`.
 - **Living world:** deer herds (a stag with antlers and his does) graze, wander
   and rest at the forest edges, and bolt at a gallop when a unit comes close,
   then calm down and drift back; in winter their coats are greyer. Small

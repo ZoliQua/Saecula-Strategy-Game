@@ -267,7 +267,7 @@ export async function aim(page, zoom, fx, fy) {
  * every source and data source (normal maps), in MB; terrain chunks of
  * the running map separately, the M37 roof snow overlays (snow~*, own
  * albedo only), weather particle textures (fx_weather_*) and the M38
- * wildlife textures (wildlife_*, normal maps and the deer shadow included), and stream
+ * wildlife textures (wildlife_*, normal maps and the deer shadow included), the M39 trail textures (trail_*, trailMB), and stream
  * counts per resolution level.
  */
 export async function textureTally(page) {
@@ -283,6 +283,7 @@ export async function textureTally(page) {
     let weather = 0;
     let wildlife = 0;
     let wildlifeTally = 0;
+    let trail = 0;
     const groups = {};
     for (const key of g.textures.getTextureKeys()) {
       const t = g.textures.get(key);
@@ -300,6 +301,7 @@ export async function textureTally(page) {
         snowCount++;
       }
       if (key.startsWith('fx_weather_')) weather += bytes;
+      if (key.startsWith('trail_')) trail += bytes;
       // M38: the deer sheet (albedo, its normal map data source and wildlife_deer#shadow) and the bird and fish frames.
       // Phaser gives a data source the albedo's size (setDataSource), so the total above counts the deer's
       // half-size normal map at full size, as it does every unit sheet's; wildlifeMB counts what is uploaded:
@@ -315,7 +317,7 @@ export async function textureTally(page) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 25)
       .map(([k, v]) => [k, mb(v)]);
-    return { totalMB: mb(all), terrainMB: mb(terrain), snowMB: mb(snow), snowCount, weatherMB: mb(weather), wildlifeMB: Math.round((wildlife / 1048576) * 100) / 100, wildlifeTallyMB: Math.round((wildlifeTally / 1048576) * 100) / 100, groups: Object.fromEntries(top), chunks: { full: st.full, mid: st.mid ?? 0, half: st.half } };
+    return { totalMB: mb(all), terrainMB: mb(terrain), snowMB: mb(snow), snowCount, weatherMB: mb(weather), trailMB: Math.round((trail / 1048576) * 100) / 100, wildlifeMB: Math.round((wildlife / 1048576) * 100) / 100, wildlifeTallyMB: Math.round((wildlifeTally / 1048576) * 100) / 100, groups: Object.fromEntries(top), chunks: { full: st.full, mid: st.mid ?? 0, half: st.half } };
   });
 }
 
@@ -382,6 +384,110 @@ export async function setWildlife(page, on) {
     const { settingsStore } = await import('/src/ui/settings.ts');
     settingsStore.getState().setWildlife(v);
   }, on);
+}
+
+/**
+ * M39 trails worst case: spawns for the human, near the view centre, on
+ * passable tiles it sees (the sea tiles need not be seen: a ship reveals them), 4 knights, 1 trade cart, 1 cannon and 4 swordsmen;
+ * with `sea`, on the nearest seen sea also 1 fishing boat, 1 galley and
+ * 1 frigate. A page-side interval (real 3 s) sends every mover to the other of
+ * two tiles about 8 apart, so prints, dust and wakes keep being made.
+ * Returns window.__trails('stats'). It changes the match, like spawnShips.
+ */
+export async function bringTracks(page, { sea = false } = {}) {
+  const placed = await page.evaluate(
+    async ([withSea]) => {
+      const { createUnit } = await import('/src/ecs/archetypes/createUnit.ts');
+      const { isSea } = await import('/src/map/TerrainTypes.ts');
+      const sc = window.__game.scene.getScene('GameScene');
+      const map = sc.mapData;
+      const fog = sc.runner.fogData;
+      const human = sc.players.all().find((p) => p.isHuman)?.id ?? 1;
+      const cam = sc.cameras.main;
+      // Look at the human's town first: after a town tour the camera may stand at an AI town, where nothing is seen.
+      const home = sc.world.entities.find((e) => e.building?.type === 'town_center' && e.owner?.playerId === human);
+      if (home) {
+        cam.setZoom(1);
+        cam.centerOn((home.position.tx - home.position.ty) * 32, (home.position.tx + home.position.ty) * 16);
+      }
+      const sx = cam.midPoint.x;
+      const sy = cam.midPoint.y;
+      const cx = Math.round(sx / 64 + sy / 32);
+      const cy = Math.round(sy / 32 - sx / 64);
+      const inMap = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height;
+      const ok = (x, y, water) => inMap(x, y) && (water || fog.isVisible(x, y)) && (water ? isSea(map.getTile(x, y)) : map.isPassable(x, y) && !isSea(map.getTile(x, y)));
+      const taken = new Set();
+      const find = (water, near) => {
+        for (let r = 0; r < 60; r++)
+          for (let dy = -r; dy <= r; dy++)
+            for (let dx = -r; dx <= r; dx++) {
+              if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+              const x = near.tx + dx;
+              const y = near.ty + dy;
+              if (taken.has(`${x},${y}`) || !ok(x, y, water)) continue;
+              taken.add(`${x},${y}`);
+              return { tx: x, ty: y };
+            }
+        return null;
+      };
+      const movers = [];
+      const spawn = (type, water) => {
+        const a = find(water, { tx: cx, ty: cy });
+        if (!a) return;
+        const e = createUnit(sc.world, { type, tile: a, playerId: human });
+        let b = null;
+        for (const [dx, dy] of [[8, 0], [0, 8], [-8, 0], [0, -8], [6, 6], [-6, -6], [6, -6], [-6, 6], [4, 0], [0, 4], [-4, 0], [0, -4]])
+          if (ok(a.tx + dx, a.ty + dy, water)) {
+            b = { tx: a.tx + dx, ty: a.ty + dy };
+            break;
+          }
+        movers.push({ e, a, b });
+      };
+      for (const t of ['knight', 'knight', 'knight', 'knight', 'trade_cart', 'cannon', 'swordsman', 'swordsman', 'swordsman', 'swordsman']) spawn(t, false);
+      if (withSea) for (const t of ['fishing_boat', 'galley', 'frigate']) spawn(t, true);
+      // A ship reveals the water around it: when the nearest sea is not in view, look at the ships.
+      const boat = movers.find((m) => isSea(map.getTile(m.a.tx, m.a.ty)));
+      if (boat && Math.hypot(boat.a.tx - cx, boat.a.ty - cy) > 10) {
+        cam.centerOn((boat.a.tx - boat.a.ty) * 32, (boat.a.tx + boat.a.ty) * 16);
+        console.log('moved the camera to the ships');
+      }
+      let flip = false;
+      window.__tracksTimer = setInterval(() => {
+        flip = !flip;
+        for (const m of movers) {
+          const to = flip ? m.b : m.a;
+          if (!to || !(m.e.health?.current > 0)) continue;
+          // Through the world, so the queries see the component (as OrderIssuer does); replace any unconsumed one.
+          if (m.e.moveIntent) sc.world.removeComponent(m.e, 'moveIntent');
+          sc.world.addComponent(m.e, 'moveIntent', { target: to });
+        }
+      }, 3000);
+      return movers.length;
+    },
+    [sea],
+  );
+  console.log(`tracks: ${placed} movers spawned${sea ? ' (sea included)' : ''}`);
+  return page.evaluate(() => window.__trails?.('stats') ?? null);
+}
+
+/**
+ * Waits `minMs`, then (up to `maxMs` in all) until some trace is live
+ * (prints, wakes or dust in window.__trails('stats')): in a slow software-GL
+ * run a few game seconds pass in 10 real seconds. Returns the stats.
+ */
+export async function waitTracksLive(page, { minMs = 10_000, maxMs = 90_000 } = {}) {
+  const t0 = Date.now();
+  await page.waitForTimeout(minMs);
+  for (;;) {
+    const st = await page.evaluate(() => window.__trails?.('stats') ?? null);
+    if (!st || st.prints + st.wakes + st.dust > 0 || Date.now() - t0 > maxMs) return st;
+    await page.waitForTimeout(1000);
+  }
+}
+
+/** Stops the mover interval of bringTracks. */
+export async function stopTracks(page) {
+  await page.evaluate(() => clearInterval(window.__tracksTimer));
 }
 
 /** Writes `data` as JSON under scripts/perf/results/ and returns the path. */
