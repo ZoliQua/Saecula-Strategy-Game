@@ -118,9 +118,35 @@ describe('stepHerd (M38)', () => {
     d.state = 'wander';
     const frames = new Set<number>();
     for (let i = 0; i < 40; i++) {
-      d.animMs = i * 80;
+      d.walked = i * 0.08;
       frames.add(deerPose(d).frame);
     }
     expect([...frames].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('a threat between fleeTiles and calmTiles does not start a flee but holds an existing one', () => {
+    const map = open();
+    const mid = { tx: 30 + 7, ty: 30 };
+    const calm = createHerd(plan, 1);
+    run(calm, map, [mid], 1000);
+    expect(calm.deer.some((d) => d.state === 'flee')).toBe(false);
+
+    const herd = createHerd(plan, 1);
+    stepHerd(herd, map, [{ tx: 33, ty: 30 }], 100, []);
+    // Keep a threat in the band for far longer than fleeMinMs: still fleeing.
+    const threat = { tx: herd.deer[0]!.tx + 7, ty: herd.deer[0]!.ty };
+    stepHerd(herd, map, [threat], WILDLIFE.fleeMinMs + 1000, []);
+    expect(herd.deer.every((d) => d.state === 'flee')).toBe(true);
+  });
+
+  it('does not rescan every step for an unrelocatable home', () => {
+    const map = new MapData(64, 64, TERRAIN.grass); // no forest: no home can qualify
+    const herd = createHerd(plan, 1);
+    map.setTile(30, 30, TERRAIN.water);
+    stepHerd(herd, map, [], 100, []);
+    expect(herd.homeRetryMs).toBeGreaterThan(0);
+    const before = herd.homeRetryMs;
+    stepHerd(herd, map, [], 100, []);
+    expect(herd.homeRetryMs).toBe(before - 100);
   });
 });

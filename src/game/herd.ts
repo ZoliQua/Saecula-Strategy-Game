@@ -21,8 +21,10 @@ export interface Deer {
   /** Time left in graze / idle / calm. */
   timerMs: number;
   goal: HerdHome | null;
-  /** Graze: ms spent in the state. Walk and run: tile distance covered x 1000. */
+  /** Graze: ms spent in the state (drives the head up/down frame). */
   animMs: number;
+  /** Tiles walked or run in the current state (drives the walk and run frames). */
+  walked: number;
 }
 
 export interface Herd {
@@ -31,6 +33,8 @@ export interface Herd {
   readonly deer: Deer[];
   alarm: TileCoord | null;
   alarmMs: number;
+  /** Game time until a failed home relocation is tried again. */
+  homeRetryMs: number;
   readonly rng: () => number;
 }
 
@@ -59,8 +63,9 @@ export function createHerd(plan: HerdPlan, seed: number): Herd {
     timerMs: range(rng, WILDLIFE.grazeMs),
     goal: null,
     animMs: 0,
+    walked: 0,
   }));
-  return { index: plan.index, home: plan.home, deer, alarm: null, alarmMs: 0, rng };
+  return { index: plan.index, home: plan.home, deer, alarm: null, alarmMs: 0, homeRetryMs: 0, rng };
 }
 
 /** A step is legal onto a passable tile; a diagonal also needs both orthogonal neighbours passable. */
@@ -74,6 +79,7 @@ function setState(d: Deer, state: DeerState, timerMs: number): void {
   d.state = state;
   d.timerMs = timerMs;
   d.animMs = 0;
+  d.walked = 0;
   d.goal = null;
 }
 
@@ -133,7 +139,7 @@ function advance(d: Deer, speed: number, dtMs: number, choose: () => readonly [n
     const need = (1 - d.progress) * len;
     const used = Math.min(dist, need);
     d.progress = used >= need ? 1 : d.progress + used / len;
-    d.animMs += used * 1000;
+    d.walked += used;
     dist -= used;
   }
   return true;
@@ -184,14 +190,17 @@ export function stepHerd(
 ): void {
   if (dtMs <= 0) return;
 
-  if (!map.isPassable(herd.home.tx, herd.home.ty)) {
-    herd.home = relocateHome(map, herd.home, keepAway) ?? herd.home;
+  herd.homeRetryMs = Math.max(0, herd.homeRetryMs - dtMs);
+  if (!map.isPassable(herd.home.tx, herd.home.ty) && herd.homeRetryMs <= 0) {
+    const moved = relocateHome(map, herd.home, keepAway);
+    if (moved) herd.home = moved;
+    else herd.homeRetryMs = WILDLIFE.calmMs; // back off instead of rescanning every step
   }
 
   // A deer whose tile became impassable jumps to the nearest free one.
   for (const d of herd.deer) {
     if (!map.isPassable(d.tx, d.ty)) {
-      const t = nearestPassable(map, d.tx, d.ty, Math.max(map.width, map.height));
+      const t = nearestPassable(map, d.tx, d.ty, WILDLIFE.relocateRadius * 2);
       if (t) {
         d.tx = d.fromTx = t.tx;
         d.ty = d.fromTy = t.ty;
@@ -259,11 +268,11 @@ export function deerPose(d: Deer): { tx: number; ty: number; anim: DeerAnim; fra
   const tx = d.fromTx + (d.tx - d.fromTx) * d.progress;
   const ty = d.fromTy + (d.ty - d.fromTy) * d.progress;
   if (d.state === 'flee') {
-    const frame = Math.floor((d.animMs / 1000 / WILDLIFE.runCycleTiles) * 6) % 6;
+    const frame = Math.floor((d.walked / WILDLIFE.runCycleTiles) * 6) % 6;
     return { tx, ty, anim: 'run', frame, facing: d.facing };
   }
   if (d.state === 'wander') {
-    const frame = Math.floor((d.animMs / 1000 / WILDLIFE.walkCycleTiles) * 6) % 6;
+    const frame = Math.floor((d.walked / WILDLIFE.walkCycleTiles) * 6) % 6;
     return { tx, ty, anim: 'walk', frame, facing: d.facing };
   }
   const frame = d.state === 'graze' ? Math.floor(d.animMs / WILDLIFE.grazeFrameMs) % 2 : 0;

@@ -76,11 +76,30 @@ describe('placeHerds (M38)', () => {
     expect(wildlifeSeed(0)).toBe(WILDLIFE.salt >>> 0);
   });
 
-  it('relocates a blocked home to an acceptable tile', () => {
-    const { map, starts } = meadow(96);
-    const home = placeHerds(map, 11, starts)[0]!.home;
-    map.setTile(home.tx, home.ty, TERRAIN.water);
-    const moved = relocateHome(map, home, starts);
-    if (moved) expect(map.isPassable(moved.tx, moved.ty)).toBe(true);
+  it('relocates a blocked home to a tile that obeys the rule', () => {
+    const map = new MapData(64, 64, TERRAIN.grass);
+    for (let y = 20; y < 30; y++) map.setTile(36, y, TERRAIN.forest);
+    const keep = [{ tx: 0, ty: 0 }];
+    const home = { tx: 30, ty: 25 };
+    map.setTile(30, 25, TERRAIN.water);
+    const moved = relocateHome(map, home, keep);
+    expect(moved).not.toBeNull();
+    expect(map.getTile(moved!.tx, moved!.ty)).toBe(TERRAIN.grass);
+    expect(forestNear(map, moved!.tx, moved!.ty)).toBe(true);
+    expect(Math.hypot(moved!.tx, moved!.ty)).toBeGreaterThanOrEqual(WILDLIFE.startClearTiles);
+  });
+
+  it('returns null when no tile qualifies', () => {
+    const map = new MapData(64, 64, TERRAIN.grass); // no forest anywhere
+    expect(relocateHome(map, { tx: 30, ty: 30 }, [])).toBeNull();
+  });
+
+  it('returns fewer herds, without throwing, when tries run out', () => {
+    const map = new MapData(128, 128, TERRAIN.grass);
+    for (let y = 0; y < 128; y++) map.setTile(64, y, TERRAIN.forest);
+    // One forest column, and keep-away points covering most of it: few homes fit.
+    const keep = Array.from({ length: 120 }, (_, i) => ({ tx: 64, ty: i + 4 }));
+    const plans = placeHerds(map, 2, keep);
+    expect(plans.length).toBeLessThan(herdCountFor(128));
   });
 });
