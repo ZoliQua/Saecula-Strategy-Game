@@ -17,6 +17,8 @@ export const SCENARIOS = {
   twoCiv: { template: 'meadow', mapSize: 'medium', aiCount: 3, civ: 'hungarian', aiCivs: 'english', seed: 4242, difficulty: 'easy', victory: 'conquest_wonder' },
   /** The frame-rate target (CLAUDE.md §10): 96×96, 4 players. */
   medium4: { template: 'meadow', mapSize: 'medium', aiCount: 3, civ: 'hungarian', aiCivs: 'mixed', seed: 4242, difficulty: 'hard', victory: 'conquest_wonder' },
+  /** The frame-rate target on a map with sea (M38: the wildlife water scan): 96×96 Inland Sea, 4 players. */
+  inland4: { template: 'inland_sea', mapSize: 'medium', aiCount: 3, civ: 'hungarian', aiCivs: 'mixed', seed: 4242, difficulty: 'hard', victory: 'conquest_wonder' },
   /** The naval worst case (M14): 128×128 Archipelago, 6 Hard players; texmem --ships gives every civ its ship sheets, frametime --warmup 20 reaches the entity peak. */
   naval6: { template: 'archipelago', mapSize: 'large', aiCount: 5, civ: 'hungarian', aiCivs: 'mixed', seed: 4242, difficulty: 'hard', victory: 'all' },
 };

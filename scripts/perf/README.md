@@ -76,7 +76,7 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 
 | Option | Meaning |
 |---|---|
-| `--scenario` | `distinct6` (128×128 Islands, 6 players), `twoCiv` (96×96, Hungarian + English), `medium4` (96×96, 4 players), `naval6` (128×128 Archipelago, 6 Hard players) |
+| `--scenario` | `distinct6` (128×128 Islands, 6 players), `twoCiv` (96×96, Hungarian + English), `medium4` (96×96, 4 players), `inland4` (96×96 Inland Sea, 4 players, M38), `naval6` (128×128 Archipelago, 6 Hard players) |
 | `--size` | Viewport, for example `1728x963` |
 | `--url` | Use an already running dev server instead of starting one on port 5199 |
 | `--gpu` | Keep Chromium's default GL backend |

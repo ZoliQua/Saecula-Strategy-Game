@@ -1,5 +1,5 @@
 // Frame CPU time (M10): main-thread ms from Phaser's pre-step to post-render, per frame. Usage:
-//   node scripts/perf/frametime.mjs [--scenario medium4] [--size 1280x720] [--warmup 10] [--seconds 30]
+//   node scripts/perf/frametime.mjs [--scenario medium4|inland4] [--size 1280x720] [--warmup 10] [--seconds 30]
 //        [--timescale 4] [--url http://localhost:5173/] [--gpu] [--season summer|winter|…] [--weather storm|snow|…]
 //        [--wildlife | --no-wildlife]
 // --season fixes the setup season (M37; default: the scenario's, i.e. cycling); --weather forces the
@@ -99,11 +99,13 @@ try {
       entities: sc.world.entities.length,
       gameMinutes: sc.gameElapsedMs / 60_000,
       wildlifeAfter: window.__wildlife?.('stats') ?? null,
+      // M38: whether the wildlife water scan found seen sea in the sampled view (gulls, fish jumps).
+      seaInView: sc.runner?.wildlife ? sc.runner.wildlife.seaTile !== null : null,
     };
   });
   const round = (x) => Math.round(x * 100) / 100;
   console.log(`${r.frames} frames: avg ${round(r.avg)} ms, p95 ${round(r.p95)} ms, worst ${round(r.worst)} ms; ${r.entities} world entities (resources included) at ${round(r.gameMinutes)} game min`);
-  if (r.wildlifeAfter) console.log(`wildlife after sampling: ${JSON.stringify(r.wildlifeAfter)}`);
+  if (r.wildlifeAfter) console.log(`wildlife after sampling: ${JSON.stringify(r.wildlifeAfter)}, sea in view: ${r.seaInView}`);
   const path = writeResult(`frametime-${scenario}${season ? '-' + season : ''}${weather ? '-' + weather : ''}${onset ? '-onset' : ''}${wildlifeOn ? '-wildlife' : wildlifeOff ? '-nowildlife' : ''}-${width}x${height}`, { scenario, setup, season, weather, onset, wildlife: wildlifeOn ? 'on' : wildlifeOff ? 'off' : 'default', wildlifeStats: wildlife, viewport: [width, height], warmupMin, seconds, gpu: !!args.gpu, ...r, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
