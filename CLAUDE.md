@@ -3721,7 +3721,9 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   5,1), szél ki 3,6 / 3,5 / 6,0 / 4,7 / 4,6 / 3,6 ms (medián 4,1) — **+1,0 ms a
   p95 mediánjában**, a +0,5 ms-os célon felül; az átlag 2,50 / 2,34 / 2,38 / 2,55 /
   2,44 / 2,51 (medián 2,47), illetve 2,35 / 2,39 / 2,57 / 2,35 / 2,41 / 2,36
-  (medián 2,38) — **+0,1 ms**. A pároknál a különbség előjele vegyes (2 pár
+  (medián 2,38) — **+0,1 ms**. A hat párból kimaradt egy pár nélküli,
+  bekapcsolt szelű futás (04:49, p95 3,8, átlag 1,94); vele a p95 mediánjának
+  különbsége +0,8 ms. A pároknál a különbség előjele vegyes (2 pár
   negatív, 1 nulla), és a szél nélküli futások p95-e önmagában 3,5–6,0 ms között ingadozik,
   tehát a p95 különbsége a mérés szórásán (±1–2 ms) belül van; a kiegyensúlyozott
   átlag szerint a költség ~0,1 ms. **Nyár, derült** (a ringás és a csúcsárnyaló ága
@@ -3732,7 +3734,8 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   legsűrűbb erdőmező-csoport, mert a levélfa-lekérdezés még nincs meg): p95 4,9 /
   3,4 / 3,6 (medián 3,6), átlag 2,22 / 2,15 / 2,11 (2,15) — az M40 nyári futásai
   (medián p95 3,4, átlag 2,03) nem lassabbak nála; a két nézet nem azonos, ezért
-  csak nagyságrendi összevetés. **A hulló levelek `max` / `perSec` értéke ezért
+  csak nagyságrendi összevetés. Az eső dőlése nem változott (a terv döntése:
+  a cseppek már jobbra lefelé esnek, nagyjából a szél irányába). **A hulló levelek `max` / `perSec` értéke ezért
   nem változott** (a grafika az első; a levél olvashatósága a független átnézés
   után lett beállítva); ha a valódi Chrome-ablakos mérés a zivatarban is
   túllépi a keretet, a `WIND.leaves.max` és a `perSec` csökkentése, utána a

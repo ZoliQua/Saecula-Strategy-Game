@@ -18,8 +18,8 @@ raises the patch version.
   forest like waves. The bend is computed on the GPU (a vertex shader in the
   lit pipelines), so no repaint and no new tree texture. The wind comes from the
   weather: weak in clear weather, fog and snow, medium in rain, strong in
-  a storm; its direction is fixed per match, so the crowns, the falling
-  leaves and the rain lean the same way. In autumn, yellow, orange and brown
+  a storm; its direction is fixed per match, so the crowns and the falling
+  leaves lean the same way (the rain's slant is unchanged and roughly agrees). In autumn, yellow, orange and brown
   leaves fall from the deciduous trees you can see and drift downwind
   (more in a storm, none in winter); they follow the “Weather effects”
   switch, the sway always runs. Looks only: play, the AI and saves (schema

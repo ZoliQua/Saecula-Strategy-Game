@@ -12,8 +12,8 @@
 // ships too), waits 10 s so prints, dust and wakes are live and logs window.__trails('stats') before and after
 // sampling; --no-trail-fx (with --tracks) turns the system off right after (the fair baseline: the same movers).
 // --forest (M40) looks at the densest group of leaf trees (bringForest) after the warm-up and the weather, so the
-// sway and the falling leaves are at their worst; --no-wind turns the wind system's leaves off (window.__wind('off'))
-// right after, the fair baseline (the same view). window.__wind('stats') is logged before and after sampling.
+// sway and the falling leaves are at their worst; --no-wind turns the wind system off (window.__wind('off'): no
+// leaves, and the foliage bend set to 0) right after, the fair baseline (the same view). window.__wind('stats') is logged before and after sampling.
 // --onset (with a winter season) frees every roof snow overlay and brings the snow back every 2 s
 // while sampling, so the time-sliced overlay paints of winter's start fall inside the sample.
 // The match first runs `warmup` game minutes faster (window.__timeScale) so armies exist, then is

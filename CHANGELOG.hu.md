@@ -18,7 +18,8 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
   számolja (csúcsárnyaló a fényezett csővezetékekben), újrafestés és új
   fatextúra nélkül. A szél az időjárásból jön: derültben, ködben és havazásban
   gyenge, esőben közepes, zivatarban erős; az iránya meccsenként rögzített,
-  így a lombok, a hulló levelek és az eső egy irányba dőlnek. Ősszel
+  így a lombok és a hulló levelek egy irányba dőlnek (az eső dőlése nem
+  változott, nagyjából egyezik velük). Ősszel
   sárga, narancs és barna levelek hullanak a látott lombhullató fákról, és
   a széllel sodródnak (zivatarban több, télen nincs); az „Időjárás-effektek”
   kapcsolót követik, a ringás mindig él. Csak megjelenés: a játékmenet, az

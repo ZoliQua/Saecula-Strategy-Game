@@ -46,6 +46,10 @@ export const WIND = {
     lifeMs: [2400, 3800],
     fallPx: [36, 80],
     driftPxPerSec: 34,
+    /** Screen-y share of the drift: the ground plane is foreshortened, so the wind's y lean is halved. */
+    driftYFactor: 0.5,
+    /** Floor of the downward speed as a share of the fall, so no leaf rises or hovers. */
+    minFallFraction: 0.4,
     spinDegPerSec: [90, 260],
     viewMarginPx: 64,
     /** How long the list of seen leaf trees in view is reused before it is collected again (real ms). */

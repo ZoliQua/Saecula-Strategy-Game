@@ -96,4 +96,17 @@ describe('leafVelocity', () => {
     const meanLife = (L.lifeMs[0] + L.lifeMs[1]) / 2;
     expect(calm.vy).toBeCloseTo((meanFall / meanLife) * 1000, 9);
   });
+
+  it('always falls, across the whole wind cone, even in a storm', () => {
+    const L = WIND.leaves;
+    const fall = ((L.fallPx[0] + L.fallPx[1]) / (L.lifeMs[0] + L.lifeMs[1])) * 1000;
+    for (const strength of [WIND.strength.storm, WIND.strength.rain]) {
+      for (let deg = -WIND.dirConeDeg; deg <= WIND.dirConeDeg; deg += 1) {
+        const a = (deg * Math.PI) / 180;
+        const v = leafVelocity({ x: Math.cos(a), y: Math.sin(a) }, strength);
+        expect(v.vy).toBeGreaterThan(0);
+        expect(v.vy).toBeGreaterThanOrEqual(L.minFallFraction * fall - 1e-9);
+      }
+    }
+  });
 });

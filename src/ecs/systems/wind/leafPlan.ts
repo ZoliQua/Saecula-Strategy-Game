@@ -56,11 +56,15 @@ export function unitHash(k: number, salt: number): number {
 /**
  * A leaf's mean velocity (world px/s): the drift along the wind,
  * `driftPxPerSec × max(minWind, strength)`, plus the fall (`fallPx` over the
- * life, on the means of both ranges) down the screen.
+ * life, on the means of both ranges) down the screen. The drift's screen-y part
+ * is foreshortened by `driftYFactor`, and the downward speed never drops below
+ * `minFallFraction × fall`, so a leaf at the edge of the wind cone in a storm
+ * still falls instead of rising or hovering.
  */
 export function leafVelocity(dir: WindDir, strength: number): { vx: number; vy: number } {
   const L = WIND.leaves;
   const drift = L.driftPxPerSec * Math.max(L.minWind, fin(strength));
   const fall = ((L.fallPx[0] + L.fallPx[1]) / (L.lifeMs[0] + L.lifeMs[1])) * 1000;
-  return { vx: drift * dir.x, vy: drift * dir.y + fall };
+  const vy = Math.max(L.minFallFraction * fall, drift * L.driftYFactor * dir.y + fall);
+  return { vx: drift * dir.x, vy };
 }
