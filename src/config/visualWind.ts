@@ -36,10 +36,10 @@ export const WIND = {
     sharp: 4,
   },
   leaves: {
-    max: 60,
+    max: 90,
     maxPerFrame: 3,
     /** Leaves per second over the view at full autumn and wind. */
-    perSec: 10,
+    perSec: 16,
     stormBoost: 2,
     /** Wind floor for the spawn rate, so calm autumn still drops leaves. */
     minWind: 0.35,
@@ -48,9 +48,17 @@ export const WIND = {
     driftPxPerSec: 34,
     spinDegPerSec: [90, 260],
     viewMarginPx: 64,
+    /** How long the list of seen leaf trees in view is reused before it is collected again (real ms). */
+    treeCacheMs: 250,
     /** Side-to-side flutter of a falling leaf (world px/s amplitude and rad/s), like the M37 snow sway. */
     flutterPxPerSec: 9,
     flutterRate: 3.2,
-    tints: [0xd9a62e, 0xc4642a, 0x8f5a2c, 0xe3c14a],
+    /** Tumble: the leaf's height follows |cos| of this rate (rad/s), floored at tumbleMin. */
+    tumbleRate: [4, 7],
+    tumbleMin: 0.25,
+    /** Below this zoom a leaf grows to keep its screen size (zoom 0.5 → 1.5×), else it is a speck. */
+    holdSizeBelowZoom: 0.75,
+    /** Lighter and more saturated than the ground litter, so a falling leaf reads against it. */
+    tints: [0xd9a62e, 0xc4642a, 0xe3c14a, 0xf2c94c, 0xe0782f],
   },
 } as const;

@@ -174,7 +174,7 @@ describe('bushNeedsPlainPath', () => {
     scaleY: 0.5,
     hasPostPipeline: false,
     preFX: null,
-    frame: { x: 0, y: 0, customPivot: false },
+    frame: { trimmed: false, customPivot: false },
   };
 
   it('keeps an untrimmed, unrotated, positively scaled bush on the sway path', () => {
@@ -190,9 +190,8 @@ describe('bushNeedsPlainPath', () => {
     ['negative scaleY', { scaleY: -0.5 }],
     ['post FX', { hasPostPipeline: true }],
     ['pre FX', { preFX: { list: [{}] } }],
-    ['trimmed frame x', { frame: { x: 2, y: 0, customPivot: false } }],
-    ['trimmed frame y', { frame: { x: 0, y: 3, customPivot: false } }],
-    ['custom pivot', { frame: { x: 0, y: 0, customPivot: true } }],
+    ['trimmed frame', { frame: { trimmed: true, customPivot: false } }],
+    ['custom pivot', { frame: { trimmed: false, customPivot: true } }],
   ])('routes %s to the plain Image path', (_n, patch) => {
     expect(bushNeedsPlainPath({ ...base, ...patch })).toBe(true);
   });

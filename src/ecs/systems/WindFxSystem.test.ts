@@ -4,8 +4,12 @@ import type { SeasonState } from '../../game/seasons';
 import type { WeatherState } from '../../game/weather';
 
 const published: { strength: number }[] = [];
+let resets = 0;
 vi.mock('../../iso/art/lighting/IsoLightPipeline', () => ({
   setSceneWind: (_s: unknown, w: { strength: number }) => published.push({ strength: w.strength }),
+  clearSceneWind: () => {
+    resets++;
+  },
 }));
 vi.mock('../../iso/art/leafArt', () => ({ LEAF_KEY: 'wind_leaves', generateLeafArt: () => undefined }));
 
@@ -62,6 +66,7 @@ beforeEach(() => {
   published.length = 0;
   emitted.length = 0;
   cleared = 0;
+  resets = 0;
   settingsStore.setState({ weatherFx: true });
 });
 
@@ -137,5 +142,33 @@ describe('WindFxSystem', () => {
     expect(emitted).toHaveLength(0);
     expect(sys.stats().on).toBe(false);
     sys.destroy();
+  });
+});
+
+describe('WindFxSystem (fix round 1)', () => {
+  it('reuses the seen leaf-tree list for treeCacheMs, then collects it again', () => {
+    let walks = 0;
+    const counting = {
+      forEachLeafTree: (v: unknown, m: number, fn: Parameters<typeof trees.forEachLeafTree>[2]) => {
+        walks++;
+        trees.forEachLeafTree(v, m, fn);
+      },
+    };
+    const sys = new WindFxSystem(scene as never, counting, fog, 7);
+    sys.setClimate(w('storm'), AUTUMN);
+    const t0 = scene.time.now;
+    run(sys, 10); // 160 ms of spawning frames
+    expect(emitted.length).toBeGreaterThan(1);
+    expect(walks).toBe(1);
+    while (scene.time.now - t0 < WIND.leaves.treeCacheMs + 100) run(sys, 1);
+    expect(walks).toBe(2);
+    sys.destroy();
+  });
+
+  it('destroy resets the scene wind to the default', () => {
+    const sys = new WindFxSystem(scene as never, trees, fog, 7);
+    run(sys, 1);
+    sys.destroy();
+    expect(resets).toBe(1);
   });
 });

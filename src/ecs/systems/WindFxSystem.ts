@@ -4,7 +4,7 @@ import type { SeasonState } from '../../game/seasons';
 import type { WeatherState } from '../../game/weather';
 import { autumnWeight, leafRate, windDirection, windStrength, type WindDir } from '../../game/wind';
 import { LEAF_KEY, generateLeafArt } from '../../iso/art/leafArt';
-import { setSceneWind } from '../../iso/art/lighting/IsoLightPipeline';
+import { clearSceneWind, setSceneWind } from '../../iso/art/lighting/IsoLightPipeline';
 import { liveView } from '../../iso/liveView';
 import type { TileMap } from '../../map/TileMap';
 import { settingsStore } from '../../ui/settings';
@@ -49,7 +49,9 @@ export class WindFxSystem {
   private published = Number.NaN;
   /** Spawn counter: picks the tree and the point in its crown. */
   private k = 0;
-  /** Scratch: the view's seen leaf trees, collected only on frames that spawn. */
+  /** When the seen leaf trees below were collected (scene ms; NaN: never). */
+  private treesAt = Number.NaN;
+  /** The view's seen leaf trees, collected on a spawning frame and reused for `treeCacheMs`. */
   private readonly cy: number[] = [];
   private readonly cw: number[] = [];
   private readonly bx: number[] = [];
@@ -84,7 +86,13 @@ export class WindFxSystem {
     if (!on) this.clearLeaves();
   }
 
-  update(gameDeltaMs: number): void {
+  /**
+   * Per frame, with the real (unscaled) frame time: the leaves are particles,
+   * which Phaser moves in real time, and the sway clock is real time too, so
+   * the spawn rate, drift and spin follow real time and match the crowns at
+   * any game speed. A paused scene does not call this.
+   */
+  update(realDeltaMs: number): void {
     this.strength = this.devOn ? windStrength(this.weather) : 0;
     this.publish();
     const leaves = this.enabled && this.devOn;
@@ -92,11 +100,11 @@ export class WindFxSystem {
     if (layer) {
       const v = leafVelocity(this.dir, this.strength);
       layer.setWind(v.vx, v.vy);
-      layer.update(this.scene.time.now / 1000, gameDeltaMs);
+      layer.update(this.scene.time.now / 1000, realDeltaMs, this.scene.cameras.main.zoom);
     }
     if (!leaves) return;
     const alive = layer?.alive() ?? 0;
-    const n = this.spawner.step(gameDeltaMs, leafRate(this.autumn, this.strength, this.weather), alive);
+    const n = this.spawner.step(realDeltaMs, leafRate(this.autumn, this.strength, this.weather), alive);
     this.tally(n > 0 ? this.spawn(n) : 0);
   }
 
@@ -109,16 +117,19 @@ export class WindFxSystem {
 
   /** Drops up to `n` leaves from the seen leaf trees in view; returns how many fell. */
   private spawn(n: number): number {
-    const cam = this.scene.cameras.main;
     const { cy, cw, bx, by } = this;
-    cy.length = cw.length = bx.length = by.length = 0;
-    this.trees.forEachLeafTree(liveView(cam), WIND.leaves.viewMarginPx, (x, crownY, crownW, ttx, tty, baseY) => {
-      if (!this.fog.isVisible(ttx, tty)) return;
-      bx.push(x);
-      cy.push(crownY);
-      cw.push(crownW);
-      by.push(baseY);
-    });
+    const now = this.scene.time.now;
+    if (!(now - this.treesAt < WIND.leaves.treeCacheMs)) {
+      this.treesAt = now;
+      cy.length = cw.length = bx.length = by.length = 0;
+      this.trees.forEachLeafTree(liveView(this.scene.cameras.main), WIND.leaves.viewMarginPx, (x, crownY, crownW, ttx, tty, baseY) => {
+        if (!this.fog.isVisible(ttx, tty)) return;
+        bx.push(x);
+        cy.push(crownY);
+        cw.push(crownW);
+        by.push(baseY);
+      });
+    }
     if (bx.length === 0) return 0;
     const layer = (this.layer ??= this.build());
     const v = leafVelocity(this.dir, this.strength);
@@ -169,8 +180,10 @@ export class WindFxSystem {
     };
   }
 
+  /** Frees the leaves and hands the scene back the default wind (the next match starts calm). */
   destroy(): void {
     this.unsubscribe();
+    clearSceneWind(this.scene);
     this.layer?.destroy();
     this.layer = null;
     this.recent.length = 0;

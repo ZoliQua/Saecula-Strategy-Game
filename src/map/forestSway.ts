@@ -134,7 +134,7 @@ export interface BushLike {
   readonly scaleY: number;
   readonly hasPostPipeline: boolean;
   readonly preFX: { readonly list: readonly unknown[] } | null;
-  readonly frame: { readonly x: number; readonly y: number; readonly customPivot: boolean };
+  readonly frame: { readonly trimmed: boolean; readonly customPivot: boolean };
 }
 
 /**
@@ -152,8 +152,7 @@ export function bushNeedsPlainPath(b: BushLike): boolean {
     b.scaleY < 0 ||
     b.hasPostPipeline ||
     (b.preFX?.list.length ?? 0) > 0 ||
-    b.frame.x !== 0 ||
-    b.frame.y !== 0 ||
+    b.frame.trimmed ||
     b.frame.customPivot
   );
 }

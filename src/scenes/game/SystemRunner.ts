@@ -415,7 +415,7 @@ export class SystemRunner {
     this.ambientFx.update(delta);
     this.wildlife.update(delta, realDelta);
     this.trails.update(delta);
-    this.wind.update(delta);
+    this.wind.update(realDelta);
     this.combatFx.update();
     this.updateListener();
     this.audioWatch.update(time);

@@ -49,6 +49,11 @@ export function setSceneWind(scene: Phaser.Scene, wind: SceneWind): void {
   windByScene.set(scene, { strength: wind.strength, dir: { x: wind.dir.x, y: wind.dir.y } });
 }
 
+/** Drops the scene's wind: the sway falls back to the default (clear weather, seed-0 direction). */
+export function clearSceneWind(scene: Phaser.Scene): void {
+  windByScene.delete(scene);
+}
+
 /** Sets the sway clock (real ms) of `scene`, wrapped seamlessly to `WIND.sway.wrapSec`. */
 export function setSceneWindClock(scene: Phaser.Scene, timeMs: number): void {
   windClockByScene.set(scene, wrapTime(timeMs));
