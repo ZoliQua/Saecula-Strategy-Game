@@ -3898,8 +3898,9 @@ bitre változatlanok.
   `BuildingFxSystem` legrosszabb képkockája 2,6 / 2,4 ms, p95-e 0,2 / 0,1 ms. Az
   első próbában látott 2141 ms-os (swiftshader), illetve 10,8 ms-os (GPU)
   legnagyobb `getImageData` nem az M41-é: a második próba hívási helyenként
-  bontotta, és a nagyok a meglévő normal map-sütésből (`NormalLayer.finish`,
-  `normalMapFor`, swiftshaderen 0,8–6,1 s, GPU-n legfeljebb 11 ms) és a Phaser
+  bontotta, és a nagyok a meglévő normal map-sütésből (swiftshaderen a
+  `NormalLayer.finish` 0,8–1,7 s, a `normalMapFor` 27–228 ms, a legnagyobb,
+  6,1 s-os hívás helye nincs naplózva; GPU-n legfeljebb 11 ms) és a Phaser
   `CanvasTexture`-ből (GPU-n 17,7 ms) jönnek. A vászon-szalag festése induláskor
   egyszer **48–56 ms** (két egyszeri próba, 5–5 ismétlés, swiftshaderen és
   GPU-val; a várt 10–20 ms helyett; a vászon CPU-n készül, a GPU nem számít). A
