@@ -24,7 +24,7 @@ const TAU = Math.PI * 2;
 const UPPER = 8.8;
 const LOWER = 9.6;
 
-interface LegState {
+export interface LegState {
   /** Upper leg angle from vertical, + = forward. */
   swing: number;
   /** Lower leg fold (rad, the hoof tucks back). */
@@ -32,7 +32,7 @@ interface LegState {
 }
 
 /** Leg angles for a phase q ∈ [0, 1): stance sweep then a tucked return. */
-function gallopLeg(q: number): LegState {
+export function gallopLeg(q: number): LegState {
   const stance = 0.42;
   if (q < stance) return { swing: 0.5 - (q / stance) * 1.05, fold: 0.1 };
   const t = (q - stance) / (1 - stance);
@@ -46,7 +46,7 @@ interface HorsePose {
   tail: number;
 }
 
-const STAND: LegState = { swing: 0, fold: 0.05 };
+export const STAND: LegState = { swing: 0, fold: 0.05 };
 
 function horsePose(anim: UnitAnim, i: number): HorsePose {
   const pivot: V3 = [0, 0, 22];

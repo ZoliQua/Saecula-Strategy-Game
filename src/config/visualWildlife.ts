@@ -32,6 +32,6 @@ export const WILDLIFE = {
   walkCycleTiles: 1.1,
   runCycleTiles: 2.2,
   winterTint: 0xb4b0aa,
-  scale: 0.82,
+  scale: 0.8,
   paintBudgetMs: 2,
 } as const;

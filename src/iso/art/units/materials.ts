@@ -110,4 +110,13 @@ export const M = {
     lightMane: solid(0xb8ae9e),
     hoof: solid(0x2a2420),
   },
+  /** M38 wildlife: a chestnut summer coat with pale spots, a cream belly and rump, bone antlers. */
+  deer: {
+    coat: solid(0x9c6234),
+    belly: solid(0xe8dcc2),
+    spots: solid(0xf4ead2),
+    antler: solid(0xd8c49a),
+    hoof: solid(0x2a2420),
+    nose: solid(0x241a16),
+  },
 } as const;

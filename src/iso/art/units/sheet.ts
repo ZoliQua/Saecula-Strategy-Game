@@ -168,7 +168,7 @@ export function sheetGeometry(unitType: UnitType, civ: CivId): SheetGeometry {
 }
 
 /** Shelf packing, tallest first, at the sheet width (tried around the square) that gives the smallest sheet. */
-function shelfPack(boxes: ReadonlyArray<{ k: number; w: number; h: number; ox: number; oy: number }>): { frames: FrameRect[]; width: number; height: number } {
+export function shelfPack(boxes: ReadonlyArray<{ k: number; w: number; h: number; ox: number; oy: number }>): { frames: FrameRect[]; width: number; height: number } {
   const order = [...boxes].sort((a, b) => b.h - a.h || b.w - a.w || a.k - b.k);
   const area = boxes.reduce((sum, b) => sum + b.w * b.h, 0);
   const widest = Math.max(S, ...boxes.map((b) => b.w));
@@ -315,13 +315,13 @@ export function paintSome(sheet: UnitSheet, budgetMs: number, maxFrames = Infini
 }
 
 /** Half-resolution normal map of a frame (covered pixels only at the silhouette). */
-function halfNormalBlock(px: FramePixels, w: number, h: number): ImageData {
+export function halfNormalBlock(px: FramePixels, w: number, h: number): ImageData {
   const half = halveNormals(px.normal, w, h, (i) => px.coverage[i] ?? 0);
   return new ImageData(half.data, half.width, half.height);
 }
 
 /** Blurred silhouette (cast shadow) of a frame at 1 / UNIT_SHADOW_DOWNSCALE resolution. */
-function shadowBlock(coverage: Float32Array, w: number, h: number): ImageData {
+export function shadowBlock(coverage: Float32Array, w: number, h: number): ImageData {
   const s = UNIT_SHADOW_DOWNSCALE;
   const hw = w / s;
   const hh = h / s;
