@@ -24,7 +24,7 @@ raises the patch version.
   only: the animals are not units, cannot be selected or hunted, never block a
   path and are not saved; play, the AI and saves (schema 22) are unchanged.
   `perf:texmem` and `perf:frame` take `--wildlife`, `perf:frame` also
-  `--no-wildlife`.
+  `--no-wildlife` and a new `inland4` scenario (96×96 Inland Sea, 4 players).
 - **Seasons and weather:** a new "Évszak" (Season) row on the setup screen:
   cycling (the default: spring, summer, autumn and winter, 15 game minutes
   each, starting in spring) or one fixed season. Spring brings fresher green

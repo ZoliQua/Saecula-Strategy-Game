@@ -24,7 +24,8 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
   kapcsolója. Csak megjelenés: az állatok nem egységek, nem jelölhetők ki, nem
   vadászhatók, nem állják el az utat és nem kerülnek a mentésbe; a játékmenet,
   az AI és a mentés (22-es séma) változatlan. A `perf:texmem` és a `perf:frame`
-  új kapcsolója a `--wildlife`, a `perf:frame`-é a `--no-wildlife` is.
+  új kapcsolója a `--wildlife`, a `perf:frame`-é a `--no-wildlife` is, és új
+  `inland4` forgatókönyve (96×96 Beltenger, 4 játékos).
 - **Évszakok és időjárás:** a beállítóképernyő új „Évszak” sora: váltakozó
   (alapértelmezett: tavasz, nyár, ősz és tél, egyenként 15 játékperc,
   tavasszal indul) vagy egy rögzített évszak. Tavasszal élénkebb zöld és

@@ -3456,15 +3456,17 @@ változatlanok. A vadászat (4.6 „vadról”) későbbi, játékmenetet érint
   lép (a 250 ms-os lépés vágtában ~0,7 mezős ugrást adna), a fenyegetések
   `WILDLIFE.scanMs`-enként (250 ms) pásztázódnak; a víz pásztázása a következő
   képkockára esik (egy képkockán legfeljebb egy pásztázás), a nézet mezőkeretére
-  korlátos, és ha a nézetben nincs látott tenger, a kamera mozdulásáig (és 8
-  pásztázásonként egy újraellenőrzésig) kimarad; a madár és a hal `ART_SCALE`-en
+  korlátos, és amíg a kamera ugyanazon a mezőkereten áll, az előző eredmény
+  (halrajok, a sirályok tengere) megmarad, csak 8 pásztázásonként ellenőrzi újra; a madár és a hal `ART_SCALE`-en
   festett (varjú 20×14, sirály 24×14, hal 16×9 világpixel), a madár képernyőn
   nem lesz kisebb a világméret 0,7-szeresénél (`BIRDS.minScreenScale`), a sirály
   köre úgy tolódik, hogy a *rajzolt* madár legyen a víz fölött; a `forestInView`
   bemenet kimaradt (nem használta semmi); a téli szorzó által elutasított
   felröppenés is elhasználja a zóna 30 s-os várakozását (különben télen
   képkockánként újrasorsolódna); csak a játékos által látott, képernyőn lévő
-  egység riaszt varjat (rejtett felderítő nem árulja el magát). Mérve
+  egység riaszt varjat (rejtett felderítő nem árulja el magát), és csak akkor,
+  amikor új mezőre, az erdő szélére lép (az ott dolgozó favágó nem riaszt újra és
+  újra); a meccs végén a szarvaslap a félbehagyott sütésnél is felszabadul. Mérve
   (`scripts/perf/`, 1280×720; az új `--wildlife` a csordát a képre hozza, megvárja
   a 140 képkockát és tengeren egy halugrást; a `--no-wildlife` a meccs előtt
   kikapcsolja a beállítást): JS-bundle **0,87 MB** gzip (M37: 0,86). Az
@@ -3485,14 +3487,23 @@ változatlanok. A vadászat (4.6 „vadról”) későbbi, játékmenetet érint
   csordával a képen, felváltva, ismétlésenként a p95): élővilággal 6,5 / 6,6 /
   7,1 / 7,1 ms (medián 6,85), nélküle 7,0 / 6,6 / 8,1 / 7,0 ms (medián 7,0) —
   **a különbség −0,15 ms, a +0,5 ms-os kereten belül**; átlag 2,47 / 2,51 ms
-  (medián). A gép erősen terhelt volt (1 perces load 28–93), futásonként csak
+  (medián). A gép erősen terhelt volt (1 perces load 29–93), futásonként csak
   60–243 képkocka, ezért a szórás (±0,8 ms) nagyobb, mint a mért különbség; a
-  `BIRDS.maxFlocks` és a `WILDLIFE.scanMs` nem változott. A teljes tesztcsomag
-  4986 teszt (3 kihagyott), `tsc` és `eslint` hibátlan, `smoke:input` 5/5 (az
+  `BIRDS.maxFlocks` és a `WILDLIFE.scanMs` nem változott. Tengeres térképen
+  (`frametime.mjs --scenario inland4`: 96×96 Beltenger, 4 Nehéz játékos, Chrome
+  for Testing GPU-val, 1 játékperc bemelegítés 4×-en, 30 s mintavétel, felváltva,
+  1800 képkocka futásonként, 1 perces load 70–346): p95 élővilággal 1,3 / 1,3 /
+  1,2 ms (medián 1,3), nélküle 1,2 / 1,3 / 1,1 ms (medián 1,2) — **+0,1 ms**;
+  átlag 0,98 / 1,00 / 0,83, illetve 0,95 / 1,00 / 0,91 ms (medián 0,98 / 0,95).
+  A mért nézetben (a csorda körül) nem volt látott tenger, így a víz
+  pásztázása a 2 s-os újraellenőrzéssel futott, sirály és halugrás nem volt a
+  képen. Ez a mérés más böngészővel készült, mint a fenti `medium4`, a kettő
+  számai nem vethetők össze. A teljes tesztcsomag
+  4990 teszt (3 kihagyott), `tsc` és `eslint` hibátlan, `smoke:input` 5/5 (az
   első két próba a terhelés miatt a 180 s-os időkorlátba futott). Nyitva hagyott
   apróságok: a tengeres textúra-keret (tulajdonosi döntés: elfogadja-e szélső
   esetként, mint az M21-ben, vagy a szarvaslap csökkenjen); a víz pásztázásának
-  képkocka-költségét tengeres frametime-mérés nem mérte (a `medium4` rét); a beépült mezőről ugró szarvas egy
+  költségét látott tengerrel a nézetben (sirályokkal) frametime-mérés nem mérte; a beépült mezőről ugró szarvas egy
   képkockára eltűnik (nem úszik be); a madár-láthatósági szabályt csak a
   böngésző ellenőrizte; a kis élővilág-textúrák (~49 KB) a meccsek között
   megmaradnak; a sirályokat és a halugrásokat csak fej nélküli képernyőképek
