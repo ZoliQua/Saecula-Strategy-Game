@@ -3977,6 +3977,93 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   textúra (a testek a meglévő lapokat használják, és egyiket sem tartják
   meg); JS-bundle
   < 2 MB gzip.
+- **Állapot (2027-01-19):** kész. Döntések: `src/game/loads.ts` (`loadKindOf`,
+  `loadSize` — fél teherig (`LOADS.bigFrom` 0,5) kicsi, fölötte nagy —,
+  `showsLoad`, `foodSourceOf`, `loadPlace`, `loadFrame`) és `src/game/remains.ts`
+  (`remainsEligible`, `isLastDeathFrame`, `RemainsBook`: legfeljebb
+  `REMAINS.max` 60 szilárd test, mindegyik fölötti új a legrégebbi szilárd test
+  halványulását indítja, `hardMax` 90 fölött a legrégebbi azonnal kiesik;
+  `lifeMs` 60 s, `fadeMs` 4 s, játékidőben), Phaser és `Math.random` nélkül; a
+  számok a `src/config/visualCarry.ts`-ben (`LOADS`, `REMAINS`; a `visual.ts`
+  újraexportálja). Grafika: `src/iso/art/loadArt.ts` és `loadPainters.ts`
+  (`load_items`: 20 cella — rönkköteg, aranyzsák csillanással, bogyós és gabonás
+  kosár, halkupac; két méret, két nézet; 4×4 részminta, 1 művészi pixeles sötét
+  perem, fél méretű normal map, **89 600 bájt**). Bekötés: `CarryFxSystem` (csak
+  a `SystemRunner` hívja, a nyomok után), rajzolók a `src/ecs/systems/carry/`
+  alatt (`LoadLayer`: újrahasznosított, fényezett képek; `RemainsLayer`: nem
+  újrahasznosított test- és csapatszín-kép; `carryView`: tiszta `loadLook` és
+  `corpseFrom`), `src/iso/textureHold.ts` (`markNoTextureHold`,
+  `textureKeysShown`: a `RenderSystem.keysInUse` ezzel jár, a megjelölt képet
+  kihagyja), a `teamMaskKey` a Phaser nélküli `iso/art/artKeys.ts`-be költözött
+  (a `UnitArt.ts` újraexportálja), a `SystemRunner` három segédje a
+  `scenes/game/runnerCivs.ts`-be (a fájl 500 sor alatt marad); fejlesztői
+  `window.__remains('stats' | 'off' | 'on')`; a `m37RenderSurface.test.ts`
+  `RENDER_ONLY` listáján a rendszer és rajzolói. A mentési séma (22), a
+  szimulációk, a körmérkőzés és minden rajz-rögzítés bitre változatlan.
+  **Claude döntései a megvalósítás közben:** a test azon a képkockán születik,
+  amelyen a haldokló test először mutatja a halálanimáció utolsó képkockáját,
+  a még halványuló test alá (`REMAINS.depthBelow` 0,05), ugyanazzal a
+  helyzettel, képkockával és tükrözéssel, így az esés vége sötétedésbe fut át,
+  villanás nélkül; a még meg nem festett esés (a `readyFrame` álló képkockája)
+  nem ad testet; a test a lapot nem tartja (a `keysInUse` kihagyja), a textúra
+  `REMOVE` eseménye minden azt mutató testet eldob (böngészőben: egy nép
+  lapjainak felszabadításakor a négy angol test is eltűnt, konzolhiba nélkül); a
+  képernyőképek után `REMAINS.tint` 0xb0a89c → **0x9a9288**, `teamDarken`
+  0,7 → **0,55** (a régi értékekkel a testek, főleg a vörös angolok, majdnem
+  olyan világosak voltak, mint az élők); a falusi teher-helyei kézzel hangolva
+  (SE/E −6/−12 a test mögött, NE −3/−11, N 0/−10, NW 3/−11 elöl; a régi
+  −18/−19 a kalap fölött lebegett), a halászhajóé a fedélzetre (a régi −8…−10 a
+  vitorlán ült); a halászhajó halkupaca a hálóhúzás (munka) alatt is a
+  fedélzeten marad (csak a falusi keze foglalt), és a hajóval együtt süllyed;
+  az étel-kinézet a megmunkált lelőhelyből jön (500 ms-onként újrapásztázva),
+  ismeretlen forrásnál az utoljára látott, különben bogyó. Mérve
+  (`scripts/perf/`, 1280×720; az új `--battle` a `libCarry.mjs` `bringBattle`-jével
+  az ember városházájánál 10–10 kardforgatót küld egymásra (az ember és az
+  első AI oldalán) és 6 terhelt falusit (2 fa, 2 arany, 2 étel; fél és teli)
+  járat, a frametime-é a `--no-carry-fx` az egyenlő feltételű pár, a texmem
+  minden sorban kiírja a `loadMB`-t; a gép terhelt: 1 perces load a futások
+  elején 15–33, kivéve a `naval6 --battle` futást (116) és a 4. pár
+  bekapcsolt futását (136), a 3. pár kikapcsolt futásának mintavétele előtt 94):
+  JS-bundle **0,85 MB** gzip (a Vite szerint 894,56 kB; M41: 884 077 bájt).
+  Textúra (swiftshader, ugyanabban a munkamenetben): a teher-szalag a
+  feltöltött méretén **0,085 MB**, a `texmem` szokása szerint (a fél méretű
+  normal mapet teljes méretben számolva) **0,137 MB** (≤ 0,25 MB); a szalag a
+  meccs elején készül, így a `--battle` nélküli futásban is benne van.
+  `distinct6` csúcs 169,6 MB, `--battle`-lel 173,3 MB (mindkettő a 0,65-ös
+  nagyításon) ≤ 256 MB; `naval6 --ships --trade` csúcs 396,0 MB (0,7-es
+  nagyítás), `--battle`-lel 395,6 MB (1,0-s nagyítás) ≤ 400 MB. A `--battle`
+  többlete az azonos nagyításon mindkét forgatókönyvben **+3,7 MB, és ez
+  egészében a `unit_swordsman` csoport** (3,4 → 7,1 MB: az AI kardforgató-lapja,
+  amelyet a mérőeszköz hoz be, nem az M42-é); a tengeresben ezen felül +0,5 MB
+  fal. A swiftshaderes futásokban 20 s alatt alig telt játékidő: a `--battle`
+  után 20 s-nál 0 test feküdt, a pásztázás után 3 (szárazföldön), illetve 0
+  (tengeren) — a test textúrát nem hoz és nem tart, ezt a 4. feladat böngészős
+  próbája igazolta, a texmem nem. A tengeres csúcs 4 MB-ra áll a keret alatt, a
+  forgatókönyv futásonkénti szórása (M37: 391,6–403,8) ennél nagyobb.
+  Képkocka-CPU (`frametime.mjs`, `medium4`, fej nélküli Chrome for Testing
+  GPU-val, 1 játékperc bemelegítés 4×-en, 20 s várakozás a harc után, 30 s
+  mintavétel, felváltva `--battle` és `--battle --no-carry-fx`, 4 pár,
+  1792–1800 képkocka futásonként; bekapcsolva a mintavétel elején és végén 10
+  test és 4 látott teher): p95 bekapcsolva 1,6 / 1,6 / 1,7 / 1,6 ms (medián
+  1,6), kikapcsolva 1,7 / 1,6 / 1,7 / 1,5 ms (medián 1,65) — **−0,05 ms**, a
+  +0,5 ms-os kereten belül; átlag 0,97 / 0,95 / 0,91 / 0,96 (medián 0,955),
+  illetve 0,93 / 0,93 / 1,00 / 0,90 ms (medián 0,93): **+0,025 ms**. A 3. pár
+  kikapcsolt és a 4. pár bekapcsolt futása a külső terhelési csúcs alatt
+  futott. Egy pár nélküli első próba (bekapcsolva): p95 1,8, átlag 1,14 ms. A
+  `REMAINS.max` és `hardMax` nem változott. A teljes tesztcsomag **5297 teszt**
+  (3 kihagyott; 488 fájl), `tsc` és `eslint src` hibátlan, `smoke:input` 5/5.
+  Nyitva hagyott apróságok: a szállítóhajóba szálló és a harangra menedékbe
+  menő falusi terhét böngésző nem ellenőrizte (a test képe eltűnik, a
+  `loadLook` ezt fedi); a gabonás kosarat csak egységteszt fedi (a próbameccsen
+  nem volt farm); épület mögött fekvő testet nem rendeztünk be (a mélység a
+  haldokló testé −0,05, ugyanazon a mezőnkénti skálán); egyes irányokban (a
+  hátsó nézetek, NW/N) a halálanimáció utolsó képkockája térdelő, roskadt
+  alaknak látszik, nem fekvőnek (a meglévő halál-grafika, nem az M42-é); a
+  `CarryFxSystem` bekötésére (a látott-halmaz és a textúra-figyelő) nincs
+  egységteszt; a `--battle` mérésben a 6 terhelt falusiból a pillanatfelvétel
+  4–6 terhet mutat (a falusik mind terheltek és láthatók, a különbséget nem
+  vizsgáltuk); a kinézetet csak fej nélküli képernyőképek ellenőrizték
+  (tesztjáték kell).
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

@@ -211,6 +211,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M39 | A mozgás és a munka nyomai: hajónyom, por, lábnyom | 🔧 kiadatlan |
 | M40 | Szél a lombokban: hajló fák és bokrok, hulló őszi levelek | 🔧 kiadatlan |
 | M41 | Az épületek élete: zászlók a szélben, állvány, kovácsszikra | 🔧 kiadatlan |
+| M42 | Látható teher és az elesettek: cipelt teher, testek a csatatéren | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.
