@@ -518,3 +518,4 @@ export const WEATHER_ART = {
   fog: { size: 256, fogCells: 4, fogOctaves: 4, alpha: 0.9 },
 } as const;
 export * from './visualWildlife';
+export * from './visualTracks';
