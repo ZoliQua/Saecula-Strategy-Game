@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { TRACKS } from '../../../config/visualTracks';
-import { sideOffset, trackAlpha, type Mark, type PrintKind } from '../../../game/tracks';
+import { pressureFade, sideOffset, trackAlpha, type Mark, type PrintKind } from '../../../game/tracks';
 import { ART_SCALE } from '../../../iso/art/canvas';
 import { lit } from '../../../iso/art/lighting/LightManager';
 import { PRINT_FRAME, TRAIL_KEYS } from '../../../iso/art/trailArt';
@@ -12,12 +12,16 @@ import { tileUnder, type FogLike } from '../wildlife/wildlifeView';
 /**
  * Prints in the snow (M39): foot, hoof, wheel ruts and deer slots, lit
  * ground decals that hold, then fade over `TRACKS.lifeMs` of game time. One
- * pool of at most `TRACKS.max` holds them all (the oldest is recycled first).
+ * pool of at most `TRACKS.max` holds them all (the oldest is recycled first);
+ * under pool pressure the oldest prints fade out early (`pressureFade`), so a
+ * recycled print is already gone and the trail's end never blinks out.
  * A print whose tile goes out of sight hides on the next fog re-check and
  * keeps ageing; it shows again if the tile is seen before it expires.
  */
 export class PrintLayer {
   private readonly images: TimedImages;
+  /** Images spawned so far; each print keeps its spawn number for the pressure fade. */
+  private spawned = 0;
   /** Set by the system on a fog re-check frame; the ticks read it. */
   recheck = false;
 
@@ -39,8 +43,9 @@ export class PrintLayer {
     const sides: readonly (1 | -1)[] = kind === 'wheel' ? [1, -1] : [mark.side];
     for (const side of sides) {
       const o = sideOffset(dir, TRACKS.sidePx[kind], side);
+      const seq = this.spawned++;
       const img = this.images.spawn(now, (im, age) => {
-        const a = trackAlpha(age, TRACKS.lifeMs, TRACKS.alpha);
+        const a = trackAlpha(age, TRACKS.lifeMs, TRACKS.alpha) * pressureFade(this.spawned - seq, TRACKS.max);
         if (a <= 0) return false;
         im.setAlpha(a);
         if (age === 0 || this.recheck) im.setVisible(this.fog.isVisible(tile.tx, tile.ty));

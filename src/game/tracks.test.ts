@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TRACKS } from '../config/visualTracks';
 import type { UnitType } from '../types';
 import {
-  advanceTrail, dustLook, groundCover, newCursor, printsOn, raisesDust, screenDir,
+  advanceTrail, dustLook, groundCover, newCursor, pressureFade, printsOn, raisesDust, screenDir,
   sideOffset, trackAlpha, trailKindOf, wakeAlpha, wakeScale, type Mark,
 } from './tracks';
 import type { Weather, WeatherState } from './weather';
@@ -78,6 +78,40 @@ describe('advanceTrail', () => {
     advanceTrail(c, 4, 0, 0.25, out);
     expect(out).toHaveLength(4);
     expect(out[0]!.tx).toBeCloseTo(3.25);
+  });
+  it('a zero, negative or non-finite spacing gives no marks (and no endless loop)', () => {
+    for (const spacing of [0, -0.25, NaN, Infinity]) {
+      const c = newCursor();
+      const out: Mark[] = [];
+      advanceTrail(c, 0, 0, spacing, out);
+      advanceTrail(c, 1, 0, spacing, out);
+      expect(out).toHaveLength(0);
+    }
+  });
+  it('a NaN position gives no marks, reseeds, and the trail recovers', () => {
+    const c = newCursor();
+    const out: Mark[] = [];
+    advanceTrail(c, 0, 0, 0.25, out);
+    advanceTrail(c, NaN, 0, 0.25, out);
+    expect(out).toHaveLength(0);
+    advanceTrail(c, 2, 0, 0.25, out); // reseeds from NaN
+    expect(out).toHaveLength(0);
+    expect(c.carry).toBe(0);
+    advanceTrail(c, 3, 0, 0.25, out);
+    expect(out).toHaveLength(4);
+    expect(out[0]!.tx).toBeCloseTo(2.25);
+  });
+});
+
+describe('pressureFade', () => {
+  it('1 until pressureFrom × max, then linear to 0 at the cap', () => {
+    const max = 100;
+    const from = TRACKS.pressureFrom * max;
+    expect(pressureFade(1, max)).toBe(1);
+    expect(pressureFade(from, max)).toBe(1);
+    expect(pressureFade((from + max) / 2, max)).toBeCloseTo(0.5);
+    expect(pressureFade(max, max)).toBe(0);
+    expect(pressureFade(max + 5, max)).toBe(0);
   });
 });
 

@@ -237,12 +237,13 @@ export function paintBits(): Pixels {
   return render(w, h, BIT_FRAMES, (f, x, y) => {
     switch (f) {
       case BIT_FRAME.wood: {
-        // A pale chip, slightly tilted, darker bark edge on one side.
+        // A mid-brown chip (a paler one read as white specks on grass),
+        // slightly tilted, dark bark edge on one side.
         const [u, v] = rot(x, y, cx, cy, -0.5);
         if (Math.abs(u) > 2.6 || Math.abs(v) > 1.4) return null;
         const bark = v > 0.6;
         const grain = 0.5 + 0.5 * Math.sin(u * 5);
-        return { c: bark ? 0xa77a45 : lerpColor(0xefd49c, 0xdcb97a, grain * 0.5 + (v + 1.4) * 0.15), a: 1 };
+        return { c: bark ? 0x5e3f22 : lerpColor(0xc39a62, 0x9c7343, grain * 0.5 + (v + 1.4) * 0.15), a: 1 };
       }
       case BIT_FRAME.stone: {
         if (!inPoly(x, y, STONE)) return null;

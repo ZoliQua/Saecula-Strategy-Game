@@ -57,4 +57,21 @@ describe('PrintLayer', () => {
     layer.update(TRACKS.lifeMs);
     expect(layer.count).toBe(0);
   });
+
+  it('under pool pressure the oldest print fades out, so the recycled one is already gone', () => {
+    const { images, scene } = fakeScene();
+    const layer = new PrintLayer(scene, { isVisible: () => true });
+    for (let i = 0; i < TRACKS.max; i++) layer.spawn(i, 'foot', { tx: 3, ty: 3, side: 1 }, { x: 1, y: 0 });
+    layer.update(TRACKS.max); // all young: trackAlpha alone would give TRACKS.alpha
+    expect(images[images.length - 1]!.alpha).toBe(TRACKS.alpha); // the newest is untouched
+    // The oldest has faded to 0 and is released (hidden) at once; the next ones are nearly gone.
+    expect(images[0]!.visible).toBe(false);
+    expect(layer.count).toBe(TRACKS.max - 1);
+    expect(images[1]!.alpha).toBeLessThan(0.02);
+    const mid = images[Math.floor(TRACKS.max * (1 - TRACKS.pressureFrom) / 2)]!.alpha;
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(TRACKS.alpha);
+    layer.spawn(TRACKS.max, 'foot', { tx: 3, ty: 3, side: 1 }, { x: 1, y: 0 });
+    expect(layer.count).toBe(TRACKS.max); // the freed slot is reused, nothing recycled while bright
+  });
 });

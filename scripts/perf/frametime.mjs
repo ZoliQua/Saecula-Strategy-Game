@@ -112,8 +112,8 @@ try {
       entities: sc.world.entities.length,
       gameMinutes: sc.gameElapsedMs / 60_000,
       wildlifeAfter: window.__wildlife?.('stats') ?? null,
-      // M38: whether the wildlife water scan found seen sea in the sampled view (gulls, fish jumps).
       trailsAfter: window.__trails?.('stats') ?? null,
+      // M38: whether the wildlife water scan found seen sea in the sampled view (gulls, fish jumps).
       seaInView: sc.runner?.wildlife ? sc.runner.wildlife.seaTile !== null : null,
     };
   });

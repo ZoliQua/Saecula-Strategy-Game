@@ -10,6 +10,7 @@ const { WakeLayer, wakeArm } = await import('./WakeLayer');
 
 interface Fake {
   visible: boolean;
+  alpha: number;
   x: number;
   y: number;
   [k: string]: unknown;
@@ -17,9 +18,10 @@ interface Fake {
 function fakeScene() {
   const images: Fake[] = [];
   const image = (): Fake => {
-    const i: Fake = { visible: true, x: 0, y: 0 };
-    for (const m of ['setOrigin', 'setDepth', 'setScale', 'setAlpha', 'setRotation', 'setTint', 'setActive', 'clearMask', 'destroy', 'setFrame']) i[m] = () => i;
+    const i: Fake = { visible: true, alpha: 1, x: 0, y: 0 };
+    for (const m of ['setOrigin', 'setDepth', 'setScale', 'setRotation', 'setTint', 'setActive', 'clearMask', 'destroy', 'setFrame']) i[m] = () => i;
     i.setVisible = (v: boolean) => ((i.visible = v), i);
+    i.setAlpha = (a: number) => ((i.alpha = a), i);
     i.setPosition = (x: number, y: number) => ((i.x = x), (i.y = y), i);
     return i;
   };
@@ -66,5 +68,15 @@ describe('WakeLayer (M39)', () => {
   it('a stopped ship (speed 0) drops arms that do not drift', () => {
     const a = wakeArm({ x: 1, y: 0 }, 1, 0);
     expect(Math.hypot(a.driftX, a.driftY)).toBe(0);
+  });
+
+  it('under pool pressure the oldest foam fades out before it is recycled', () => {
+    const { images, scene } = fakeScene();
+    const layer = new WakeLayer(scene, { isVisible: () => true });
+    const marks = TRACKS.wake.max / 2; // two arms each
+    for (let i = 0; i < marks; i++) layer.mark(0, 0, 0, { x: 1, y: 0 }, 20, 1, 1, 0xffffff, { tx: 1, ty: 1 });
+    layer.update(0);
+    expect(images[1]!.alpha).toBeLessThan(0.02); // the oldest arms are nearly gone
+    expect(images[images.length - 1]!.alpha).toBeGreaterThan(0.5); // the newest are untouched
   });
 });

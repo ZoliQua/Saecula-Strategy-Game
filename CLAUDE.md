@@ -3567,7 +3567,7 @@ rajz-rögzítések bitre változatlanok.
   `src/iso/art/trailArt.ts` (`trail_*` kulcsok), a számok
   `src/config/visualTracks.ts` (`TRACKS`, `WORK_FX`); fejlesztői kampó:
   `window.__trails('stats' | 'off' | 'on')`. A képernyőképek utáni hangolás
-  (Claude döntése): nyom-alfa 0,75; a hajónyom élettartama 1250 ms, két ága a
+  (Claude döntése): nyom-alfa 0,75; teli készletnél a legrégebbi lábnyomok és hajónyom-ágak a keret 70 %-ától elhalványulnak (`pressureFrom`), így az újrahasznosított nyom sosem tűnik el teljes fénnyel; a hajónyom élettartama 1250 ms, két ága a
   tatnál `halfAngleDeg` 18°-ban nyílik (a Kelvin-hullám ~19,5°-át követve) és
   `widen` 2,4-szeresére szélesedik; orrfröccs legfeljebb 8 képkockánként
   (`sprayMaxPerFrame`); a `spreadPxPerSec` megszűnt (az ág oldalirányú sodródása
@@ -3595,7 +3595,8 @@ rajz-rögzítések bitre változatlanok.
   embernek (a `--ships --trade` alapfutásban ezek a lapok nincsenek meg), a
   nyomtextúrák 0,01 MB-ja ebből nem látszik. Vagyis **a tengeres
   legrosszabb eset nyomokkal is 391,5 MB + 0,01 MB, a keretén belül**; a
-  `--tracks` jelzés az 1,2-es és 1,0-s nagyításon a mérőeszköz egységlapjai miatt lépi
+  `--tracks` jelzés csak az 1,0-s nagyításon (403,0, illetve kikapcsolt rendszerrel
+  403,2 MB; az 1,2-esen 398,2 MB) a mérőeszköz egységlapjai miatt lépi
   át a 400-at (a `texmem` kilépési kódja ilyenkor 1: ez a mérőeszköz
   következménye, nem a nyomoké). Ismert korlát: a `distinct6 --winter --tracks` texmem-futása a
   `bringTracks` javítása (a kamera az ember városházára áll) előtt készült, és a

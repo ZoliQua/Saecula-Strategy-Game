@@ -6,6 +6,12 @@ import type { TrailStats } from '../../ecs/systems/trails/trailView';
 import type { SlotId } from '../../save/storage';
 import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughtsOverlay';
 
+/** The render-only effects the dev hooks reach. */
+export interface DevFx {
+  readonly wildlife: { debugBringHerd(): boolean; stats(): WildlifeStats };
+  readonly trails: { setDevEnabled(on: boolean): void; stats(): TrailStats };
+}
+
 /**
  * Dev builds only (GameScene imports this module behind
  * import.meta.env.DEV, so production bundles never contain it): the AI
@@ -22,12 +28,6 @@ import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughts
  * setting and not saved; M39).
  * Returns the cleanup.
  */
-/** The render-only effects the dev hooks reach. */
-export interface DevFx {
-  readonly wildlife: { debugBringHerd(): boolean; stats(): WildlifeStats };
-  readonly trails: { setDevEnabled(on: boolean): void; stats(): TrailStats };
-}
-
 export function mountDevTools(
   sources: () => readonly AIThoughtSource[],
   setTimeScale: (scale: number) => void,

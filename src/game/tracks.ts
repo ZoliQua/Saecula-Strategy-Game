@@ -97,6 +97,15 @@ export function advanceTrail(
     return;
   }
   if (dist === 0) return;
+  // A bad spacing would loop forever and a NaN distance would poison the carry.
+  if (!(spacingTiles > 0) || !Number.isFinite(spacingTiles) || !Number.isFinite(dist)) {
+    if (!Number.isFinite(dist)) {
+      c.lastTx = tx;
+      c.lastTy = ty;
+      c.carry = 0;
+    }
+    return;
+  }
   let t = spacingTiles - c.carry;
   while (t <= dist + EPS) {
     const k = Math.min(t / dist, 1);
@@ -107,6 +116,16 @@ export function advanceTrail(
   c.carry = Math.max(0, dist - (t - spacingTiles));
   c.lastTx = tx;
   c.lastTy = ty;
+}
+
+/**
+ * Pool-pressure alpha factor for a mark `rank` spawns old in a pool capped at
+ * `max`: 1 up to `TRACKS.pressureFrom × max`, then linear down to 0 at `max`.
+ */
+export function pressureFade(rank: number, max: number): number {
+  const from = TRACKS.pressureFrom * max;
+  if (rank <= from) return 1;
+  return Math.max(0, (max - rank) / (max - from));
 }
 
 /** `start` until `fadeFrom × life`, then linear down to 0 at `lifeMs`; 0 after. */

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { TRACKS } from '../../../config/visualTracks';
+import { pressureFade } from '../../../game/tracks';
 import { ART_SCALE } from '../../../iso/art/canvas';
 import { lit } from '../../../iso/art/lighting/LightManager';
 import { TRAIL_KEYS } from '../../../iso/art/trailArt';
@@ -43,12 +44,15 @@ export function wakeArm(dir: { x: number; y: number }, side: 1 | -1, shipPxPerSe
  * streak is painted bright at its left end and faded at its right: the image
  * is anchored at its bright end (origin 0, 0.5) on the stern and turned so its
  * +x runs back along the arm, so the faded tail points away from the ship's
- * travel. Ages run on game time; a mark whose tile goes out of sight hides
+ * travel. Under pool pressure the oldest foam fades out early
+ * (`pressureFade`), so recycling never pops a bright arm. Ages run on game time; a mark whose tile goes out of sight hides
  * on the next fog re-check.
  */
 export class WakeLayer {
   private readonly foam: TimedImages;
   private readonly sprays: RowEmitters;
+  /** Foam images spawned so far; each keeps its spawn number for the pressure fade. */
+  private spawned = 0;
   /** Set by the system on a fog re-check frame; the ticks read it. */
   recheck = false;
 
@@ -94,10 +98,11 @@ export class WakeLayer {
     const widen = TRACKS.wake.widen;
     for (const side of [1, -1] as const) {
       const arm = wakeArm(dir, side, shipPxPerSec);
+      const seq = this.spawned++;
       const img = this.foam.spawn(now, (im, age) => {
         const t = age / TRACKS.wake.lifeMs;
         if (t >= 1) return false;
-        const fade = (1 - t) * (1 - t);
+        const fade = (1 - t) * (1 - t) * pressureFade(this.spawned - seq, TRACKS.wake.max);
         im.setPosition(x + arm.driftX * age, y + arm.driftY * age)
           .setScale(s * (1 + widen * 0.35 * t), s * (1.15 + widen * t))
           .setAlpha(MARK_ALPHA * alpha * fade);

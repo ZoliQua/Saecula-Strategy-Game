@@ -90,7 +90,9 @@ try {
     const fxOff = !!args['no-trail-fx'];
     if (fxOff) await page.evaluate(() => window.__trails?.('off'));
     tracks = { before, fxOff, after: await waitTracksLive(page, { maxMs: fxOff ? 10_000 : 90_000 }) };
-    console.log(`trails once live (10–90 s): ${JSON.stringify(tracks.after)}`);
+    console.log(fxOff
+      ? `trails after a fixed 10 s (fx off): ${JSON.stringify(tracks.after)}`
+      : `trails once live (up to 90 s): ${JSON.stringify(tracks.after)}`);
   }
   const rows = [];
   for (const zoom of zooms) {

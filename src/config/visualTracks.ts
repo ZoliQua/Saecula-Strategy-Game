@@ -11,6 +11,12 @@ export const TRACKS = {
   fadeFrom: 0.55,
   /** Live prints at most. */
   max: 220,
+  /**
+   * Pool pressure (prints and wake marks): once a mark is older than this
+   * share of its pool's cap (counted in later spawns), it fades out linearly to
+   * 0 at the cap, so recycling the oldest always takes an already faded mark.
+   */
+  pressureFrom: 0.7,
   /** A step longer than this (tiles) is a teleport: no marks, the trail reseeds. */
   jumpTiles: 1.5,
   /** Extra margin (px) around the view inside which traces are made. */
