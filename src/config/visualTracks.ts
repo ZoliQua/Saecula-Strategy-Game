@@ -15,7 +15,7 @@ export const TRACKS = {
   jumpTiles: 1.5,
   /** Extra margin (px) around the view inside which traces are made. */
   viewMarginPx: 64,
-  /** Real-time pause between fog re-checks of one unit, ms. */
+  /** Game time (ms) between two fog re-checks of all live marks (a new mark is checked at once). */
   fogRecheckMs: 250,
   /** Start alpha of a print. */
   alpha: 0.75,
@@ -24,14 +24,23 @@ export const TRACKS = {
   /** Sideways offset (px) of the alternating prints, per kind. */
   sidePx: { foot: 2.2, hoof: 3, wheel: 4.5, deer: 2 },
   wake: {
-    /** Life of one wake mark, ms. */
-    lifeMs: 2000,
+    /** Life of one wake mark, ms (short: the V stays a few hull lengths long). */
+    lifeMs: 1250,
     /** Live wake marks at most. */
     max: 140,
     /** Distance (tiles) between two wake marks. */
     spacingTiles: 0.22,
-    /** Sideways widening of a mark, px per second. */
-    spreadPxPerSec: 16,
+    /**
+     * Half-angle (degrees, on screen) the two foam arms open at behind the
+     * stern. The arms drift sideways at the ship's own screen speed × tan of
+     * this, so the V keeps its shape whatever the ship's speed (a Kelvin wake
+     * is ~19.5°).
+     */
+    halfAngleDeg: 18,
+    /** A foam arm widens by this (scale factor across; a third of it along) by the end of its life. */
+    widen: 2.4,
+    /** Bow spray puffs spawned per frame at most (a big fleet in view). */
+    sprayMaxPerFrame: 8,
     /** Speed (tiles/s) at which a wake is fully bright. */
     refSpeed: 1.2,
     /** Alpha factor of a wake at standstill speed. */

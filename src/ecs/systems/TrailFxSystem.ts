@@ -80,6 +80,7 @@ export class TrailFxSystem {
   /** Emissions per render frame in the last second (stats). */
   private readonly recent: { t: number; dust: number; bursts: number }[] = [];
   private frameDust = 0;
+  private frameSpray = 0;
   private frameBursts = 0;
 
   constructor(
@@ -151,6 +152,7 @@ export class TrailFxSystem {
     const view = liveView(this.scene.cameras.main);
     const cover = groundCover(this.snow, this.weather);
     this.frameDust = 0;
+    this.frameSpray = 0;
     this.frameBursts = 0;
     this.movers(L, view, cover);
     this.deerPrints(L, view, cover);
@@ -173,8 +175,10 @@ export class TrailFxSystem {
         this.cursors.delete(e);
         continue;
       }
-      const s = renderScreenPos(e as Renderable);
-      if (!markShown(this.fog, e.position.tx, e.position.ty, view, s.sx, s.sy)) {
+      // The cheap fog test first; the drawn point (an allocation) only for seen units.
+      const seen = this.fog.isVisible(Math.round(e.position.tx), Math.round(e.position.ty));
+      const s = seen ? renderScreenPos(e as Renderable) : null;
+      if (!s || !markShown(this.fog, e.position.tx, e.position.ty, view, s.sx, s.sy)) {
         // Out of sight: the trail reseeds when it shows again (no line across the gap).
         this.cursors.delete(e);
         continue;
@@ -188,20 +192,25 @@ export class TrailFxSystem {
       const dir = screenDir(next.tx - e.position.tx, next.ty - e.position.ty);
       if (kind === 'wake') {
         const scale = wakeScale(type);
+        const step = tileToScreen({ tx: next.tx - e.position.tx, ty: next.ty - e.position.ty });
+        const tiles = Math.hypot(next.tx - e.position.tx, next.ty - e.position.ty) || 1;
+        const shipPxPerSec = (e.movable.speed * Math.hypot(step.sx, step.sy)) / tiles;
         const alpha = wakeAlpha(e.movable.speed);
         marks.length = 0;
         advanceTrail(c.main, at.tx, at.ty, TRACKS.wake.spacingTiles, marks);
         for (const m of marks) {
           const p = tileToScreen(m);
           const back = TRACKS.wake.sternPx * scale;
-          L.wake.mark(this.gameMs, p.sx - dir.x * back, p.sy - dir.y * back, dir, scale, alpha, tint, { tx: Math.round(m.tx), ty: Math.round(m.ty) });
+          L.wake.mark(this.gameMs, p.sx - dir.x * back, p.sy - dir.y * back, dir, shipPxPerSec, scale, alpha, tint, { tx: Math.round(m.tx), ty: Math.round(m.ty) });
         }
         marks.length = 0;
         advanceTrail(c.extra, at.tx, at.ty, TRACKS.wake.sprayEveryTiles, marks);
         for (const m of marks) {
           const p = tileToScreen(m);
           const fwd = TRACKS.wake.bowPx * scale;
+          if (this.frameSpray >= TRACKS.wake.sprayMaxPerFrame) break;
           L.wake.spray(p.sx + dir.x * fwd, p.sy + dir.y * fwd);
+          this.frameSpray++;
         }
         continue;
       }
@@ -270,6 +279,7 @@ export class TrailFxSystem {
       const look = workLookOf(e.unit.unitType, node);
       if (!look || unitAnimState(e, now).anim !== 'work') continue;
       if (strikesBetween(prev, now, animPhase(e.id)) === 0) continue;
+      if (!this.fog.isVisible(Math.round(e.position.tx), Math.round(e.position.ty))) continue;
       const s = renderScreenPos(e as Renderable);
       if (!markShown(this.fog, e.position.tx, e.position.ty, view, s.sx, s.sy) || !this.gate.allow(e, now)) continue;
       const p = workPoint(s, node.position, e.position, look);

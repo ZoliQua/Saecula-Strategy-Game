@@ -43,7 +43,7 @@ export class PrintLayer {
         const a = trackAlpha(age, TRACKS.lifeMs, TRACKS.alpha);
         if (a <= 0) return false;
         im.setAlpha(a);
-        if (this.recheck) im.setVisible(this.fog.isVisible(tile.tx, tile.ty));
+        if (age === 0 || this.recheck) im.setVisible(this.fog.isVisible(tile.tx, tile.ty));
         return true;
       });
       img.setFrame(PRINT_FRAME[kind]).setPosition(p.sx + o.x, p.sy + o.y).setRotation(rotation);
