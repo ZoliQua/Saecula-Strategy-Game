@@ -8,7 +8,7 @@ import type { WeatherState } from './weather';
 const view = { x: 0, y: 0, width: 800, height: 600, right: 800, bottom: 600 };
 const season = (current: SeasonState['current']): SeasonState => ({ current, next: current, blend: 0, remainingMs: Infinity });
 const weather = (current: WeatherState['current'], previous = current, fade = 1): WeatherState => ({ current, previous, fade });
-const input = (o: Partial<BirdInput> = {}): BirdInput => ({ view, factor: 1, startles: [], seaInView: null, forestInView: null, active: 0, ...o });
+const input = (o: Partial<BirdInput> = {}): BirdInput => ({ view, factor: 1, startles: [], seaInView: null, active: 0, ...o });
 
 function run(p: BirdPlanner, ms: number, o: Partial<BirdInput> = {}) {
   const out = [];

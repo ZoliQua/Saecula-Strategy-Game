@@ -223,7 +223,7 @@ export class GameScene extends Phaser.Scene {
           },
           this.players,
           { saveNow: (slot) => this.saveTo(slot), loadSlot: (slot) => this.loadSlot(slot) },
-          (w) => this.seasons?.forceWeather(w),
+          (w) => this.seasons?.forceWeather(w), () => this.runner.wildlife,
         );
       });
       disposeDev = () => {
@@ -246,7 +246,7 @@ export class GameScene extends Phaser.Scene {
     const wonderHoldMs = wonderHoldFor(config.victory);
     this.gameElapsedMs = restored?.gameTimeMs ?? 0;
     // From game time, so a restored winter save shows winter on its first frame.
-    this.seasons = new MatchWeather(this, this.tileMap, this.lighting, (a) => this.runner.setSnow(a), config);
+    this.seasons = new MatchWeather(this, this.tileMap, this.lighting, (a) => this.runner.setSnow(a), config, (w, s) => this.runner.setClimate(w, s));
     this.seasons.update(0, this.gameElapsedMs);
     const time = timeRuleFor(config.victory, this.runner.stats, () => this.gameElapsedMs);
     this.campaign = config.mission ? new CampaignRunner(this.world, this.players, config.mission, { done: restored?.campaign?.done ?? [], stats: this.runner.stats }) : null;

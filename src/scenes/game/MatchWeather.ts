@@ -3,7 +3,8 @@ import { audio } from '../../audio/AudioManager';
 import { WeatherAudio } from '../../audio/WeatherAudio';
 import { WeatherFxSystem, type AmbientLight } from '../../ecs/systems/WeatherFxSystem';
 import type { GameSetupConfig } from '../../game/GameSetupConfig';
-import type { Weather } from '../../game/weather';
+import type { SeasonState } from '../../game/seasons';
+import type { Weather, WeatherState } from '../../game/weather';
 import type { SeasonTarget } from '../../map/seasonTarget';
 import { sameChip, seasonChipOf } from '../../ui/panels/SeasonChip';
 import { uiStore } from '../../ui/store';
@@ -28,11 +29,15 @@ export class MatchWeather {
     light: AmbientLight,
     setSnow: (amount: number) => void,
     setup: Pick<GameSetupConfig, 'season' | 'seed'>,
+    onClimate?: (w: WeatherState, s: SeasonState) => void,
   ) {
     this.fx = new WeatherFxSystem(scene, target, setup.seed, light, new WeatherAudio(audio()));
     // onWeather fires only on a change or a fade step: the subscribers stay cheap.
     this.director = new SeasonDirector(
-      seasonPortFor(target, target.seasonReady(), setSnow, (w, s) => this.fx.setWeather(w, s)),
+      seasonPortFor(target, target.seasonReady(), setSnow, (w, s) => {
+        this.fx.setWeather(w, s);
+        onClimate?.(w, s);
+      }),
       setup,
     );
     // Pause menu, game over and a lost context all pause the scene: the weather goes quiet with it.

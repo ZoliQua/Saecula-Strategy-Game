@@ -33,7 +33,6 @@ export interface BirdInput {
   factor: number;
   startles: readonly TileCoord[];
   seaInView: TileCoord | null;
-  forestInView: TileCoord | null;
   active: number;
 }
 

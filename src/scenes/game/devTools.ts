@@ -1,6 +1,7 @@
 import { playerWallet, uiWallet } from '../../ecs/research';
 import type { PlayerManager } from '../../game/PlayerManager';
 import { WEATHER_KINDS, type Weather } from '../../game/weather';
+import type { WildlifeStats } from '../../ecs/systems/WildlifeSystem';
 import type { SlotId } from '../../save/storage';
 import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughtsOverlay';
 
@@ -12,7 +13,9 @@ import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughts
  * (window.__grant(playerId, amount): `amount` more of each resource)
  * and save hooks (window.__saveNow(slot) / window.__loadSlot(slot), slot
  * 1..5 or 'auto') and a weather override (window.__weather('storm'),
- * any of WEATHER_KINDS, or no argument for the seeded schedule; M37).
+ * any of WEATHER_KINDS, or no argument for the seeded schedule; M37) and
+ * the wildlife hooks (window.__wildlife('herd') brings the nearest herd
+ * into sight, window.__wildlife('stats') counts what shows; M38).
  * Returns the cleanup.
  */
 export function mountDevTools(
@@ -21,6 +24,7 @@ export function mountDevTools(
   players: PlayerManager,
   saves: { saveNow(slot: SlotId): Promise<unknown>; loadSlot(slot: SlotId): Promise<unknown> },
   forceWeather: (w: Weather | null) => void = () => undefined,
+  wildlife: () => { debugBringHerd(): boolean; stats(): WildlifeStats } | null = () => null,
 ): () => void {
   const overlay = new AIThoughtsOverlay(sources);
   const w = window as unknown as {
@@ -30,6 +34,7 @@ export function mountDevTools(
     __saveNow?: (slot?: SlotId) => Promise<unknown>;
     __loadSlot?: (slot?: SlotId) => Promise<unknown>;
     __weather?: (w?: string) => void;
+    __wildlife?: (cmd?: string) => boolean | WildlifeStats | null;
   };
   w.__aiThoughts = (on) => overlay.toggle(on);
   w.__timeScale = (n) => setTimeScale(Math.min(16, Math.max(0.25, n)));
@@ -48,6 +53,11 @@ export function mountDevTools(
     if (name !== undefined && !forced) return;
     forceWeather(forced ?? null);
   };
+  w.__wildlife = (cmd = 'stats') => {
+    const sys = wildlife();
+    if (!sys) return null;
+    return cmd === 'herd' ? sys.debugBringHerd() : sys.stats();
+  };
   return () => {
     overlay.destroy();
     setTimeScale(1);
@@ -57,5 +67,6 @@ export function mountDevTools(
     delete w.__saveNow;
     delete w.__loadSlot;
     delete w.__weather;
+    delete w.__wildlife;
   };
 }

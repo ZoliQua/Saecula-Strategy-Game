@@ -44,6 +44,10 @@ import { SelectionSystem } from '../../ecs/systems/SelectionSystem';
 import { TowerCombatSystem } from '../../ecs/systems/TowerCombatSystem';
 import { TrainingSystem } from '../../ecs/systems/TrainingSystem';
 import { WonderSystem } from '../../ecs/systems/WonderSystem';
+import { WildlifeSystem } from '../../ecs/systems/WildlifeSystem';
+import { townCentres } from '../../ecs/systems/wildlife/wildlifeView';
+import type { SeasonState } from '../../game/seasons';
+import type { WeatherState } from '../../game/weather';
 import type { EcsWorld } from '../../ecs/world';
 import { AGE_UP_FX } from '../../config/visual';
 import { areAllies, isFriendly } from '../../game/diplomacy';
@@ -146,6 +150,8 @@ export class SystemRunner {
   private readonly healthBars: HealthBarSystem;
   private readonly fogOfWar: FogOfWarSystem;
   private readonly ambientFx: AmbientFxSystem;
+  /** Deer, birds and fish (M38): render only. */
+  readonly wildlife: WildlifeSystem;
   private readonly combatFx: CombatFxSystem;
   private readonly ageUpFx: AgeUpFxSystem;
   private readonly buildingFx: BuildingFxSystem;
@@ -264,6 +270,8 @@ export class SystemRunner {
     this.healthBars.setFogContext(this.fogData, 1);
     this.ambientFx = new AmbientFxSystem(scene, world);
     this.ambientFx.setFogContext(this.fogData, 1);
+    // Keep-away points read on first use: a new match spawns its town centres after the runner.
+    this.wildlife = new WildlifeSystem(scene, world, mapData, this.fogData, options.seed, () => townCentres(world));
     this.projectileRender.setFogContext(this.fogData);
     this.combatFx = new CombatFxSystem(scene, world, this.render);
     this.combatFx.setFogContext(this.fogData);
@@ -397,6 +405,7 @@ export class SystemRunner {
     this.projectileRender.update();
     this.healthBars.update();
     this.ambientFx.update(delta);
+    this.wildlife.update(delta, realDelta);
     this.combatFx.update();
     this.updateListener();
     this.audioWatch.update(time);
@@ -408,6 +417,12 @@ export class SystemRunner {
   /** Snow on roofs, 0..1 (SeasonDirector onSnow, M37). */
   setSnow(amount: number): void {
     this.buildingFx.setSnow(amount);
+    this.wildlife.setWinter(amount);
+  }
+
+  /** Weather and season (MatchWeather onClimate, M38): the birds follow them. */
+  setClimate(w: WeatherState, s: SeasonState): void {
+    this.wildlife.setClimate(w, s);
   }
 
   /** The tile under the camera centre (the audio listener). */
@@ -438,6 +453,7 @@ export class SystemRunner {
     this.ageUpFx.destroy();
     this.buildingFx.destroy();
     this.ambientFx.destroy();
+    this.wildlife.destroy();
     this.combatFx.destroy();
     this.projectileRender.destroy();
   }
