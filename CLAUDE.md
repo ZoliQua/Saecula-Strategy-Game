@@ -3625,6 +3625,53 @@ rajz-rögzítések bitre változatlanok.
   Chrome-ablakos 60 FPS-mérés (1.0 feltétel 2.) továbbra is a tulajdonosé; a
   kinézetet csak fej nélküli képernyőképek ellenőrizték (tesztjáték kell).
 
+### M40 — Szél a lombokban
+Ág: `feat/M40-wind` (az M39 ágára épül, amíg a PR #44 nincs merge-elve).
+Változat: kiadatlan. A tulajdonos 2026-12-28-án „Merge majd folytasd éjszaka,
+akár lehet 2 lépés is”-sel két lépést kért; ez a második, a scope Claude
+döntése, a tulajdonos felülírhatja. A felhőárnyékok (`TileMap`) és a kéményfüst
+már megvannak; a fák és bokrok viszont mozdulatlanok, és ősszel sem hullik
+levél. **Csak megjelenés:** a játékmenet, az AI, a szimulációk, a körmérkőzés, a
+mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlanok.
+- **Ringó lombok** (Claude döntése): a fák (`ForestLayer`) és a bokrok a
+  csúcsukon enyhén ringanak, a tövük áll (csak a sprite felső része mozdul, a
+  törzs alja nem csúszik el); fánként eltérő fázissal (a világbeli helyből), hogy
+  ne mozduljon az erdő egy tömbben. A mozgás GPU-n, a csúcsárnyalóban történik,
+  újrafestés és új textúra nélkül, a fény- és évszak-csővezetékekkel együtt (a
+  nyári, régi csővezeték is ringat). A vetett árnyék és a kijelölési alak
+  marad.
+- **A szél ereje** (Claude döntése): az időjárásból jön (M37): derültben és
+  ködben gyenge, esőben közepes, zivatarban erős, havazásban gyenge; az
+  áttűnés az időjárás áttűnésével együtt halad (`WEATHER.fadeMs`). Egy közös
+  széllökés-görbe (lassú hullám a térképen át) erősíti időnként, hogy hullámként
+  fusson végig az erdőn. A szél iránya meccsenként rögzített (a magból), a
+  lombok, a hulló levelek és az eső dőlése egy irányba mutat (az eső dőlése
+  csak akkor, ha olcsón illeszthető — különben marad).
+- **Hulló levelek** (Claude döntése): ősszel (az évszak-súly szerint, áttűnéssel)
+  a nézetben lévő lombhullató fák alól sárga–rozsda–barna levelek hullanak és
+  sodródnak a szél irányába, korlátos számmal (`WIND.leaves.max`); zivatarban
+  több, havazásban és télen nincs. Csak a látott mezőkön, a kamera nézetében.
+- **Kapcsoló** (Claude döntése): a hulló levelek az „Időjárás-effektek”
+  kapcsolóhoz tartoznak (kikapcsolva nincs); a ringás mindig él, mint a
+  felhőárnyékok, mert olcsó és nem takar semmit.
+- **Felépítés:** tiszta, Phaser nélküli döntési modul (`src/game/wind.ts`: a
+  szél ereje az időjárásból, a széllökés-görbe, az irány a magból, a ringás
+  kitérése egy fára); a számok egy új `src/config/visualWind.ts`-ben (a
+  `visual.ts` újraexportálja); a csúcsárnyaló-rész a meglévő csővezetékekben
+  (`IsoLightPipeline` és társai); a levelek egy csak a `SystemRunner` által
+  hívott rendszerben, a `m37RenderSurface.test.ts` `RENDER_ONLY` listáján.
+- **Tesztek:** a szél ereje időjárásonként és áttűnéskor, a széllökés
+  determinisztikus és korlátos, az irány a magból, a kitérés a tövön 0 és a
+  csúcson a legnagyobb, a fánkénti fázis eltér; a levelek csak ősszel, a
+  kapcsolóval, a korláttal, ködben (fog of war) nincs; a csővezeték-paraméterek
+  (a ringás 0 szélben azonosság); a szimulációk és a rajz-rögzítések
+  változatlanok.
+- Nem része: fű ringása, a terep-darabok mozgása, zászlók, a szél hatása a
+  lövedékekre vagy a hajókra, a minimap, hang (a szél zaja az M37-é).
+- Keret (10.): új textúra legfeljebb 0,5 MB (a levelek); a 96×96, 4 játékosos
+  eset képkocka-CPU p95-e legfeljebb 0,5 ms-mal nő (fej nélküli mérés, az M38–M39
+  protokollja); JS-bundle < 2 MB gzip.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
