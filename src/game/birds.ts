@@ -121,9 +121,10 @@ export class BirdPlanner {
       const key = `${Math.floor(t.tx / zone)},${Math.floor(t.ty / zone)}`;
       const last = this.bucketFired.get(key);
       if (last !== undefined && this.clockMs - last < BIRDS.startleCooldownMs) continue;
+      // The roll (and a rejection) uses up the zone cooldown, so thin seasons are not re-rolled every frame.
+      this.bucketFired.set(key, this.clockMs);
       // Fewer startled flocks in thin seasons: accept with probability `factor`.
       if (this.rng() >= input.factor) continue;
-      this.bucketFired.set(key, this.clockMs);
       out.push(this.startleFlight(t, input.view));
     }
 

@@ -66,6 +66,14 @@ describe('BirdPlanner', () => {
     expect(count(0.4)).toBeGreaterThan(40);
     expect(count(0.4)).toBeLessThan(120);
   });
+  it('per-frame winter re-rolls cannot beat the zone cooldown', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const p = new BirdPlanner(seed);
+      let flocks = 0;
+      for (let t = 0; t < 60000; t += 16) flocks += p.update(16, input({ startles: [{ tx: 20, ty: 20 }], factor: 0.4 })).filter((f) => f.rises).length;
+      expect(flocks).toBeLessThanOrEqual(2);
+    }
+  });
   it('only startle flights rise from the ground', () => {
     const p = new BirdPlanner(5);
     const [st] = p.update(10, input({ startles: [{ tx: 5, ty: 12 }] })).filter((f) => f.rises);
