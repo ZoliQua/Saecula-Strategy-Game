@@ -58,3 +58,22 @@ export const TRACKS = {
     snowTint: 0xf3f7fb,
   },
 } as const;
+
+/** M39 — view-only particles of work (chips, sparks, chaff, splashes). */
+export const WORK_FX = {
+  /** Real-time pause between two bursts of one worker, ms. */
+  everyMs: 1200,
+  /** Bursts per frame at most. */
+  maxPerFrame: 6,
+  /** Pause between scans for a worker's node, ms. */
+  nodeScanMs: 500,
+  /** Frame of `workPose` that is the tool's down-stroke. */
+  strikeFrame: 2,
+  counts: { wood: 3, stone: 3, leaf: 2, chaff: 2, splash: 3 },
+  /** Extra sparks on a gold strike. */
+  goldSparks: 1,
+  /** Initial lift (px) per look. */
+  liftPx: { wood: 7, stone: 2, leaf: 3, chaff: 2, splash: 0 },
+  /** Reach (px) of the tool from the worker towards the node. */
+  reachPx: 9,
+} as const;
