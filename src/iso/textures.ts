@@ -4,6 +4,7 @@ import { BUILDING_SPECS } from '../ecs/archetypes/building';
 import { buildingTexture, registerLitArt } from './buildingTextures';
 import { paintConstructionSite } from './art/buildings';
 import { paintWallBanner } from './art/walls/wallBanner';
+import { generateFlagArt } from './art/flagArt';
 import { paintCrown } from './art/crown';
 import { HILL_ART, HILL_ART_FRAMES } from './art/hillArt';
 import { ART_SCALE, makeCanvas, registerCanvas, registerStrip } from './art/canvas';
@@ -173,6 +174,7 @@ function generateCombatFx(scene: Phaser.Scene): void {
     registerCanvas(scene, FX_KEYS.wallBanner, banner);
     attachNormalMap(scene, FX_KEYS.wallBanner, normalMapFor(banner, null, FOLIAGE_DERIVE));
   }
+  generateFlagArt(scene);
   if (!scene.textures.exists(FX_KEYS.explosion)) {
     registerStrip(scene, FX_KEYS.explosion, paintExplosionStrip(), EXPLOSION_SIZE * ART_SCALE, EXPLOSION_FRAMES);
   }

@@ -2,12 +2,15 @@ import Phaser from 'phaser';
 import { audio } from './audio/AudioManager';
 import { gameConfig } from './config/game';
 import { gameEvents } from './game/events';
+import { setLiveFlagCloth } from './iso/art/isoPainter';
 import { unitArtStats, unitArtTiming } from './iso/art/units/UnitArt';
 import { requestResume } from './save/resumeRequest';
 import { installContextGuard } from './scenes/game/contextGuard';
 import type { GameScene } from './scenes/GameScene';
 import { ContextLost } from './ui/screens/ContextLost';
 
+// M41: building flags wave (BuildingFlags overlay); the painter leaves the cloths out of the textures.
+setLiveFlagCloth(true);
 const game = new Phaser.Game(gameConfig);
 
 // 1.0 safeguard: a lost WebGL context stops and saves the match, and offers to reload into it.

@@ -54,6 +54,8 @@ export const FLAGS = {
   /** Share of the wind direction angle added to the rotation. */
   tiltFactor: 0.35,
   depth: 0.001,
+  /** Painted cloth strip (flagArt.ts), texture px: wave amplitude at the free end, waves along the cloth, crest light. */
+  strip: { ampPx: 2.2, waves: 1.05, crest: 0.16, rim: 0.8 },
   maxInView: 120,
   viewMarginPx: 96,
 } as const;

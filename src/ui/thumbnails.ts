@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
 import { playerColor } from '../game/Player';
 import { paintPortrait } from '../iso/art/units/sheet';
+import { stampFlagCloths } from '../iso/art/flagArt';
 import { unitSheetType } from '../iso/art/units/sheetType';
-import { buildingTexture } from '../iso/buildingTextures';
+import { BUILDING_LIGHT, buildingTexture } from '../iso/buildingTextures';
 import type { AgeId, BuildingType, CivId, UnitType } from '../types';
 
 const cache = new Map<string, string>();
@@ -14,10 +15,11 @@ export function resetThumbnailCache(): void {
 
 /**
  * Renders a texture (or one frame of it) to a PNG data URL cropped to
- * its opaque pixels, for use as an <img> in the DOM UI.
+ * its opaque pixels, for use as an <img> in the DOM UI. With `flagTeam`,
+ * a building's live flag cloths (M41) are stamped on in that colour.
  */
-export function thumbnail(textures: Phaser.Textures.TextureManager, key: string, frame?: number): string {
-  const id = `${key}#${frame ?? ''}`;
+export function thumbnail(textures: Phaser.Textures.TextureManager, key: string, frame?: number, flagTeam?: number): string {
+  const id = `${key}#${frame ?? ''}#${flagTeam ?? ''}`;
   const hit = cache.get(id);
   if (hit) return hit;
   if (!textures.exists(key)) return '';
@@ -29,6 +31,8 @@ export function thumbnail(textures: Phaser.Textures.TextureManager, key: string,
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
   ctx.drawImage(src, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+  const flags = flagTeam === undefined ? undefined : BUILDING_LIGHT.get(key)?.flags;
+  if (flagTeam !== undefined && flags && flags.length > 0) stampFlagCloths(ctx, f.cutWidth, f.cutHeight, flags, flagTeam);
   const url = cropToContent(canvas, ctx).toDataURL('image/png');
   cache.set(id, url);
   return url;
@@ -36,7 +40,7 @@ export function thumbnail(textures: Phaser.Textures.TextureManager, key: string,
 
 /** HUD picture of a building in a civ's age style (painted on first need), in a player's colour (default: the human's). */
 export function buildingThumbnail(textures: Phaser.Textures.TextureManager, type: BuildingType, age: AgeId, civ: CivId, playerId = 1): string {
-  return thumbnail(textures, buildingTexture({ textures }, type, age, playerId, civ));
+  return thumbnail(textures, buildingTexture({ textures }, type, age, playerId, civ), undefined, playerColor(playerId));
 }
 
 /** HUD portrait of a unit type in a civ's look (front idle pose), in a player's colour (default: the human's). */

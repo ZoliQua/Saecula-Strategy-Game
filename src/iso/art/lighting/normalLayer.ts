@@ -16,6 +16,16 @@ export interface GlowPoint {
 }
 
 /**
+ * A live (waving) flag cloth's hanging point (M41): world px from the
+ * sprite's front corner to the pole top, where the cloth image hangs.
+ */
+export interface FlagAnchor {
+  readonly dx: number;
+  readonly dy: number;
+  readonly big: boolean;
+}
+
+/**
  * Painted world art plus everything the lighting needs about it.
  * Every painter of world art returns this (see lighting/README in
  * LightManager.ts for the contract).
@@ -34,6 +44,8 @@ export interface LitArt {
   readonly smoke: ReadonlyArray<readonly [number, number]>;
   /** Face log for snow on roofs (roofFaces.ts), texture px; absent or empty: nothing holds snow. */
   readonly roofs?: readonly RoofPolygon[];
+  /** Live flag cloths left out of the canvas (front-corner relative, world px); absent or empty: none. */
+  readonly flags?: readonly FlagAnchor[];
 }
 
 /** How fill() logs a face: an ordinary face, a ground plate, or not at all (the soft foot shadow). */
