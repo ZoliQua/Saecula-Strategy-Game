@@ -3915,6 +3915,69 @@ bitre változatlanok.
   festése egyszeri; a kinézetet csak fej nélküli képernyőképek ellenőrizték
   (tesztjáték kell).
 
+### M42 — Látható teher és az elesettek
+Ág: `feat/M42-loads-remains` (a `main`-ből, a PR #46 merge-e után). Változat:
+kiadatlan. A tulajdonos 2027-01-01-jén „Merge és folytasd a következő
+lépéssel”-lel a következő lépést kérte; a téma és a scope Claude döntése
+(grafika, a tulajdonosi döntést kérő irányok — domborzat, népenkénti
+hajó- és királygrafika, több animációs képkocka — nélkül), a tulajdonos
+felülírhatja. Ma a falusi ugyanúgy néz ki üres kézzel és teli teherrel
+(`gatherer.carrying` nem látszik), a halott egység pedig a 0,9 s-os
+(`DEATH_TTL_MS`) esés után eltűnik, így egy csata után nem marad nyoma.
+**Csak megjelenés:** a játékmenet, az AI, a szimulációk, a körmérkőzés, a
+mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlanok.
+- **Látható teher** (Claude döntése): a saját és a látott idegen falusi, ha
+  visz valamit (`gatherer.carrying > 0`), a teher fajtája szerint egy kis
+  képet visel: fa — rönkköteg a vállán; arany — zsák aranyló fénnyel;
+  étel — kosár (bogyó vagy gabona). A teher két méretben látszik: fél
+  teherig kisebb, fölötte nagyobb. A halászhajó a fedélzetén halkupacot
+  visz, ha van rakománya. A teher a járás és az állás közben látszik, a
+  munka-animáció alatt nem (a falusi ott a szerszámot fogja); az egység
+  irányához igazodik (váll-oldal tükrözéssel, járás közben enyhe
+  billegéssel), az egység képével együtt látszik és tűnik el (köd, hajóban
+  vagy városházában), fényezve, mint az egység. Egy közös, kis képkockás
+  lap (`load_*`), nép és csapatszín nélkül.
+- **Az elesettek** (Claude döntése): az elesett szárazföldi egység (lovas is)
+  a halálanimáció utolsó képkockáját `REMAINS.lifeMs` ideig a földön hagyja,
+  kissé sötétítve, majd `REMAINS.fadeMs` alatt elhalványul; egyszerre
+  legfeljebb `REMAINS.max` test marad (teli készletnél a legrégebbi
+  hamarabb halványul el). Külön textúra nincs: a test az egység saját
+  lapjának képkockája; a test a lapot nem tartja meg (ha a lap felszabadul,
+  a test vele együtt eltűnik). Csak az emberi játékos által
+  éppen látott mezőn látszik (a felderített, de nem látott mezőn nem), és csak
+  a nézetben rajzolódik. Hajó (elsüllyed), épület és a király (koronás
+  lovas, M19) a mai módon; a kijelölés, az egérre mutatás és a kattintás
+  átmegy rajta. Vér és csonkolás nincs. Télen a test nem kap havat (apróság,
+  későbbre).
+- **Kapcsoló:** nincs új kapcsoló (mint az M39-nél); a fejlesztői
+  `window.__remains('stats' | 'off' | 'on')` a mérés alapvonala (kikapcsolva
+  nincs teher és nincs test).
+- **Felépítés:** tiszta, Phaser nélküli döntési modulok (`src/game/loads.ts`:
+  mikor, melyik teher-kép, melyik méret, hova; `src/game/remains.ts`: a
+  test-készlet élettartama, halványítása, korlátja), egy csak a
+  `SystemRunner` által hívott rendszer (`CarryFxSystem`) és rajzolói
+  (`src/ecs/systems/carry/`), a textúra `src/iso/art/loadArt.ts`, a számok
+  egy új `src/config/visualCarry.ts`-ben (a `visual.ts` újraexportálja;
+  `LOADS`, `REMAINS`). A `m37RenderSurface.test.ts` `RENDER_ONLY` listája az új
+  rendszert és rajzolóit is őrzi (a fej nélküli meccs, a menü és az AI nem
+  importálja).
+- **Tesztek:** a teher-döntés (üres kéz nincs, fajta szerinti kép, két méret a
+  fél teher határán, munka közben nincs, halászhajó csak rakománnyal, irány és
+  tükrözés, rejtett egységen nincs); a test-készlet (élettartam, halványítás,
+  korlát a legrégebbit dobja, csak látott mezőn, hajó, épület és király nem,
+  kikapcsolva nincs); a teher-lap minden képkockája megfesthető, a vásznon
+  belül, determinisztikus; a szimulációk, a mentés és a rajz-rögzítések
+  változatlanok.
+- Nem része: teher a kereskedőkocsin és -hajón, ledobott fegyverek, nyílvesszők
+  a földben, vér, test a vízen, hó a testen, a testek hatása a játékmenetre, a
+  fej nélküli meccs.
+- Keret (10.): az új textúrák együtt ≤ 0,25 MB; a 96×96, 4 játékosos eset
+  képkocka-CPU p95-e legfeljebb 0,5 ms-mal nő (fej nélküli mérés, az
+  M38–M41 protokollja); szárazföldön ≤ 256 MB, tengeres térképen ≤ 400 MB
+  textúra (a testek a meglévő lapokat használják, és egyiket sem tartják
+  meg); JS-bundle
+  < 2 MB gzip.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
