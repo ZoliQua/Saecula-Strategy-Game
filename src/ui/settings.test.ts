@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_KEYS, rebind, validBindings } from './keymap';
 import { createSettingsStore, DEFAULT_SETTINGS, loadSettings, saveSettings, SETTINGS_KEY } from './settings';
 
@@ -184,6 +184,33 @@ describe('settings: weather effects (M37)', () => {
     expect(loadSettings(m).weatherFx).toBe(false);
     store.getState().resetDefaults();
     expect(store.getState().weatherFx).toBe(true);
+  });
+});
+
+describe('settings: wildlife (M38)', () => {
+  it('an old blob without wildlife loads true and keeps its other fields; junk reads true', () => {
+    const loaded = loadSettings(memory(JSON.stringify({ muted: true })));
+    expect(loaded.wildlife).toBe(true);
+    expect(loaded.muted).toBe(true);
+    expect(loadSettings(memory(JSON.stringify({ wildlife: 'yes' }))).wildlife).toBe(true);
+  });
+
+  it('false round-trips through storage and a reset restores true', () => {
+    const m = memory();
+    const store = createSettingsStore(m);
+    store.getState().setWildlife(false);
+    expect(store.getState().wildlife).toBe(false);
+    expect(loadSettings(m).wildlife).toBe(false);
+    store.getState().resetDefaults();
+    expect(store.getState().wildlife).toBe(true);
+  });
+
+  it('a same-value set does not write', () => {
+    const m = memory();
+    const store = createSettingsStore(m);
+    const spy = vi.spyOn(m, 'setItem');
+    store.getState().setWildlife(true);
+    expect(spy).not.toHaveBeenCalled();
   });
 });
 
