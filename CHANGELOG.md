@@ -12,6 +12,19 @@ raises the patch version.
 
 ### Added
 
+- **Wind in the foliage:** trees and bushes now bend in the wind instead of
+  rocking rigidly: the top of the sprite leans and sways while the trunk
+  stays put, each tree with its own phase and with gusts running across the
+  forest like waves. The bend is computed on the GPU (a vertex shader in the
+  lit pipelines), so no repaint and no new tree texture. The wind comes from the
+  weather: weak in clear weather, fog and snow, medium in rain, strong in
+  a storm; its direction is fixed per match, so the crowns, the falling
+  leaves and the rain lean the same way. In autumn, yellow, orange and brown
+  leaves fall from the deciduous trees you can see and drift downwind
+  (more in a storm, none in winter); they follow the “Weather effects”
+  switch, the sway always runs. Looks only: play, the AI and saves (schema
+  22) are unchanged. `perf:texmem` takes `--autumn` and reports `windMB`;
+  `perf:frame` takes `--forest` and `--no-wind`.
 - **Traces of movement and work:** moving ships leave a V-shaped foam wake and
   a bow splash (size by ship type, fainter when slow, colder in winter);
   mounted units and trade carts raise small dust puffs on dry

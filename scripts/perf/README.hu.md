@@ -36,8 +36,8 @@ részecske-textúrái (`fx_weather_*`), valamint az élővilág textúrái
 halképkockák, M38). A Phaser a normal mapet a kép méretével adja meg, ezért az
 összeg a fél méretű normal mapet (egységlapok, szarvas) teljes méretben
 számolja; a `wildlifeMB` minden élővilág-vásznat a saját, feltöltött méretén
-számol, a `wildlifeTallyMB` az összeg szokása szerint; a `trailMB` az M39 nyomtextúráit (`trail_*`)
-számolja. A JSON az összeget a textúrakulcs
+számol, a `wildlifeTallyMB` az összeg szokása szerint; a `trailMB` az M39 nyomtextúráit (`trail_*`),
+a `windMB` (az `--autumn`-nal) az M40 levéllapját (`wind_*`) számolja. A JSON az összeget a textúrakulcs
 előtagja szerint is csoportosítja.
 
 A csúcsot a szkript a textúra-kerettel veti össze: szárazföldi térképen
@@ -95,6 +95,9 @@ hibánál 1-es kóddal lép ki.
 | `--wildlife` | mindkettő: egy szarvascsordát a látómezőbe hoz (`window.__wildlife('herd')`), és megvárja, amíg a szarvaslap teljesen kisül (140 képkocka); a texmem tengeres térképen ezután egy látott halrajon egy halugrást is megvár; az élővilág statisztikáját kiírja (M38). A texmem a városházák bejárása után, a frametime a bemelegítés és az időjárás után teszi, és a csordával a képen vesz mintát |
 | `--tracks` | mindkettő: mozgó egységeket hoz a látómezőbe (`bringTracks`: 4 lovag, egy kereskedőkocsi, egy ágyú és 4 kardforgató az embernek, tengeres térképen egy halászhajó, egy gálya és egy fregatt is; egy oldalon futó időzítő 3 másodpercenként két, kb. 8 mezőre lévő mező között küldi őket), és legalább 10 másodpercet vár (a texmem legfeljebb 90-et, a frametime 60-at), amíg lábnyom, por vagy hajónyom él; a `window.__trails('stats')` értékét mintavétel előtt és után kiírja (M39). A texmem a városházák bejárása után, a frametime a bemelegítés és az időjárás után teszi. Megváltoztatja a meccset, mint a `--ships`. A lábnyomhoz tél kell (texmem `--winter`, frametime `--season winter`); tengeren a kamera a hajókra áll, ha a legközelebbi tenger 10 mezőnél messzebb van a nézettől |
 | `--no-trail-fx` | a `--tracks`-szel: a mozgók behozatala után rögtön `window.__trails('off')` — az egyenlő feltételű pár (ugyanazok a mozgók, a rendszer kikapcsolva). Utána rögzített 10 s-ot vár, a bekapcsolt futás viszont addig, amíg egy nyom megjelenik (legfeljebb 60 s a `frametime.mjs`-ben, 90 s a `texmem.mjs`-ben), így lassú gépen a pár két futása eltérő játékidőnél mérhet |
+| `--autumn` | csak a texmem: rögzített ősz kényszerített zivatarral (`window.__weather('storm')`); előbb minden városházát bejár (6 s várakozás), majd a legsűrűbb lombhullató fa-csoportra néz (`bringForest` a `libWind.mjs`-ben, a ködöt felemeli, hogy a fák látszanak, két kardforgatót tesz mellé), így a hulló levelek élnek; a `windMB` minden sorban számolva (M40) |
+| `--forest` | csak a frametime: ugyanez a `bringForest` nézet a bemelegítés és az időjárás után, 10 másodpercet vár, és a `window.__wind('stats')` értékét mintavétel előtt és után kiírja (M40) |
+| `--no-wind` | csak a frametime: rögtön `window.__wind('off')` (hajlás 0, nincs levél; a csúcsárnyaló ringató ága ettől még fut) — az egyenlő feltételű pár a szélhez (M40). Az M39-es commit (`2bebe84`) futtatása a régi CPU-s forgatást mutatja |
 | `--no-wildlife` | csak a frametime: a főmenüben, a meccs indulása előtt kikapcsolja az élővilág megjelenítési beállítását — a `--wildlife` egyenlő feltételű párja |
 
 Az eredmény JSON-ként a `scripts/perf/results/` alá kerül (a git figyelmen kívül hagyja).
