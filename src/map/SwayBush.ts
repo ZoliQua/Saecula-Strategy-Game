@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TERRAIN_LOOK } from '../config/visual';
 import { isSwayPipeline } from '../iso/art/lighting/IsoLightPipeline';
 import { swayLightsActive, writeSwayQuad, type SwayTarget } from '../iso/art/lighting/swayQuad';
-import { bushQuad } from './forestSway';
+import { bushNeedsPlainPath, bushQuad } from './forestSway';
 
 type Matrix = Phaser.GameObjects.Components.TransformMatrix;
 type ImageRender = {
@@ -18,8 +18,9 @@ type ImageRender = {
 /**
  * A berry bush that bends its top in the wind on the lit pipelines (M40).
  * Elsewhere (lighting off, Phaser's MultiPipeline, lights inactive, below
- * `swayMinZoom`) it is a plain Image. Assumes what TileMap gives it: no
- * container, no rotation, an untrimmed frame.
+ * `swayMinZoom`, in a container, or with anything `bushQuad` does not model:
+ * a crop, a trimmed frame, flipY, a rotation, a negative scale, pre / post FX)
+ * it is a plain Image.
  */
 export class SwayBush extends Phaser.GameObjects.Image {
   constructor(
@@ -40,13 +41,13 @@ export class SwayBush extends Phaser.GameObjects.Image {
     parentMatrix: Matrix,
   ): void {
     const pipeline = renderer.pipelines.set(this.pipeline, this);
-    if (!isSwayPipeline(pipeline) || !swayLightsActive(pipeline) || camera.zoom < TERRAIN_LOOK.swayMinZoom || this.parentContainer) {
+    if (!isSwayPipeline(pipeline) || !swayLightsActive(pipeline) || camera.zoom < TERRAIN_LOOK.swayMinZoom || this.parentContainer || bushNeedsPlainPath(this)) {
       // Phaser mixes `renderWebGL` into Image.prototype; its typings omit it from the class.
       (Phaser.GameObjects.Image.prototype as unknown as ImageRender).renderWebGL.call(this, renderer, src, camera, parentMatrix);
       return;
     }
     camera.addToRenderList(this);
-    // Binds the texture and normal map; folds flipX into the normal matrix.
+    // Binds the texture and normal map; folds flipX into the normal matrix. The flip mirrors the texcoords only (bushQuad).
     pipeline.setGameObject(this, this.frame);
     const f = this.frame;
     const w = f.cutWidth * Math.abs(this.scaleX);

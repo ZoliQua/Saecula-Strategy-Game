@@ -14,7 +14,7 @@ import { frameCover } from '../iso/frameCover';
 import { DECOR_ORIGIN_Y, decorKeys } from '../iso/textures';
 import { depthRow, lowerBound, treePlacement, visibleRows, type ForestSource } from './forestLayout';
 import { FOG_UNEXPLORED, type FogOfWarData } from './FogOfWarData';
-import { cpuRotation, rotatedCorners, treeQuads } from './forestSway';
+import { cpuRotation, newTreeQuads, rotatedCorners, treeQuads } from './forestSway';
 import { TERRAIN } from './TerrainTypes';
 
 /** Trees draw just above units' ground decals on their row (units sit at +0.3). */
@@ -100,6 +100,8 @@ export class ForestLayer implements CoverSource {
   private readonly originY: number;
   private time = 0;
   private sway = true;
+  /** Scratch for the GPU sway quads (one tree at a time). */
+  private readonly quads = newTreeQuads();
   /** Trees on never-explored tiles are not drawn (their crowns would poke out of the flat fog). */
   private fog: FogOfWarData | null = null;
 
@@ -234,11 +236,12 @@ export class ForestLayer implements CoverSource {
       const ox = (this.x[id] ?? 0) - camera.scrollX;
       const oy = (this.y[id] ?? 0) - camera.scrollY;
       if (gpu) {
-        for (const q of treeQuads(left, top, w, h, f, this.originY, zoom)) {
+        for (const q of treeQuads(left, top, w, h, f, this.originY, zoom, this.quads)) {
           for (const c of q) {
-            const lx = c.x;
-            c.x = m.getX(ox + lx, oy + c.y);
-            c.y = m.getY(ox + lx, oy + c.y);
+            const lx = ox + c.x;
+            const ly = oy + c.y;
+            c.x = m.getX(lx, ly);
+            c.y = m.getY(lx, ly);
           }
           writeSwayQuad(pipeline as unknown as SwayTarget, obj, q[0], q[1], q[2], q[3], tint, ph, f.glTexture);
         }

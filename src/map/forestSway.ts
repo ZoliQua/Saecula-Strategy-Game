@@ -19,6 +19,31 @@ export interface FrameUv {
 
 type Quad = [SwayVert, SwayVert, SwayVert, SwayVert];
 
+/** Two stacked tree quads (lower, upper), each tl, bl, br, tr. */
+export type TreeQuads = [Quad, Quad];
+
+const vert = (): SwayVert => ({ x: 0, y: 0, u: 0, v: 0, reach: 0 });
+const quad = (): Quad => [vert(), vert(), vert(), vert()];
+
+/** Scratch quads for `treeQuads`: eight vertex objects, reused call after call. */
+export function newTreeQuads(): TreeQuads {
+  return [quad(), quad()];
+}
+
+/** `zoom × crownTop × (above / crownTop)²` = `zoom × above² / crownTop`, `above` the height over the trunk base. */
+function lever(y: number, crownTop: number, zoom: number): number {
+  const above = Math.max(0, -y);
+  return crownTop > 0 ? (zoom * above * above) / crownTop : 0;
+}
+
+function put(o: SwayVert, x: number, y: number, u: number, v: number, reach: number): void {
+  o.x = x;
+  o.y = y;
+  o.u = u;
+  o.v = v;
+  o.reach = reach;
+}
+
 /**
  * A tree as two stacked quads (tl, bl, br, tr): the lower from the sprite's
  * bottom (the part below the trunk base stays put) to a split row at
@@ -27,30 +52,40 @@ type Quad = [SwayVert, SwayVert, SwayVert, SwayVert];
  * the trunk stays almost straight, the crown bends): `reach = zoom × crownTop
  * × (height / crownTop)²` — 0 at the base, `splitFrac²` of the top's at the
  * split, `zoom × originY × h` at the top.
+ *
+ * Writes into `out` in place and returns it: the forest calls this for every
+ * visible tree every frame, so it allocates nothing. The split row is written
+ * into both quads (separate objects), so the caller may map each quad's
+ * corners in place.
  */
-export function treeQuads(left: number, top: number, w: number, h: number, uv: FrameUv, originY: number, zoom: number): Quad[] {
+export function treeQuads(
+  left: number,
+  top: number,
+  w: number,
+  h: number,
+  uv: FrameUv,
+  originY: number,
+  zoom: number,
+  out: TreeQuads = newTreeQuads(),
+): TreeQuads {
   const crownTop = originY * h;
   const right = left + w;
   const bottom = top + h;
   const splitY = -WIND.sway.splitFrac * crownTop;
-  const reachAt = (y: number) => {
-    const above = Math.max(0, -y);
-    const weight = crownTop > 0 ? (above / crownTop) ** 2 : 0;
-    return zoom * crownTop * weight;
-  };
+  const splitReach = lever(splitY, crownTop, zoom);
+  const topReach = lever(top, crownTop, zoom);
   // v runs v0 (sprite top) → v1 (sprite bottom) over the frame height.
-  const vAt = (y: number) => uv.v0 + (uv.v1 - uv.v0) * ((y - top) / h);
-  const row = (y: number, reach: number, v: number): [SwayVert, SwayVert] => [
-    { x: left, y, u: uv.u0, v, reach },
-    { x: right, y, u: uv.u1, v, reach },
-  ];
-  const [bL, bR] = row(bottom, 0, uv.v1);
-  const [sL, sR] = row(splitY, reachAt(splitY), vAt(splitY));
-  const [tL, tR] = row(top, reachAt(top), uv.v0);
-  return [
-    [sL, bL, bR, sR],
-    [tL, { ...sL }, { ...sR }, tR],
-  ];
+  const splitV = uv.v0 + (uv.v1 - uv.v0) * ((splitY - top) / h);
+  const [lo, up] = out;
+  put(lo[0], left, splitY, uv.u0, splitV, splitReach);
+  put(lo[1], left, bottom, uv.u0, uv.v1, 0);
+  put(lo[2], right, bottom, uv.u1, uv.v1, 0);
+  put(lo[3], right, splitY, uv.u1, splitV, splitReach);
+  put(up[0], left, top, uv.u0, uv.v0, topReach);
+  put(up[1], left, splitY, uv.u0, splitV, splitReach);
+  put(up[2], right, splitY, uv.u1, splitV, splitReach);
+  put(up[3], right, top, uv.u1, uv.v0, topReach);
+  return out;
 }
 
 /** The pre-M40 rigid sway angle (rad), kept for pipelines that cannot decode the sway tag. */
@@ -70,11 +105,12 @@ export function rotatedCorners(left: number, top: number, w: number, h: number, 
 
 /**
  * A bush as one quad (tl, bl, br, tr) around its origin: the top bends by
- * `zoom × h × bushScale`, the bottom stays. `flipX` mirrors the rect about the
- * origin and swaps u0/u1, like Phaser's flip, so the bend stays at the top.
+ * `zoom × h × bushScale`, the bottom stays. `flipX` mirrors the texture about
+ * the rect's centre like Phaser's batchSprite (MultiPipeline): the rect stays
+ * where the unflipped one is and only u0 / u1 swap, so the bend stays at the top.
  */
 export function bushQuad(w: number, h: number, originX: number, originY: number, uv: FrameUv, flipX: boolean, zoom: number): Quad {
-  const left = flipX ? -(1 - originX) * w : -originX * w;
+  const left = -originX * w;
   const right = left + w;
   const top = -originY * h;
   const bottom = top + h;
@@ -87,4 +123,37 @@ export function bushQuad(w: number, h: number, originX: number, originY: number,
     { x: right, y: bottom, u: uR, v: uv.v1, reach: 0 },
     { x: right, y: top, u: uR, v: uv.v0, reach },
   ];
+}
+
+/** The fields of an Image that the bush sway path cannot reproduce (Phaser's Image satisfies it). */
+export interface BushLike {
+  readonly isCropped: boolean;
+  readonly flipY: boolean;
+  readonly rotation: number;
+  readonly scaleX: number;
+  readonly scaleY: number;
+  readonly hasPostPipeline: boolean;
+  readonly preFX: { readonly list: readonly unknown[] } | null;
+  readonly frame: { readonly x: number; readonly y: number; readonly customPivot: boolean };
+}
+
+/**
+ * True when a bush must draw as a plain Phaser Image: a crop, a trimmed or
+ * custom-pivot frame, a vertical flip, a rotation, a negative scale or a
+ * pre / post FX. `bushQuad` only models an untrimmed, unrotated, positively
+ * scaled rect that may be flipped in x.
+ */
+export function bushNeedsPlainPath(b: BushLike): boolean {
+  return (
+    b.isCropped ||
+    b.flipY ||
+    b.rotation !== 0 ||
+    b.scaleX < 0 ||
+    b.scaleY < 0 ||
+    b.hasPostPipeline ||
+    (b.preFX?.list.length ?? 0) > 0 ||
+    b.frame.x !== 0 ||
+    b.frame.y !== 0 ||
+    b.frame.customPivot
+  );
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WIND } from '../config/visual';
-import { bushQuad, cpuRotation, rotatedCorners, treeQuads, type FrameUv } from './forestSway';
+import { bushNeedsPlainPath, bushQuad, cpuRotation, newTreeQuads, rotatedCorners, treeQuads, type BushLike, type FrameUv } from './forestSway';
 
 const ATLAS: FrameUv = { u0: 0.2, v0: 0.5, u1: 0.3, v1: 0.95 };
 const W = 52;
@@ -76,6 +76,32 @@ describe('treeQuads', () => {
     const z2 = treeQuads(LEFT, TOP, W, H, ATLAS, ORIGIN_Y, 2).flat();
     all.forEach((v, i) => expect(z2[i]!.reach).toBeCloseTo(v.reach * 2, 9));
   });
+
+  it('writes into the scratch quads in place (no allocation per tree) and matches a fresh call', () => {
+    const out = newTreeQuads();
+    const verts = out.flat();
+    // Dirty the scratch with another tree first: every field must be overwritten.
+    treeQuads(3, -200, 11, 222, { u0: 0.9, v0: 0.1, u1: 0.95, v1: 0.2 }, 0.5, 3, out);
+    const got = treeQuads(LEFT, TOP, W, H, ATLAS, ORIGIN_Y, 1, out);
+    expect(got).toBe(out);
+    got.flat().forEach((v, i) => expect(v).toBe(verts[i]));
+    got.flat().forEach((v, i) => {
+      const want = all[i]!;
+      expect(v.x).toBeCloseTo(want.x, 12);
+      expect(v.y).toBeCloseTo(want.y, 12);
+      expect(v.u).toBe(want.u);
+      expect(v.v).toBeCloseTo(want.v, 12);
+      expect(v.reach).toBeCloseTo(want.reach, 12);
+    });
+  });
+
+  it('the shared split row is two vertex objects, so mapping one quad in place leaves the other', () => {
+    const out = newTreeQuads();
+    treeQuads(LEFT, TOP, W, H, ATLAS, ORIGIN_Y, 1, out);
+    expect(out[1][1]).not.toBe(out[0][0]);
+    out[0][0].x = 999;
+    expect(out[1][1].x).toBe(LEFT);
+  });
 });
 
 describe('rotatedCorners / cpuRotation (the CPU fallback, unchanged)', () => {
@@ -131,9 +157,44 @@ describe('bushQuad', () => {
     expect(tr.reach).toBeGreaterThan(0);
     expect(bl.reach).toBe(0);
     expect(br.reach).toBe(0);
-    // Mirrored about the origin, like Phaser's flip.
-    expect(tl.x).toBeCloseTo(-0.7 * w, 9);
-    expect(tr.x).toBeCloseTo(0.3 * w, 9);
+    // Like Phaser's batchSprite: the rect stays where the unflipped one is (mirrored about its centre).
+    expect(tl.x).toBeCloseTo(-0.3 * w, 9);
+    expect(tr.x).toBeCloseTo(0.7 * w, 9);
+    const plain = bushQuad(w, h, 0.3, 0.85, uv, false, 1);
+    plain.forEach((v, i) => expect(v.x).toBeCloseTo([tl, bl, br, tr][i]!.x, 9));
+  });
+});
+
+describe('bushNeedsPlainPath', () => {
+  const base: BushLike = {
+    isCropped: false,
+    flipY: false,
+    rotation: 0,
+    scaleX: 0.5,
+    scaleY: 0.5,
+    hasPostPipeline: false,
+    preFX: null,
+    frame: { x: 0, y: 0, customPivot: false },
+  };
+
+  it('keeps an untrimmed, unrotated, positively scaled bush on the sway path', () => {
+    expect(bushNeedsPlainPath(base)).toBe(false);
+    expect(bushNeedsPlainPath({ ...base, preFX: { list: [] } })).toBe(false);
+  });
+
+  it.each<[string, Partial<BushLike>]>([
+    ['crop', { isCropped: true }],
+    ['flipY', { flipY: true }],
+    ['rotation', { rotation: 0.1 }],
+    ['negative scaleX', { scaleX: -0.5 }],
+    ['negative scaleY', { scaleY: -0.5 }],
+    ['post FX', { hasPostPipeline: true }],
+    ['pre FX', { preFX: { list: [{}] } }],
+    ['trimmed frame x', { frame: { x: 2, y: 0, customPivot: false } }],
+    ['trimmed frame y', { frame: { x: 0, y: 3, customPivot: false } }],
+    ['custom pivot', { frame: { x: 0, y: 0, customPivot: true } }],
+  ])('routes %s to the plain Image path', (_n, patch) => {
+    expect(bushNeedsPlainPath({ ...base, ...patch })).toBe(true);
   });
 });
 
