@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
-import { LIGHTING_ENABLED, UNIT_SHADOW_DOWNSCALE } from '../../../config/visual';
+import { LIGHTING_ENABLED, UNIT_SHADOW_DOWNSCALE, WILDLIFE } from '../../../config/visual';
 import { shadowKey } from '../lighting/litTextures';
-import { DEER_FRAME_COUNT, DEER_PER_HEADING, DEER_SHADOW, buildDeerFigure, deerFrameBox, deerGeometry, deerPaintOrder, deerRaster } from './deerSheet';
+import { DEER_FRAME_COUNT, DEER_PER_HEADING, DEER_SHADOW, buildDeerFigure, deerFrameBox, deerGeometry, deerGeometryStep, deerPaintOrder, deerRaster } from './deerSheet';
+import { PAINTED_HEADINGS } from './layout';
 import { spendPaintBudget } from './paintBudget';
 import type { FrameRaster } from './raster';
 import { halfNormalBlock, shadowBlock } from './sheet';
+import { addTrimmedFrames, replaceCanvasTexture, uploadDirtyRects, type UploadTarget } from './sheetUpload';
 
 /*
  * M38 deer texture, baked lazily on the first sighting (render only; the
@@ -13,6 +15,16 @@ import { halfNormalBlock, shadowBlock } from './sheet';
  * the texture's data source (Light2D), and a cast-shadow silhouette is
  * kept as `shadowKey(DEER_KEY)` at 1 / UNIT_SHADOW_DOWNSCALE. No team
  * mask. The soft contact shadow is baked into the frames.
+ *
+ * The first sighting is spread over frames, one step per call of about
+ * the budget: the geometry (140 figure builds, ~2 ms steps, ~8 ms in all),
+ * the packing (~2 ms), the canvases, then graze 0 of every heading and
+ * both variants (10 frames; a frame's final resolve cannot be split), then
+ * the texture registration. Measured in Node (Vitest, 2 ms budget, 2026-12-27):
+ * 14 calls, ~36 ms in all; the longest call 3.1 ms with the rasterizer
+ * already warm (as in a match, where the unit sheets painted first), 5.7 ms
+ * when it is cold (JIT). deerArt() returns null until it is done, so a deer
+ * first seen shows a few frames late, never half painted.
  */
 
 export const DEER_KEY = 'wildlife_deer';
@@ -44,12 +56,13 @@ interface DeerSheetState extends DeerArtHandle {
 }
 
 let state: DeerSheetState | null = null;
+/** The frames a deer needs before it is shown: graze 0 of every heading and both variants (they lead the paint order). */
+const FIRST_FRAMES = deerPaintOrder().slice(0, 2 * PAINTED_HEADINGS.length);
 
 function cpuCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = Math.max(2, w);
   c.height = Math.max(2, h);
-  c.getContext('2d', { willReadFrequently: true });
   return c;
 }
 
@@ -92,7 +105,9 @@ function paintFrame(s: DeerSheetState, k: number, deadline: number): boolean {
   if (!raster.step(deadline)) return false;
   s.active = -1;
   const px = raster.pixels;
-  const { x, y, w, h } = deerGeometry().frames[k] ?? { x: 0, y: 0, w: 0, h: 0 };
+  const rect = deerGeometry().frames[k];
+  if (!rect) throw new Error(`deer frame ${k} has no packed rectangle`);
+  const { x, y, w, h } = rect;
   const albedo = new ImageData(px.albedo.slice(), w, h);
   const normal = s.normal ? halfNormalBlock(px, w, h) : null;
   const shadow = s.shadow ? shadowBlock(px.coverage, w, h) : null;
@@ -124,25 +139,15 @@ function paintSome(s: DeerSheetState, deadline: number, maxFrames = Infinity): n
 function register(scene: Phaser.Scene, s: DeerSheetState): void {
   const tm = scene.textures;
   const g = deerGeometry();
-  const frames = (tex: Phaser.Textures.Texture, div: number) => {
-    for (let k = 0; k < DEER_FRAME_COUNT; k++) {
-      const r = g.frames[k];
-      if (!r) continue;
-      const b = deerFrameBox(k);
-      tex.add(k, 0, r.x / div, r.y / div, r.w / div, r.h / div)?.setTrim(b.w / div, b.h / div, r.ox / div, r.oy / div, r.w / div, r.h / div);
-    }
-  };
-  const create = (key: string, canvas: HTMLCanvasElement): Phaser.Textures.Texture | null => {
-    if (tm.exists(key)) tm.remove(key);
-    return tm.create(key, canvas, canvas.width, canvas.height);
-  };
-  const albedo = create(DEER_KEY, s.albedo);
+  const frames = (tex: Phaser.Textures.Texture, div: number) =>
+    addTrimmedFrames(tex, DEER_FRAME_COUNT, (k) => g.frames[k] ?? { x: 0, y: 0, w: 2, h: 2, ox: 0, oy: 0 }, deerFrameBox, div);
+  const albedo = replaceCanvasTexture(tm, DEER_KEY, s.albedo);
   if (!albedo) return;
   frames(albedo, 1);
   // Half size: Light2D samples it with the albedo's UVs (as the unit sheets).
   if (s.normal) albedo.setDataSource(s.normal);
   if (s.shadow) {
-    const shadow = create(shadowKey(DEER_KEY), s.shadow);
+    const shadow = replaceCanvasTexture(tm, shadowKey(DEER_KEY), s.shadow);
     if (shadow) frames(shadow, UNIT_SHADOW_DOWNSCALE);
   }
   // Creating the textures uploaded everything painted so far.
@@ -150,27 +155,41 @@ function register(scene: Phaser.Scene, s: DeerSheetState): void {
 }
 
 /**
- * The deer texture, created on first use: the sheets are allocated and
- * graze 0 of every heading and both variants is painted at once (a deer
- * is never invisible). Null on the canvas renderer (no wildlife there).
- * A texture removed elsewhere is registered again from the kept canvases
- * without repainting.
+ * The deer texture. The first sighting bakes it in steps of `budgetMs`
+ * (geometry, then graze 0 of every heading and both variants, then the
+ * textures): until that is done this returns null and the caller asks
+ * again next frame. Once ready, a deer is never invisible (readyDeerFrame).
+ * Null on the canvas renderer (no wildlife there). A texture removed
+ * elsewhere is registered again from the kept canvases without repainting.
  */
-export function deerArt(scene: Phaser.Scene): DeerArtHandle | null {
+export function deerArt(scene: Phaser.Scene, budgetMs: number = WILDLIFE.paintBudgetMs): DeerArtHandle | null {
   if (!(scene.game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return null;
   if (state && scene.textures.exists(DEER_KEY)) return state;
+  const deadline = performance.now() + budgetMs;
   if (!state) {
+    if (!deerGeometryStep(deadline)) return null;
     state = createState();
-    paintSome(state, Infinity, 10);
+    if (performance.now() >= deadline) return null;
+  }
+  if (firstFramesLeft(state) > 0) {
+    paintSome(state, deadline, FIRST_FRAMES.length);
+    if (firstFramesLeft(state) > 0 || performance.now() >= deadline) return null;
   }
   register(scene, state);
   return state;
 }
 
+/** How many of the first (graze 0) frames are still unpainted: they lead the paint order. */
+function firstFramesLeft(s: DeerSheetState): number {
+  let n = 0;
+  for (const k of FIRST_FRAMES) if (!s.painted[k]) n++;
+  return n;
+}
+
 /** Continues the lazy painting within `budgetMs` and uploads the painted rectangles. */
 export function pumpDeerArt(scene: Phaser.Scene, budgetMs: number): void {
   const s = state;
-  if (!s || s.queue.length === 0) return;
+  if (!s || s.queue.length === 0 || !scene.textures.exists(DEER_KEY)) return;
   spendPaintBudget([s], budgetMs, (item, remainingMs) => {
     const painted = paintSome(item, performance.now() + remainingMs);
     if (painted > 0) refresh(scene, item);
@@ -205,23 +224,10 @@ function refresh(scene: Phaser.Scene, s: DeerSheetState): void {
   const gl = renderer.gl;
   if (!gl) return;
   const albedo = tm.get(DEER_KEY);
-  const targets: Array<[Phaser.Textures.TextureSource | undefined, (d: DirtyFrame) => ImageData | null, number]> = [
+  const targets: UploadTarget<DirtyFrame>[] = [
     [albedo.source[0], (d) => d.albedo, 1],
     [albedo.dataSource[0], (d) => d.normal, 2],
     [tm.exists(shadowKey(DEER_KEY)) ? tm.get(shadowKey(DEER_KEY)).source[0] : undefined, (d) => d.shadow, UNIT_SHADOW_DOWNSCALE],
   ];
-  gl.activeTexture(gl.TEXTURE0);
-  const previous = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  for (const [source, pick, div] of targets) {
-    const tex = source?.glTexture?.webGLTexture;
-    if (!tex) continue;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    for (const d of dirty) {
-      const img = pick(d);
-      if (img) gl.texSubImage2D(gl.TEXTURE_2D, 0, d.x / div, d.y / div, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    }
-  }
-  gl.bindTexture(gl.TEXTURE_2D, previous);
+  uploadDirtyRects(gl, dirty, targets);
 }

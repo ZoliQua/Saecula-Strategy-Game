@@ -7,6 +7,7 @@ import { shadowKey, shareNormalMap } from '../lighting/litTextures';
 import { PAINTED_HEADINGS } from './layout';
 import { spendPaintBudget } from './paintBudget';
 import { unitSheetType } from './sheetType';
+import { addTrimmedFrames, replaceCanvasTexture, uploadDirtyRects, type UploadTarget } from './sheetUpload';
 import { createSheet, frameBox, frameRect, paintSome, type DirtyFrame, type UnitSheet } from './sheet';
 
 /**
@@ -154,43 +155,28 @@ export function unitArtStats(): Array<{ type: UnitType; frames: number; totalMs:
 function register(scene: Phaser.Scene, art: UnitArt): void {
   const { sheet } = art;
   const tm = scene.textures;
-  // Each frame is its packed rectangle, trimmed back into its logical box, so origin and feet line stay put.
-  const frames = (tex: Phaser.Textures.Texture, div: number) => {
-    for (let k = 0; k < sheet.layout.frameCount; k++) {
-      const { x, y, w, h, ox, oy } = frameRect(sheet, k);
-      const b = frameBox(sheet, k);
-      tex.add(k, 0, x / div, y / div, w / div, h / div)?.setTrim(b.w / div, b.h / div, ox / div, oy / div, w / div, h / div);
-    }
-  };
-  // `width` / `height`: the size UVs are computed against (a half-size mask keeps the albedo's UVs).
-  const create = (key: string, canvas: HTMLCanvasElement, width = canvas.width, height = canvas.height): Phaser.Textures.Texture | null => {
-    if (tm.exists(key)) tm.remove(key);
-    return tm.create(key, canvas, width, height);
-  };
-  const albedo = create(art.key, sheet.albedo);
+  const frames = (tex: Phaser.Textures.Texture, div: number) =>
+    addTrimmedFrames(tex, sheet.layout.frameCount, (k) => frameRect(sheet, k), (k) => frameBox(sheet, k), div);
+  const albedo = replaceCanvasTexture(tm, art.key, sheet.albedo);
   if (!albedo) return;
   frames(albedo, 1);
   // The normal map is half size; Light2D samples it with the albedo's UVs.
   if (sheet.normal) albedo.setDataSource(sheet.normal);
   // The team mask is half size too: its frames use the albedo's rectangles (same UVs), the GPU texture is a quarter.
-  const mask = create(art.maskKey, sheet.mask, sheet.albedo.width, sheet.albedo.height);
+  const mask = replaceCanvasTexture(tm, art.maskKey, sheet.mask, sheet.albedo.width, sheet.albedo.height);
   if (mask) {
     frames(mask, 1);
     shareNormalMap(scene, art.key, art.maskKey);
   }
   if (sheet.shadow) {
-    const shadow = create(shadowKey(art.key), sheet.shadow);
+    const shadow = replaceCanvasTexture(tm, shadowKey(art.key), sheet.shadow);
     if (shadow) frames(shadow, UNIT_SHADOW_DOWNSCALE);
   }
   // Creating the textures uploaded everything painted so far.
   sheet.dirty = [];
 }
 
-/**
- * Uploads the frames painted since the last call. WebGL gets only the
- * changed rectangles (texSubImage2D) — re-uploading whole sheets every
- * frame costs more than the painting itself.
- */
+/** Uploads the frames painted since the last call (only the changed rectangles, sheetUpload). */
 function refresh(scene: Phaser.Scene, art: UnitArt): void {
   const dirty = art.sheet.dirty;
   art.sheet.dirty = [];
@@ -198,26 +184,12 @@ function refresh(scene: Phaser.Scene, art: UnitArt): void {
   if (!tm.exists(art.key)) return;
   const renderer = scene.game.renderer;
   if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
-  const gl = renderer.gl;
   const albedo = tm.get(art.key);
-  const targets: Array<[Phaser.Textures.TextureSource | undefined, (d: DirtyFrame) => ImageData | null, number]> = [
+  const targets: UploadTarget<DirtyFrame>[] = [
     [albedo.source[0], (d) => d.albedo, 1],
     [albedo.dataSource[0], (d) => d.normal, 2],
     [tm.exists(art.maskKey) ? tm.get(art.maskKey).source[0] : undefined, (d) => d.mask, 2],
     [tm.exists(shadowKey(art.key)) ? tm.get(shadowKey(art.key)).source[0] : undefined, (d) => d.shadow, UNIT_SHADOW_DOWNSCALE],
   ];
-  gl.activeTexture(gl.TEXTURE0);
-  const previous = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  for (const [source, pick, div] of targets) {
-    const tex = source?.glTexture?.webGLTexture;
-    if (!tex) continue;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    for (const d of dirty) {
-      const img = pick(d);
-      if (img) gl.texSubImage2D(gl.TEXTURE_2D, 0, d.x / div, d.y / div, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    }
-  }
-  gl.bindTexture(gl.TEXTURE_2D, previous);
+  uploadDirtyRects(renderer.gl, dirty, targets);
 }

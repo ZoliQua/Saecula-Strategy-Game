@@ -6,7 +6,36 @@ import { PAINTED_HEADINGS } from './layout';
 // DeerArt needs Phaser only for the WebGL renderer check.
 vi.mock('phaser', () => ({ default: { Renderer: { WebGL: { WebGLRenderer: class {} } } } }));
 
-async function fakeScene(webgl = true) {
+interface Upload {
+  tex: object;
+  x: number;
+  y: number;
+}
+
+/** Fake WebGL context: records which texture each texSubImage2D lands in and where. */
+function fakeGl(uploads: Upload[]) {
+  let bound: object | null = null;
+  return {
+    TEXTURE0: 0,
+    TEXTURE_2D: 1,
+    TEXTURE_BINDING_2D: 2,
+    UNPACK_PREMULTIPLY_ALPHA_WEBGL: 3,
+    UNPACK_FLIP_Y_WEBGL: 4,
+    RGBA: 5,
+    UNSIGNED_BYTE: 6,
+    activeTexture: () => undefined,
+    getParameter: () => bound,
+    pixelStorei: () => undefined,
+    bindTexture: (_t: number, tex: object | null) => {
+      bound = tex;
+    },
+    texSubImage2D: (_t: number, _l: number, x: number, y: number) => {
+      if (bound) uploads.push({ tex: bound, x, y });
+    },
+  };
+}
+
+async function fakeScene(webgl = true, uploads: Upload[] = []) {
   const PhaserMod = (await import('phaser')).default as unknown as { Renderer: { WebGL: { WebGLRenderer: new () => object } } };
   const textures = new Map<string, { frames: number; dataSource: unknown[]; source: unknown[] }>();
   const tm = {
@@ -17,20 +46,20 @@ async function fakeScene(webgl = true) {
       const t = {
         frames: 0,
         dataSource: [] as unknown[],
-        source: [{}],
+        source: [{ glTexture: { webGLTexture: { key: k } } }] as unknown[],
         add() {
           t.frames++;
           return { setTrim: () => undefined };
         },
-        setDataSource(c: unknown) {
-          t.dataSource = [c];
+        setDataSource() {
+          t.dataSource = [{ glTexture: { webGLTexture: { key: `${k}~normal` } } }];
         },
       };
       textures.set(k, t);
       return t;
     },
   };
-  const renderer = webgl ? new PhaserMod.Renderer.WebGL.WebGLRenderer() : {};
+  const renderer = webgl ? Object.assign(new PhaserMod.Renderer.WebGL.WebGLRenderer(), { gl: fakeGl(uploads) }) : {};
   return { scene: { textures: tm, game: { renderer } } as unknown as Phaser.Scene, textures };
 }
 
@@ -47,8 +76,16 @@ describe('deer art, baked on first sighting (M38)', () => {
   it('paints graze 0 of every heading and variant at once, the rest under the budget, and releases its textures', async () => {
     const { deerArt, pumpDeerArt, readyDeerFrame, releaseDeerArt, deerFramesLeft, DEER_KEY } = await import('./DeerArt');
     const { deerFrameIndex } = await import('./deerSheet');
-    const { scene, textures } = await fakeScene();
-    const art = deerArt(scene);
+    const uploads: Upload[] = [];
+    const { scene, textures } = await fakeScene(true, uploads);
+    // The first sighting is spread over several calls within the budget; until then nothing is registered.
+    let art = deerArt(scene, 2);
+    let calls = 1;
+    for (; !art && calls < 500; calls++) {
+      expect(textures.size).toBe(0);
+      art = deerArt(scene, 2);
+    }
+    expect(calls).toBeGreaterThan(1);
     expect(art).not.toBeNull();
     if (!art) return;
     expect(textures.get(DEER_KEY)?.frames).toBe(140);
@@ -66,8 +103,18 @@ describe('deer art, baked on first sighting (M38)', () => {
     textures.delete(DEER_KEY);
     expect(deerArt(scene)).toBe(art);
     expect(art.painted.reduce((a, b) => a + b, 0)).toBe(10);
+    expect(uploads).toHaveLength(0);
     for (let n = 0; n < 2000 && deerFramesLeft() > 0; n++) pumpDeerArt(scene, 50);
     expect(deerFramesLeft()).toBe(0);
+    // Every frame painted after registration is uploaded into the albedo (x, y), the half normal map (x / 2) and the shadow (x / 4).
+    const { deerGeometry } = await import('./deerSheet');
+    const at = (key: string) => uploads.filter((u) => (u.tex as { key: string }).key === key);
+    expect(at(DEER_KEY)).toHaveLength(130);
+    const first = at(DEER_KEY)[0]!;
+    const rect = deerGeometry().frames.find((r) => r.x === first.x && r.y === first.y);
+    expect(rect).toBeDefined();
+    expect(at(`${DEER_KEY}~normal`)[0]).toMatchObject({ x: first.x / 2, y: first.y / 2 });
+    expect(at(`${DEER_KEY}#shadow`)[0]).toMatchObject({ x: first.x / 4, y: first.y / 4 });
     const k = deerFrameIndex(false, 3, 'run', 4);
     expect(readyDeerFrame(k)).toBe(k);
     releaseDeerArt(scene);

@@ -103,6 +103,8 @@ export interface DeerGeometry {
 }
 
 let geometry: DeerGeometry | null = null;
+/** Figure extents gathered so far (deerGeometryStep spreads the 140 figure builds over frames). */
+const extents: Extent[] = [];
 
 /** Shadow reach (art px) of the contact shadow's visible pixels (sheet.ts shadowReach). */
 function shadowReach(s: ContactShadow): { x: number; y: number } {
@@ -110,18 +112,40 @@ function shadowReach(s: ContactShadow): { x: number; y: number } {
   return { x: s.rx * r + 0.5, y: s.ry * r + 0.5 };
 }
 
+/**
+ * Builds the geometry until `deadline` (performance.now()): the figure
+ * extents of the next frames, then (once all 140 are known) the logical
+ * boxes and the packing. Returns the geometry when done, else null (call
+ * again). Building all 140 figures costs about 8 ms in Node, so the first
+ * sighting spreads it (DeerArt).
+ */
+export function deerGeometryStep(deadline: number): DeerGeometry | null {
+  if (geometry) return geometry;
+  if (extents.length < DEER_FRAME_COUNT) {
+    while (extents.length < DEER_FRAME_COUNT) {
+      extents.push(figureExtent(buildDeerFigure(extents.length)));
+      if (performance.now() >= deadline) return null;
+    }
+    // The packing (it tries many sheet widths, ~2 ms cold) gets a step of its own.
+    if (deadline !== Infinity) return null;
+  }
+  geometry = packGeometry(extents);
+  return geometry;
+}
+
 /** Logical boxes per animation (both variants, every heading) and each frame's packed rectangle (cached). */
 export function deerGeometry(): DeerGeometry {
-  if (geometry) return geometry;
-  const extents: Extent[] = [];
-  for (let k = 0; k < DEER_FRAME_COUNT; k++) extents.push(figureExtent(buildDeerFigure(k)));
+  return deerGeometryStep(Infinity) ?? packGeometry(extents);
+}
+
+function packGeometry(all: readonly Extent[]): DeerGeometry {
   const reach = shadowReach(DEER_SHADOW);
   const blocks = {} as Record<DeerAnim, AnimBlock>;
   for (const anim of DEER_ANIMS) {
     let half = DEER_SHADOW.rx;
     let above = 0;
     let below = DEER_SHADOW.ry;
-    extents.forEach((e, k) => {
+    all.forEach((e, k) => {
       if (deerFrameContent(k).anim !== anim) return;
       half = Math.max(half, e.left, e.right);
       above = Math.max(above, e.above);
@@ -131,7 +155,7 @@ export function deerGeometry(): DeerGeometry {
     const feetY = Math.ceil(above + PAD);
     blocks[anim] = { w, h: aligned(feetY + Math.ceil(below + PAD)), feetY };
   }
-  const boxes = extents.map((e, k) => {
+  const boxes = all.map((e, k) => {
     const b = blocks[deerFrameContent(k).anim];
     const cx = b.w / 2;
     const x0 = Math.max(0, alignedDown(cx - Math.ceil(Math.max(e.left + RECT_PAD, reach.x + 1))));
@@ -140,8 +164,7 @@ export function deerGeometry(): DeerGeometry {
     const y1 = Math.min(b.h, aligned(b.feetY + Math.ceil(Math.max(e.below + RECT_PAD, reach.y + 1))));
     return { k, w: x1 - x0, h: y1 - y0, ox: x0, oy: y0 };
   });
-  geometry = { blocks, ...shelfPack(boxes), frameCount: DEER_FRAME_COUNT };
-  return geometry;
+  return { blocks, ...shelfPack(boxes), frameCount: DEER_FRAME_COUNT };
 }
 
 /** Logical box of frame `k` (what the sprite's size and origin refer to). */

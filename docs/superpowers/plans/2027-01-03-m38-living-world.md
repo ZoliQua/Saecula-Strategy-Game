@@ -40,7 +40,7 @@
 
 **Interfaces:**
 - Produces, in `visualWildlife.ts` (`as const`):
-  `WILDLIFE = { salt: 0x0d33f00d, herds: { small: 3, medium: 5, large: 7 }, herdSize: [3, 5], startClearTiles: 14, herdSpacingTiles: 12, forestEdgeTiles: 2, placeTries: 400, homeRadius: 5, relocateRadius: 8, fleeTiles: 5, calmTiles: 9, fleeMinMs: 2500, calmMs: 4000, walkTilesPerSec: 0.55, runTilesPerSec: 2.8, grazeMs: [3000, 9000], idleMs: [1500, 4000], scanMs: 250, grazeFrameMs: 700, walkCycleTiles: 1.1, runCycleTiles: 2.2, winterTint: 0xb4b0aa, scale: 0.82, paintBudgetMs: 2 }`.
+  `WILDLIFE = { salt: 0x0d33f00d, herds: { small: 3, medium: 5, large: 7 }, herdSize: [3, 5], startClearTiles: 14, herdSpacingTiles: 12, forestEdgeTiles: 2, placeTries: 400, homeRadius: 5, relocateRadius: 8, fleeTiles: 5, calmTiles: 9, fleeMinMs: 2500, calmMs: 4000, walkTilesPerSec: 0.55, runTilesPerSec: 2.8, grazeMs: [3000, 9000], idleMs: [1500, 4000], scanMs: 250, grazeFrameMs: 700, walkCycleTiles: 1.1, runCycleTiles: 2.2, winterTint: 0xb4b0aa, scale: 0.8, paintBudgetMs: 2 }`.
   Also `BIRDS` and `FISH_JUMP` (filled in Task 3).
 - Produces, in `wildlife.ts`:
   - `interface WildlifeMap { readonly width: number; readonly height: number; getTile(tx: number, ty: number): TerrainId; isPassable(tx: number, ty: number): boolean }`. `MapData` satisfies it.
