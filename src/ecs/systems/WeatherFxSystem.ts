@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { WEATHER_FX } from '../../config/visual';
 import type { SeasonState } from '../../game/seasons';
 import type { WeatherState } from '../../game/weather';
-import { emission, flashAlpha, precipitation, strikeIn, strikeSlot, weatherFxParams, weatherWeight, type Precipitation, type Strike, type WeatherFxParams } from '../../game/weatherFx';
+import { emission, flashAlpha, precipitation, StrikeClock, weatherFxParams, weatherWeight, type Precipitation, type WeatherFxParams } from '../../game/weatherFx';
 import { WEATHER_KEYS, generateWeatherArt } from '../../iso/art/weatherArt';
 import { tileToScreen } from '../../iso/coordinates';
 import { liveView, type ViewRect } from '../../iso/liveView';
@@ -58,8 +58,8 @@ export class WeatherFxSystem {
   private zk = 1;
   private slant = 0;
   private emitted = { rain: -1, splash: -1, snow: -1 };
-  private slot = -1;
-  private strike: Strike | null = null;
+  private readonly strikes: StrikeClock;
+  private paused = false;
   private thunderAtMs: number | null = null;
   private flashMs: number | null = null;
   private flashPower = 1;
@@ -68,10 +68,11 @@ export class WeatherFxSystem {
   constructor(
     private readonly scene: Phaser.Scene,
     map: { readonly width: number; readonly height: number },
-    private readonly seed: number,
+    seed: number,
     private readonly light: AmbientLight | null,
     private readonly sound: WeatherAudio | null,
   ) {
+    this.strikes = new StrikeClock(seed);
     generateWeatherArt(scene);
     const r = WEATHER_FX.rain;
     const s = WEATHER_FX.snow;
@@ -142,6 +143,8 @@ export class WeatherFxSystem {
     this.enabled = on;
     if (on) {
       this.emitted = { rain: -1, splash: -1, snow: -1 };
+      // A strike that came due while off is not replayed on switching back on.
+      this.strikes.reset();
       this.syncSound();
       return;
     }
@@ -152,6 +155,22 @@ export class WeatherFxSystem {
     this.thunderAtMs = null;
     this.setLight(1);
     this.sound?.stop();
+  }
+
+  /**
+   * The match paused (pause menu, game over, lost context) or resumed: the beds go quiet
+   * and come back, a flash in progress and its light boost are cleared, a pending thunder dropped.
+   */
+  setPaused(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    if (on) {
+      this.flash.setVisible(false);
+      this.flashMs = null;
+      this.thunderAtMs = null;
+      this.setLight(this.enabled && this.params ? this.params.ambientScale : 1);
+      this.sound?.pause();
+    } else this.sound?.resume();
   }
 
   /** Per frame: `realMs` since the last frame, `gameMs` the match clock (lightning is seeded on it). */
@@ -226,17 +245,8 @@ export class WeatherFxSystem {
   }
 
   private updateLightning(p: WeatherFxParams, view: ViewRect, realMs: number, gameMs: number): void {
-    const slot = strikeSlot(gameMs);
-    if (slot !== this.slot) {
-      const fresh = this.slot === -1;
-      this.slot = slot;
-      const s = p.lightningEveryMs === null ? null : strikeIn(this.seed, slot, p.storm);
-      // On the first look (a load mid-slot) a strike already past is skipped, not replayed.
-      this.strike = s && !(fresh && s.atMs < gameMs) ? s : null;
-    }
-    const s = this.strike;
-    if (s && gameMs >= s.atMs) {
-      this.strike = null;
+    const s = this.strikes.due(gameMs, p.lightningEveryMs === null ? null : p.storm);
+    if (s) {
       this.flashMs = 0;
       this.flashPower = s.power;
       this.thunderAtMs = gameMs + s.thunderDelayMs;

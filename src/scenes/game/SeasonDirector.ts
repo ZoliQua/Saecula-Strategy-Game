@@ -15,7 +15,6 @@ export interface SeasonPort {
   setGrade(g: SeasonGrade): void;
   /** true: terrain and trees on the season pipelines; false: the plain lit pipeline (summer = today's look). */
   usePipeline(season: boolean): void;
-  /** The weather (or its fade) or the current season changed. */
   /**
    * Weather changed: a new kind or season, a fade step above 0.01, or the
    * fade reaching 1. Fade steps make this fire many times during a ~20 s
@@ -138,7 +137,6 @@ export class SeasonDirector {
     this.port.usePipeline(on);
   }
 }
-
 
 /**
  * A port onto `target`, with the snow amount forwarded to `snow` (roof

@@ -1,4 +1,4 @@
-import { SEASON_LOOK } from '../../../config/visual';
+import { SEASON_LOOK, SEASON_TEX_SIZE } from '../../../config/visual';
 
 /** 0xRRGGBB → a GLSL vec3 literal. */
 export function glslColor(hex: number): string {
@@ -7,8 +7,6 @@ export function glslColor(hex: number): string {
 }
 
 const L = SEASON_LOOK;
-/** About the tree atlas size in px (trees.ts: 8 × 124 by 2 × 176): fine noise in texels of the sprite. */
-const SEASON_TEX_SIZE = [992, 352] as const;
 
 /**
  * GLSL of the season colour grade (M37), spliced into the lit fragment

@@ -1,6 +1,6 @@
 import { WEATHER, WEATHER_FX } from '../config/visual';
 import type { SeasonState } from './seasons';
-import type { Weather, WeatherState } from './weather';
+import { WEATHER_KINDS, type Weather, type WeatherState } from './weather';
 
 /** What the weather effects draw at one moment (M37); pure, no Phaser. */
 export interface WeatherFxParams {
@@ -22,8 +22,6 @@ export interface WeatherFxParams {
   veilTint: number;
 }
 
-const KINDS: readonly Weather[] = ['clear', 'rain', 'storm', 'snow', 'fog'];
-
 /** How much of `kind` the cross-fade holds (previous fading out, current fading in). */
 export function weatherWeight(w: WeatherState, kind: Weather): number {
   const f = Math.min(1, Math.max(0, w.fade));
@@ -32,7 +30,7 @@ export function weatherWeight(w: WeatherState, kind: Weather): number {
 
 function mix(w: WeatherState, table: Readonly<Record<Weather, number>>): number {
   let sum = 0;
-  for (const k of KINDS) sum += weatherWeight(w, k) * table[k];
+  for (const k of WEATHER_KINDS) sum += weatherWeight(w, k) * table[k];
   return sum;
 }
 
@@ -150,4 +148,37 @@ export function precipitation(p: WeatherFxParams, budget: number = WEATHER.maxDr
   const k = total > room ? room / total : 1;
   const [cr, cs, cn] = want.map((c) => (c === 0 ? 1 : Math.max(1, Math.floor(c * k)))) as [number, number, number];
   return { rain, splash, snow, caps: { rain: cr, splash: cs, snow: cn } };
+}
+
+/**
+ * Which seeded strike is due, slot by slot on the game clock. On the first
+ * look after `reset` (a load mid-slot, effects switched back on) a strike
+ * whose moment has already passed is skipped, not fired at once.
+ */
+export class StrikeClock {
+  private slot = -1;
+  private strike: Strike | null = null;
+
+  constructor(private readonly seed: number) {}
+
+  /** Forget the current slot: the next look is a fresh one. */
+  reset(): void {
+    this.slot = -1;
+    this.strike = null;
+  }
+
+  /** The strike that falls due at `gameMs` (once), or null. `storm` null: no lightning now. */
+  due(gameMs: number, storm: number | null): Strike | null {
+    const slot = strikeSlot(gameMs);
+    if (slot !== this.slot) {
+      const fresh = this.slot === -1;
+      this.slot = slot;
+      const s = storm === null ? null : strikeIn(this.seed, slot, storm);
+      this.strike = s && !(fresh && s.atMs < gameMs) ? s : null;
+    }
+    const s = this.strike;
+    if (!s || gameMs < s.atMs) return null;
+    this.strike = null;
+    return s;
+  }
 }

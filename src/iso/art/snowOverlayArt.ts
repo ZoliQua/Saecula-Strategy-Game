@@ -234,7 +234,7 @@ export type MoreWork = () => boolean;
  * Shading is a soft bake (the sprite's normal map lights it in game).
  * Every pixel is clipped to the source alpha.
  *
- * Resumable:  * step() rasterizes one face or shades one row per unit of work, asking
+ * Resumable: step() rasterizes one face or shades one row per unit of work, asking
  * `more` before each unit after the first, so a frame's budget caps the
  * cost and a paint spreads over frames without a spike.
  */

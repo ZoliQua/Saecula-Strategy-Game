@@ -60,4 +60,35 @@ describe('WeatherAudio (M37)', () => {
     new WeatherAudio(r.sink).thunder(0.7);
     expect(r.shots).toEqual([['thunder', 0.7 * WEATHER_AUDIO.thunder]]);
   });
+
+  it('pause mutes both beds and drops thunder; resume brings the beds back at their level', () => {
+    const r = recorder();
+    const a = new WeatherAudio(r.sink);
+    a.set(1, 1);
+    const rain = r.loops.get('weather_rain')!;
+    a.pause();
+    expect(r.loops.get('weather_rain')).toBe(0);
+    expect(r.loops.get('weather_wind')).toBe(0);
+    a.update(500);
+    a.set(1, 1);
+    expect(r.loops.get('weather_rain')).toBe(0);
+    a.thunder(1);
+    expect(r.shots).toEqual([]);
+    a.resume();
+    expect(r.loops.get('weather_rain')!).toBeCloseTo(rain, 1);
+    expect(r.loops.get('weather_wind')!).toBeGreaterThan(0);
+    a.thunder(1);
+    expect(r.shots.length).toBe(1);
+  });
+
+  it('a pause while stopped stays silent after resume', () => {
+    const r = recorder();
+    const a = new WeatherAudio(r.sink);
+    a.set(1, 1);
+    a.stop();
+    a.pause();
+    a.resume();
+    expect(r.loops.get('weather_rain')).toBe(0);
+    expect(r.loops.get('weather_wind')).toBe(0);
+  });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WEATHER, WEATHER_FX } from '../config/visual';
 import { seasonAt } from './seasons';
 import type { Weather, WeatherState } from './weather';
-import { emission, flashAlpha, precipitation, strikeIn, strikeSlot, weatherFxParams } from './weatherFx';
+import { emission, flashAlpha, precipitation, StrikeClock, strikeIn, strikeSlot, weatherFxParams } from './weatherFx';
 import { WEATHER_KINDS } from './weather';
 
 const full = (w: Weather): WeatherState => ({ current: w, previous: w, fade: 1 });
@@ -151,5 +151,41 @@ describe('precipitation', () => {
     expect(q.caps.splash).toBeGreaterThan(q.splash);
     expect(q.snow).toBe(0);
     expect(q.caps.snow).toBe(1);
+  });
+});
+
+describe('StrikeClock', () => {
+  const slotMs = WEATHER_FX.lightning.slotMs;
+  /** The first slot (seed 7, full storm) that holds a strike. */
+  const firstStrike = () => {
+    for (let slot = 0; slot < 500; slot++) {
+      const s = strikeIn(7, slot, 1);
+      if (s) return { slot, s };
+    }
+    throw new Error('no strike');
+  };
+
+  it('fires each due strike once, on the game clock', () => {
+    const { slot, s } = firstStrike();
+    const c = new StrikeClock(7);
+    expect(c.due(slot * slotMs, 1)).toBeNull();
+    expect(c.due(s.atMs - 1, 1)).toBeNull();
+    expect(c.due(s.atMs, 1)).toEqual(s);
+    expect(c.due(s.atMs + 50, 1)).toBeNull();
+    expect(new StrikeClock(7).due(s.atMs, null)).toBeNull();
+  });
+
+  it('after reset (effects switched back on) a strike already past is skipped, not fired at once', () => {
+    const { slot, s } = firstStrike();
+    const c = new StrikeClock(7);
+    expect(c.due(slot * slotMs, 1)).toBeNull();
+    // Effects off over the strike, back on later in the same slot.
+    c.reset();
+    expect(c.due(s.atMs + 10, 1)).toBeNull();
+    expect(c.due(s.atMs + 20, 1)).toBeNull();
+    // Without the reset the stale strike would fire right away.
+    const stale = new StrikeClock(7);
+    stale.due(slot * slotMs, 1);
+    expect(stale.due(s.atMs + 10, 1)).toEqual(s);
   });
 });

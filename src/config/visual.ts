@@ -415,6 +415,9 @@ export const SEASON_GRADE = {
  * `bark` is the bare deciduous crown; `blossom` the spring specks on
  * broadleaf crowns; `snow` the snow albedo, `snowShade` its cool edge.
  */
+/** About the tree atlas size in px (trees.ts: 8 × 124 by 2 × 176): the season shader's fine noise in texels of the sprite. */
+export const SEASON_TEX_SIZE = [992, 352] as const;
+
 export const SEASON_LOOK = {
   autumn: [0xd9a521, 0xd2691c, 0xa53a17, 0x7a4a22],
   dryGrass: [0xa89a48, 0x8a8a3e],
@@ -470,7 +473,8 @@ export const SNOW_OVERLAY = {
  * drifting fog veil's alpha, `wind` 0..1 (rain slant, snow drift, the wind
  * loop). Lightning: game time is cut into `slotMs` slots; a slot holds a
  * strike with chance `chance` × storm weight (none below `minStorm`), and
- * the thunder follows `thunderMs` later (real ms). The flash is a
+ * the thunder follows `thunderMs` later on the game clock (so at 2× speed
+ * the gap halves, and it waits out a pause). The flash is a
  * full-view white overlay, `flashMs` long, at most `flashAlpha`.
  */
 export const WEATHER_FX = {

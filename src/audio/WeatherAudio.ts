@@ -15,6 +15,7 @@ export class WeatherAudio {
   private rain = 0;
   private wind = 0;
   private t = 0;
+  private paused = false;
   private sent = { rain: -1, wind: -1, rate: 1 };
 
   constructor(private readonly sink: LoopSink) {}
@@ -34,7 +35,19 @@ export class WeatherAudio {
 
   /** A thunder clap at `power` 0..1 (the flash came first). */
   thunder(power: number): void {
+    if (this.paused) return;
     this.sink.playSFX('thunder', WEATHER_AUDIO.thunder * clamp01(power));
+  }
+
+  /** Mute the beds while the match is paused (pause menu, game over, lost context); `resume` brings them back. */
+  pause(): void {
+    this.paused = true;
+    this.flush();
+  }
+
+  resume(): void {
+    this.paused = false;
+    this.flush();
   }
 
   /** Silence (effects off, or the match ended). */
@@ -51,8 +64,9 @@ export class WeatherAudio {
   }
 
   private flush(): void {
-    const rain = this.rain * WEATHER_AUDIO.rain;
-    const wind = this.wind * WEATHER_AUDIO.wind * this.gust();
+    const on = this.paused ? 0 : 1;
+    const rain = on * this.rain * WEATHER_AUDIO.rain;
+    const wind = on * this.wind * WEATHER_AUDIO.wind * this.gust();
     const rate = 1 + WEATHER_AUDIO.rainWobble * Math.sin(this.t * 0.00023);
     const s = this.sent;
     // A gain of 0 is always sent (it stops the loop); otherwise only real moves.

@@ -14,8 +14,6 @@ export interface WeatherState {
   fade: number;
 }
 
-const KINDS: readonly Weather[] = ['clear', 'rain', 'storm', 'snow', 'fog'];
-
 /** Weather of one spell: a deterministic draw from the odds of the season at its start. */
 function spellWeather(spell: number, seed: number, setting: SeasonSetting): Weather {
   const season: Season = seasonAt(spell * WEATHER.spellMs, setting).current;
@@ -25,7 +23,7 @@ function spellWeather(spell: number, seed: number, setting: SeasonSetting): Weat
   const odds = WEATHER.odds[season];
   let acc = 0;
   let last: Weather = 'clear';
-  for (const kind of KINDS) {
+  for (const kind of WEATHER_KINDS) {
     if (odds[kind] <= 0) continue;
     acc += odds[kind];
     last = kind;

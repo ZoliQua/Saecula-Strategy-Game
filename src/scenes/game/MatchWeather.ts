@@ -35,7 +35,16 @@ export class MatchWeather {
       seasonPortFor(target, target.seasonReady(), setSnow, (w, s) => this.fx.setWeather(w, s)),
       setup,
     );
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+    // Pause menu, game over and a lost context all pause the scene: the weather goes quiet with it.
+    const onPause = () => this.fx.setPaused(true);
+    const onResume = () => this.fx.setPaused(false);
+    scene.events.on(Phaser.Scenes.Events.PAUSE, onPause);
+    scene.events.on(Phaser.Scenes.Events.RESUME, onResume);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.events.off(Phaser.Scenes.Events.PAUSE, onPause);
+      scene.events.off(Phaser.Scenes.Events.RESUME, onResume);
+      this.destroy();
+    });
   }
 
   /**
