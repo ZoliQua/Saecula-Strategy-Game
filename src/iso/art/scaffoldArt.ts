@@ -20,9 +20,9 @@ import type { AlphaImage, MoreWork } from './snowOverlayArt';
 
 type Unit = () => void;
 
-/** Face shading: the painter's light comes from the upper left. */
 /** A roof face counts toward the eave when it is at least this share of the largest face over the column. */
 const ROOF_SHARE = 0.25;
+/** Face shading: the painter's light comes from the upper left. */
 const LEFT_FACE = 1.06;
 const RIGHT_FACE = 0.8;
 
