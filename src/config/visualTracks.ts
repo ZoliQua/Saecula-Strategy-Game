@@ -18,20 +18,20 @@ export const TRACKS = {
   /** Real-time pause between fog re-checks of one unit, ms. */
   fogRecheckMs: 250,
   /** Start alpha of a print. */
-  alpha: 0.5,
+  alpha: 0.75,
   /** Walked distance (tiles) between two prints, per kind. */
   spacing: { foot: 0.32, hoof: 0.42, wheel: 0.26, deer: 0.36 },
   /** Sideways offset (px) of the alternating prints, per kind. */
   sidePx: { foot: 2.2, hoof: 3, wheel: 4.5, deer: 2 },
   wake: {
     /** Life of one wake mark, ms. */
-    lifeMs: 2600,
+    lifeMs: 2000,
     /** Live wake marks at most. */
     max: 140,
     /** Distance (tiles) between two wake marks. */
     spacingTiles: 0.22,
     /** Sideways widening of a mark, px per second. */
-    spreadPxPerSec: 7,
+    spreadPxPerSec: 16,
     /** Speed (tiles/s) at which a wake is fully bright. */
     refSpeed: 1.2,
     /** Alpha factor of a wake at standstill speed. */

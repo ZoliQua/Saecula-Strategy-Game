@@ -223,7 +223,7 @@ export class GameScene extends Phaser.Scene {
           },
           this.players,
           { saveNow: (slot) => this.saveTo(slot), loadSlot: (slot) => this.loadSlot(slot) },
-          (w) => this.seasons?.forceWeather(w), () => this.runner.wildlife,
+          (w) => this.seasons?.forceWeather(w), () => this.runner.devFx(),
         );
       });
       disposeDev = () => {

@@ -94,6 +94,32 @@ describe('WildlifeSystem (M38)', () => {
     expect(sprites.length).toBe(0);
   });
 
+  it('reports only walking or running deer, and none while off (M39 prints)', () => {
+    let on = false;
+    const { scene } = fakeScene({ scrollX: 0, scrollY: 0 });
+    const sys = new WildlifeSystem(scene, createEcsWorld(), meadow(), allVisible(), 5, [{ tx: 5, ty: 5 }], () => on);
+    const seen: object[] = [];
+    sys.forEachMovingDeer((k) => seen.push(k));
+    expect(seen).toEqual([]);
+    on = true;
+    sys.update(16, 16);
+    const d = sys.debugState().herds[0]!.deer[0]!;
+    for (const h of sys.debugState().herds) for (const x of h.deer) x.state = 'graze';
+    d.state = 'wander';
+    const calls: [object, boolean][] = [];
+    sys.forEachMovingDeer((k, _tx, _ty, running) => calls.push([k, running]));
+    expect(calls).toEqual([[d, false]]);
+    d.state = 'flee';
+    calls.length = 0;
+    sys.forEachMovingDeer((k, _tx, _ty, running) => calls.push([k, running]));
+    expect(calls).toEqual([[d, true]]);
+    on = false;
+    sys.update(16, 16);
+    calls.length = 0;
+    sys.forEachMovingDeer((k, _tx, _ty, running) => calls.push([k, running]));
+    expect(calls).toEqual([]);
+  });
+
   it('shows deer on seen tiles in view and hides them on explored-only tiles', () => {
     const fog = allVisible();
     const cam = { scrollX: 0, scrollY: 0 };

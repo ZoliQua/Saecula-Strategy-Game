@@ -253,6 +253,20 @@ export class WildlifeSystem {
     this.fish?.clear();
   }
 
+  /**
+   * The poses of the deer walking or running now (M39 snow prints), read
+   * only. Nothing before the herds are placed or while the display toggle is off.
+   */
+  forEachMovingDeer(fn: (key: object, tx: number, ty: number, running: boolean) => void): void {
+    if (!this.herds || !this.wasOn) return;
+    for (const h of this.herds) {
+      for (const d of h.deer) {
+        const pose = deerPose(d);
+        if (pose.anim === 'walk' || pose.anim === 'run') fn(d, pose.tx, pose.ty, pose.anim === 'run');
+      }
+    }
+  }
+
   /** Test and dev view of the state. */
   debugState(): { herds: readonly Herd[]; shownDeer: number; winter: number; factor: number } {
     return { herds: this.herds ?? [], shownDeer: this.shownDeer, winter: this.winter, factor: this.factor };
