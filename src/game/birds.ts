@@ -24,6 +24,8 @@ export interface Flight {
   altitude: number;
   ageMs: number;
   lifeMs: number;
+  /** Startle flocks climb from the ground; other flights fly at full altitude from the start. */
+  rises: boolean;
 }
 
 export interface BirdInput {
@@ -43,17 +45,23 @@ export function birdFactor(w: WeatherState, s: SeasonState): number {
 }
 
 /** Fog visibility of a tile: floors the coordinates and is false outside the map. */
-export function visibleAt(fog: { isVisible(tx: number, ty: number): boolean }, tx: number, ty: number): boolean {
+export function visibleAt(
+  fog: { isVisible(tx: number, ty: number): boolean; readonly width?: number; readonly height?: number },
+  tx: number,
+  ty: number,
+): boolean {
   const x = Math.floor(tx);
   const y = Math.floor(ty);
   if (!(x >= 0) || !(y >= 0)) return false;
+  if ((fog.width !== undefined && x >= fog.width) || (fog.height !== undefined && y >= fog.height)) return false;
   return fog.isVisible(x, y);
 }
 
 /** Unit tiles that are passable and have a forest tile among their 8 neighbours. */
 export function startleTiles(units: readonly TileCoord[], map: WildlifeMap): TileCoord[] {
   const out: TileCoord[] = [];
-  for (const u of units) {
+  for (const unit of units) {
+    const u = { tx: Math.floor(unit.tx), ty: Math.floor(unit.ty) };
     if (!map.isPassable(u.tx, u.ty)) continue;
     let forest = false;
     for (let dy = -1; dy <= 1 && !forest; dy++) {
@@ -108,11 +116,13 @@ export class BirdPlanner {
     const room = (): boolean => input.active + out.length < BIRDS.maxFlocks;
 
     for (const t of input.startles) {
-      if (!room()) break;
+      if (!room() || input.factor <= 0) break;
       const zone = BIRDS.startleZoneTiles;
       const key = `${Math.floor(t.tx / zone)},${Math.floor(t.ty / zone)}`;
       const last = this.bucketFired.get(key);
       if (last !== undefined && this.clockMs - last < BIRDS.startleCooldownMs) continue;
+      // Fewer startled flocks in thin seasons: accept with probability `factor`.
+      if (this.rng() >= input.factor) continue;
       this.bucketFired.set(key, this.clockMs);
       out.push(this.startleFlight(t, input.view));
     }
@@ -164,6 +174,7 @@ export class BirdPlanner {
       altitude: this.altitude(),
       ageMs: 0,
       lifeMs: (len / BIRDS.flySpeedPx) * 1000,
+      rises: true,
     };
   }
 
@@ -198,6 +209,7 @@ export class BirdPlanner {
       altitude: this.altitude(),
       ageMs: 0,
       lifeMs: (Math.hypot(x1 - x0, y1 - y0) / BIRDS.flySpeedPx) * 1000,
+      rises: false,
     };
   }
 
@@ -217,6 +229,7 @@ export class BirdPlanner {
       altitude: this.altitude(),
       ageMs: 0,
       lifeMs: BIRDS.gullCircleMs * 2,
+      rises: false,
     };
   }
 }
@@ -233,7 +246,7 @@ export interface FlightPoint {
 /** World position of bird `bird` of flight `f` now. Ground point = shadow, `altitude` below the bird. */
 export function flightPoint(f: Flight, bird: number): FlightPoint {
   const b = f.birds[bird] ?? { ox: 0, oy: 0, phase: 0 };
-  const alt = f.altitude * Math.min(1, f.ageMs / RISE_MS);
+  const alt = f.rises ? f.altitude * Math.min(1, f.ageMs / RISE_MS) : f.altitude;
   const frame = (((Math.floor(f.ageMs / BIRDS.flapFrameMs) + b.phase) % 4) + 4) % 4;
   let gx: number;
   let gy: number;

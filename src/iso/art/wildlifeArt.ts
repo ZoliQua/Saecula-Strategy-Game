@@ -16,13 +16,13 @@ const BIRD_W = 14;
 const BIRD_H = 10;
 const FRAMES = 4;
 /** Where the wings join the body, in a frame. */
-const SHOULDER = { front: [9, 4.7], back: [4, 4.7] } as const;
+const SHOULDER = { front: [8.6, 5.6], back: [3.4, 5.6] } as const;
 /** Wing-tip offsets from the shoulder per flap frame: up, rising, down, rising. */
 const WING_TIPS: readonly (readonly [number, number])[] = [
-  [-0.8, -4.4],
-  [-2.4, -1.6],
-  [-2, 4.2],
-  [-2.4, -0.4],
+  [-1, -5.1],
+  [-3.4, -3],
+  [-2.4, 3.1],
+  [-3.4, 1.7],
 ];
 
 type Pt = readonly [number, number];
@@ -94,16 +94,18 @@ function paintBirdFrame(p: Pixels, ox: number, frame: number, c: BirdColors, gul
   const tip = WING_TIPS[frame] ?? WING_TIPS[0]!;
   const sf = SHOULDER.front;
   const sb = SHOULDER.back;
-  const wing = (shiftY: number, dim: number): void => {
-    const mid: Pt = [(sf[0] + sb[0]) / 2, sf[1] + shiftY];
+  const wing = (shiftX: number, shiftY: number, dim: number): void => {
+    const mid: Pt = [(sf[0] + sb[0]) / 2 + shiftX, sf[1] + shiftY];
     const t: Pt = [mid[0] + tip[0] * (gull ? 1.1 : 1), mid[1] + tip[1]];
-    const a: Pt = [sf[0], sf[1] + shiftY];
-    const b: Pt = [sb[0], sb[1] + shiftY];
+    // A blunt tip (two points) makes a broad wing rather than a spike.
+    const t2: Pt = [t[0] + 2.2, t[1] + (tip[1] < 0 ? 0.9 : -0.9)];
+    const a: Pt = [sf[0] + shiftX, sf[1] + shiftY];
+    const b: Pt = [sb[0] + shiftX, sb[1] + shiftY];
     const span = Math.hypot(t[0] - mid[0], t[1] - mid[1]);
     fill(
       p,
       ox,
-      (x, y) => inTri(x, y, a, b, t),
+      (x, y) => inTri(x, y, a, b, t) || inTri(x, y, a, t, t2),
       (x, y) => {
         // 0 at the shoulder .. 1 at the tip: gull tips are grey, crow tips the deepest black.
         const along = Math.hypot(x - mid[0], y - mid[1]) / span;
@@ -112,13 +114,13 @@ function paintBirdFrame(p: Pixels, ox: number, frame: number, c: BirdColors, gul
     );
   };
   // Far wing (dimmer, a touch higher), tail, body, head, beak, eye, then the near wing on top.
-  wing(-0.6, 0.8);
-  fill(p, ox, (x, y) => inTri(x, y, [4.4, 4.6], [1.6, 3.9], [1.9, 6.1]), () => (gull ? 0xd9dadb : c.wingTip));
-  fill(p, ox, (x, y) => inEllipse(x, y, 6.8, 5.3, 3.6, 1.75), (_x, y) => (y > 5.6 ? c.belly : c.body));
-  fill(p, ox, (x, y) => inEllipse(x, y, 10.2, 4.5, 1.45, 1.3), () => c.body);
-  fill(p, ox, (x, y) => inTri(x, y, [11.2, 4.2], [11.2, 5.0], [13.2, 4.75]), () => c.beak);
-  fill(p, ox, (x, y) => inEllipse(x, y, 10.6, 4.3, 0.35, 0.35), () => (gull ? 0x22252b : 0xe8e8ee));
-  wing(0.3, 1);
+  wing(1.8, -1.1, 0.68);
+  fill(p, ox, (x, y) => inTri(x, y, [4.2, 5.7], [1.2, 5.0], [1.6, 7.0]), () => (gull ? 0xd9dadb : c.wingTip));
+  fill(p, ox, (x, y) => inEllipse(x, y, 6.9, 6.0, 3.1, 1.45), (_x, y) => (y > 6.4 ? c.belly : c.body));
+  fill(p, ox, (x, y) => inEllipse(x, y, 10, 5.3, 1.25, 1.15), () => c.body);
+  fill(p, ox, (x, y) => inTri(x, y, [11, 5.0], [11, 5.65], [13.1, 5.45]), () => c.beak);
+  fill(p, ox, (x, y) => inEllipse(x, y, 10.3, 5.1, 0.45, 0.45), () => (gull ? 0x22252b : 0xe8e8ee));
+  wing(0, 0.3, 1);
 }
 
 /** Four wing-flap frames side by side (up → rising → down → rising); the bird faces right. */

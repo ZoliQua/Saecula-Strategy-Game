@@ -46,9 +46,34 @@ describe('BirdPlanner', () => {
   it('a startle in the same zone fires once per cooldown', () => {
     const p = new BirdPlanner(5);
     const s = [{ tx: 20, ty: 20 }];
-    expect(p.update(100, input({ startles: s, factor: 0 }))).toHaveLength(1);
-    expect(p.update(10000, input({ startles: s, factor: 0 }))).toHaveLength(0);
-    expect(p.update(21000, input({ startles: s, factor: 0 }))).toHaveLength(1);
+    const n = (dt: number): number => p.update(dt, input({ startles: s })).filter((f) => f.rises).length;
+    expect(n(100)).toBe(1);
+    expect(n(10000)).toBe(0);
+    expect(n(21000)).toBe(1);
+  });
+  it('startles never fire at factor 0 and thin out deterministically in winter', () => {
+    const s = [{ tx: 20, ty: 20 }];
+    const p0 = new BirdPlanner(5);
+    for (let i = 0; i < 40; i++) expect(p0.update(40000, input({ startles: s, factor: 0 }))).toHaveLength(0);
+    const count = (factor: number): number => {
+      const p = new BirdPlanner(5);
+      let c = 0;
+      for (let i = 0; i < 200; i++) c += p.update(31000, input({ startles: s, factor })).filter((f) => f.rises).length;
+      return c;
+    };
+    expect(count(1)).toBe(200);
+    expect(count(0.4)).toBe(count(0.4));
+    expect(count(0.4)).toBeGreaterThan(40);
+    expect(count(0.4)).toBeLessThan(120);
+  });
+  it('only startle flights rise from the ground', () => {
+    const p = new BirdPlanner(5);
+    const [st] = p.update(10, input({ startles: [{ tx: 5, ty: 12 }] })).filter((f) => f.rises);
+    expect(flightPoint(st!, 0).groundY - flightPoint(st!, 0).y).toBe(0);
+    const [cross] = run(new BirdPlanner(5), 120000);
+    cross!.ageMs = 0;
+    expect(flightPoint(cross!, 0).groundY - flightPoint(cross!, 0).y).toBe(cross!.altitude);
+    expect(cross!.rises).toBe(false);
   });
   it('respects maxFlocks', () => {
     const p = new BirdPlanner(5);
@@ -86,7 +111,7 @@ describe('flightPoint', () => {
   });
   it('startle flocks leave the view', () => {
     const p = new BirdPlanner(3);
-    const [f] = p.update(10, input({ startles: [{ tx: 5, ty: 12 }], factor: 0 }));
+    const [f] = p.update(10, input({ startles: [{ tx: 5, ty: 12 }] })).filter((f) => f.rises);
     f!.ageMs = f!.lifeMs;
     const pt = flightPoint(f!, 0);
     expect(pt.x < view.x || pt.x > view.right || pt.groundY < view.y || pt.groundY > view.bottom).toBe(true);
@@ -94,11 +119,13 @@ describe('flightPoint', () => {
 });
 
 describe('visibleAt', () => {
-  const fog = { isVisible: (x: number, y: number) => x === 3 && y === 4 };
+  const fog = { isVisible: (x: number, y: number) => x === 3 || x === 9 ? y === 4 : false, width: 8, height: 8 };
   it('is true only for the visible tile, flooring input', () => {
     expect(visibleAt(fog, 3.7, 4.2)).toBe(true);
     expect(visibleAt(fog, 4, 4)).toBe(false);
     expect(visibleAt(fog, -1, 4)).toBe(false);
+    expect(visibleAt(fog, 9, 4)).toBe(false);
+    expect(visibleAt(fog, 3, 8)).toBe(false);
   });
 });
 
@@ -112,5 +139,6 @@ describe('startleTiles', () => {
   it('keeps passable unit tiles next to forest', () => {
     const r = startleTiles([{ tx: 1, ty: 1 }, { tx: 4, ty: 4 }, { tx: 2, ty: 2 }], map);
     expect(r).toEqual([{ tx: 1, ty: 1 }]);
+    expect(startleTiles([{ tx: 1.6, ty: 1.4 }, { tx: 4.9, ty: 4.9 }], map)).toEqual([{ tx: 1, ty: 1 }]);
   });
 });

@@ -39,20 +39,24 @@ export interface JumpPose {
   dropT: number;
 }
 
-/** The fish's pose `ageMs` after the jump began; null once everything has faded. */
+/** Fraction of the jump after which the fish is back in the water (ring and drops start there). */
+const LANDING = 0.9;
+
+/** The fish's pose `ageMs` after the jump began; null once the ring has faded. */
 export function jumpPose(ageMs: number): JumpPose | null {
   const { durationMs, ringMs, arcPx } = FISH_JUMP;
-  if (ageMs < 0 || ageMs >= Math.max(durationMs, ringMs)) return null;
+  const landAt = durationMs * LANDING;
+  if (ageMs < 0 || ageMs >= landAt + ringMs) return null;
   const u = Math.min(1, ageMs / durationMs);
   const lift = ageMs >= durationMs ? 0 : 4 * u * (1 - u) * arcPx;
-  // The ring and drops start when the fish lands (jump start has a small entry ring too).
-  const landed = Math.max(0, ageMs - durationMs * 0.9);
-  const rt = Math.min(1, landed / (ringMs - durationMs * 0.9));
+  // The ring lasts its full `ringMs` from the splash-down; the drops finish in the first 60 % of it.
+  const since = Math.max(0, ageMs - landAt);
+  const rt = since / ringMs;
   return {
     lift,
     tilt: ageMs >= durationMs ? 0 : (0.5 - u) * 1.8,
-    ringScale: 0.3 + rt * 1.2,
-    ringAlpha: landed > 0 ? 1 - rt : 0,
-    dropT: landed > 0 ? rt : 0,
+    ringScale: since > 0 ? 0.3 + rt * 1.2 : 0.3,
+    ringAlpha: since > 0 ? 1 - rt : 0,
+    dropT: Math.min(1, since / (ringMs * 0.6)),
   };
 }
