@@ -9,9 +9,12 @@ export interface SwayTarget {
   currentUnit: number;
   currentShader: { vertexComponentCount: number };
   currentBatch: { start: number; count: number } | null;
+  /** Phaser's LightPipeline: false while the scene's LightManager is off (Light2D then draws nothing). */
+  lightsActive?: boolean;
   shouldFlush(amount: number): boolean;
   flush(): unknown;
-  setTexture2D(texture: never): number;
+  /** LightPipeline binds the game object's normal map with the texture (no game object → the flat default). */
+  setTexture2D(texture: never, gameObject: never): number;
   onBatch(gameObject: never): unknown;
 }
 
@@ -24,14 +27,27 @@ export interface SwayVert {
   reach: number;
 }
 
+/** True when a lit pipeline draws at all this camera pass (Phaser skips Light2D sprites otherwise). */
+export function swayLightsActive(p: Pick<SwayTarget, 'lightsActive'>): boolean {
+  return p.lightsActive !== false;
+}
+
 /**
  * Batches one quad like `WebGLPipeline.batchQuad` (flush when full, bind
  * the texture on a new batch, 0-1-2 / 0-2-3 order, batch count, onBatch),
  * but tags bending corners for the sway vertex shader: their tint effect
  * is `WIND.tag + reach` and their texture unit slot carries `phase`.
- * Untagged corners are plain (tint effect 0, the bound unit). Only call
- * this on a sway pipeline (`isSwayPipeline`): elsewhere the tag is not
- * decoded.
+ * Untagged corners are plain (tint effect 0, the bound unit).
+ *
+ * Caller contract:
+ *  - only on a sway pipeline (`isSwayPipeline`): elsewhere the tag is not
+ *    decoded and `texId` would pick the wrong sampler;
+ *  - call `pipeline.setGameObject(go, frame)` first, so the texture, the
+ *    normal map and the normal rotation of `go` are bound; this function
+ *    never switches texture or normal map in the middle of a batch, it only
+ *    re-binds them (with `go`) when a flush starts a new batch;
+ *  - like Phaser's `LightPipeline.batchSprite`, nothing is written while the
+ *    lights are off (`swayLightsActive`).
  */
 export function writeSwayQuad(
   p: SwayTarget,
@@ -44,9 +60,10 @@ export function writeSwayQuad(
   phase: number,
   texture: unknown,
 ): void {
+  if (!swayLightsActive(p)) return;
   if (p.shouldFlush(6)) p.flush();
   let unit = p.currentUnit;
-  if (!p.currentBatch) unit = p.setTexture2D(texture as never);
+  if (!p.currentBatch) unit = p.setTexture2D(texture as never, go as never);
 
   const f32 = p.vertexViewF32;
   const u32 = p.vertexViewU32;

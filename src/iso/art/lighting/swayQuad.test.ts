@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WIND } from '../../../config/visual';
-import { writeSwayQuad, type SwayTarget, type SwayVert } from './swayQuad';
+import { swayLightsActive, writeSwayQuad, type SwayTarget, type SwayVert } from './swayQuad';
 
 const COMPONENTS = 7;
 
@@ -63,7 +63,7 @@ describe('writeSwayQuad (M40)', () => {
         expect(texId).toBe(3);
       }
     });
-    expect(t.setTexture2D).toHaveBeenCalledWith('tex');
+    expect(t.setTexture2D).toHaveBeenCalledWith('tex', go);
     expect(t.onBatch).toHaveBeenCalledTimes(1);
     expect(t.onBatch).toHaveBeenCalledWith(go);
     expect(t.currentBatch!.count).toBe(6);
@@ -89,5 +89,25 @@ describe('writeSwayQuad (M40)', () => {
     expect(t.flush).toHaveBeenCalledTimes(1);
     expect(t.vertexCount).toBe(6);
     expect(t.currentBatch!.count).toBe(6);
+  });
+
+  it('after the flush, the texture is re-bound with the game object (its normal map)', () => {
+    const t = fakeTarget(8);
+    const go = { id: 'tree' };
+    writeSwayQuad(t as SwayTarget, go, tl, bl, br, tr, 1, 0, 'tex');
+    t.setTexture2D.mockClear();
+    writeSwayQuad(t as SwayTarget, go, tl, bl, br, tr, 1, 0, 'tex');
+    expect(t.flush).toHaveBeenCalledTimes(1);
+    expect(t.setTexture2D).toHaveBeenCalledTimes(1);
+    expect(t.setTexture2D).toHaveBeenCalledWith('tex', go);
+  });
+
+  it('writes nothing while the lights are off, like LightPipeline.batchSprite', () => {
+    const t = { ...fakeTarget(), lightsActive: false };
+    expect(swayLightsActive(t)).toBe(false);
+    expect(swayLightsActive({})).toBe(true);
+    writeSwayQuad(t as SwayTarget, {}, tl, bl, br, tr, 1, 0, 'tex');
+    expect(t.vertexCount).toBe(0);
+    expect(t.onBatch).not.toHaveBeenCalled();
   });
 });
