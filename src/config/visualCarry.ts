@@ -66,10 +66,10 @@ export const REMAINS = {
   max: 60,
   /** Corpses at most (fading included); past it the oldest is dropped at once. */
   hardMax: 90,
-  /** Tint of a corpse's body (a little darker and greyer than the living). */
-  tint: 0xb0a89c,
+  /** Tint of a corpse's body (darker and greyer than the living, so it reads as fallen; tuned in the browser). */
+  tint: 0x9a9288,
   /** Brightness factor of the team colour on a corpse. */
-  teamDarken: 0.7,
+  teamDarken: 0.55,
   /** Depth just below the dying body, so the corpse appears under it. */
   depthBelow: 0.05,
   /** Game ms between two fog re-checks of all corpses. */

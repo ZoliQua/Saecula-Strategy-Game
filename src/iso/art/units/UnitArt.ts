@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { UNIT_SHADOW_DOWNSCALE } from '../../../config/visual';
 import { UNIT_SPECS } from '../../../ecs/archetypes/unit';
 import type { CivId, UnitType } from '../../../types';
-import { civArtGroupsInUse, unitArtKey } from '../artKeys';
+import { civArtGroupsInUse, teamMaskKey, unitArtKey } from '../artKeys';
 import { shadowKey, shareNormalMap } from '../lighting/litTextures';
 import { PAINTED_HEADINGS } from './layout';
 import { spendPaintBudget } from './paintBudget';
@@ -51,9 +51,7 @@ function frameBudget(scene: Phaser.Scene): typeof perFrame {
   return perFrame;
 }
 
-export function teamMaskKey(key: string): string {
-  return `${key}#team`;
-}
+export { teamMaskKey };
 
 /** Texture key of the sheet that draws a unit type for a civ. */
 export function unitTextureKey(type: UnitType, civ: CivId): string {

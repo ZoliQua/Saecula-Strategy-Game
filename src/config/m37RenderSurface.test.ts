@@ -57,6 +57,7 @@ const RENDER_ONLY = [
   'ecs/systems/CarryFxSystem.ts',
   'ecs/systems/carry/LoadLayer.ts',
   'ecs/systems/carry/carryView.ts',
+  'ecs/systems/carry/RemainsLayer.ts',
   'iso/art/loadArt.ts',
 ];
 
