@@ -24,8 +24,9 @@ export class RowEmitters {
     this.lastUsed = this.pool.map(() => 0);
   }
 
-  emitParticleAt(x: number, y: number, count?: number): void {
-    const depth = Math.round(y / (TILE_HEIGHT / 2)) + STANDING_FX_DEPTH;
+  /** Emits at (x, y), drawn on the row of world y `depthY` (default: `y`). */
+  emitParticleAt(x: number, y: number, count?: number, depthY = y): void {
+    const depth = Math.round(depthY / (TILE_HEIGHT / 2)) + STANDING_FX_DEPTH;
     let pick = 0;
     for (let i = 0; i < this.pool.length; i++) {
       if (this.pool[i]?.depth === depth) {

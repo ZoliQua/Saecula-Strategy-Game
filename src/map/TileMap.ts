@@ -229,7 +229,7 @@ export class TileMap implements SeasonTarget {
   forEachLeafTree(
     view: { x: number; y: number; right: number; bottom: number },
     margin: number,
-    fn: (x: number, crownY: number, crownW: number, tx: number, ty: number) => void,
+    fn: (x: number, crownY: number, crownW: number, tx: number, ty: number, baseY: number) => void,
   ): void {
     this.forest.forEachLeafTree(view, margin, fn);
   }

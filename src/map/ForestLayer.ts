@@ -262,12 +262,12 @@ export class ForestLayer implements CoverSource {
   /**
    * Standing, explored deciduous trees whose trunk base is inside `view` ± `margin`
    * (falling leaves, M40): base x, crown y (0.65 of the sprite up), crown width
-   * (half the sprite) and the tile.
+   * (half the sprite), the tile and the base y (the depth row the leaf draws on).
    */
   forEachLeafTree(
     view: { x: number; y: number; right: number; bottom: number },
     margin: number,
-    fn: (x: number, crownY: number, crownW: number, tx: number, ty: number) => void,
+    fn: (x: number, crownY: number, crownW: number, tx: number, ty: number, baseY: number) => void,
   ): void {
     const texture = this.scene.textures.get(decorKeys.trees);
     const { first, last } = visibleRows(view.y - margin, view.bottom + margin, this.map.width + this.map.height - 1, 16, 16);
@@ -285,7 +285,7 @@ export class ForestLayer implements CoverSource {
         if (y < view.y - margin || y > view.bottom + margin) continue;
         const f = texture.get(frame);
         const s = this.scale[id] ?? 1;
-        fn(this.x[id] ?? 0, y - 0.65 * f.cutHeight * s, 0.5 * f.cutWidth * s, id % w, Math.floor(id / w));
+        fn(this.x[id] ?? 0, y - 0.65 * f.cutHeight * s, 0.5 * f.cutWidth * s, id % w, Math.floor(id / w), y);
       }
     }
   }

@@ -48,6 +48,9 @@ export const WIND = {
     driftPxPerSec: 34,
     spinDegPerSec: [90, 260],
     viewMarginPx: 64,
+    /** Side-to-side flutter of a falling leaf (world px/s amplitude and rad/s), like the M37 snow sway. */
+    flutterPxPerSec: 9,
+    flutterRate: 3.2,
     tints: [0xd9a62e, 0xc4642a, 0x8f5a2c, 0xe3c14a],
   },
 } as const;
