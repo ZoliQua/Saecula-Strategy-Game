@@ -150,6 +150,27 @@ describe('scaffoldArt', () => {
     expect(above).toBeGreaterThan(0);
   });
 
+  it('skips a low plinth face: the poles still reach the main eave', () => {
+    const img = house;
+    const cx = img.width / 2;
+    const gy = (img.height / SCALE - BUILDING_BOTTOM_PAD) * SCALE;
+    const g = (x: number) => gy - Math.abs(x - cx) / 2;
+    const eaveAt = (x: number) => g(x) - 34;
+    const toTex = (p: number[][]) => p.map(([x, y]) => [x! / SCALE, y! / SCALE] as const);
+    const roof = toTex([[0, eaveAt(0)], [cx, eaveAt(cx)], [img.width, eaveAt(img.width)], [img.width, 0], [0, 0]]);
+    // A wide, low step 5 px above the ground line, larger than the roof.
+    const plinth = toTex([[0, g(0) - 5], [cx, g(cx) - 5], [img.width, g(img.width) - 5], [img.width, 0], [0, 0]]);
+    const px = scaffoldPixels(img, 3, SCALE, 0, [{ pts: plinth, n: N_UP }, { pts: roof, n: N_UP }]);
+    let high = 0;
+    for (let x = 2; x < img.width - 2; x++)
+      for (let y = 0; y < img.height; y++) {
+        if (!opaque(px, img.width, x, y)) continue;
+        expect(y).toBeGreaterThanOrEqual(Math.floor(eaveAt(x + 0.5)) - R - 1);
+        if (y < eaveAt(x) + 6) high++;
+      }
+    expect(high).toBeGreaterThan(10);
+  });
+
   it('gives transparent pixels for an empty image', () => {
     const empty = { width: 40, height: 60, data: new Uint8ClampedArray(40 * 60 * 4) };
     expect(scaffoldPixels(empty, 3, SCALE).every((v) => v === 0)).toBe(true);

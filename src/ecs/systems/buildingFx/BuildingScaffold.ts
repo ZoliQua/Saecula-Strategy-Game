@@ -3,7 +3,7 @@ import { SCAFFOLD } from '../../../config/visual';
 import { lit } from '../../../iso/art/lighting/LightManager';
 import { BUILDING_LIGHT, isWonderStageKey } from '../../../iso/buildingTextures';
 import { showsTexture } from '../../../iso/damageTextures';
-import { releaseAllScaffold, scaffoldTexture } from '../../../iso/scaffoldTextures';
+import { releaseAllScaffold, scaffoldKeyFor, scaffoldTexture } from '../../../iso/scaffoldTextures';
 import type { Entity } from '../../components';
 import type { EcsWorld } from '../../world';
 import { ImagePool } from '../combatFx/ImagePool';
@@ -118,13 +118,16 @@ export class BuildingScaffold {
     }
     site.doneAt ??= realNow;
     const a = fadeOutAlpha(realNow - site.doneAt);
-    if (a <= 0 || !sprite.visible) {
+    // An age-up or a pruned overlay within the fade: the scaffold no longer fits the sprite.
+    const key = site.scaffold.texture.key;
+    const fits = key === scaffoldKeyFor(sprite.texture.key) && this.scene.textures.exists(key);
+    if (a <= 0 || !sprite.visible || !fits) {
       this.release(e);
       return;
     }
     this.lastSeen = realNow;
     this.dropGhost(site);
-    this.placeScaffold(site, sprite, site.scaffold.texture.key, 1, a * sprite.alpha);
+    this.placeScaffold(site, sprite, key, 1, a * sprite.alpha);
   }
 
   private siteOf(e: Entity): Site {

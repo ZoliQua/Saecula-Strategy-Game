@@ -21,6 +21,8 @@ import type { AlphaImage, MoreWork } from './snowOverlayArt';
 type Unit = () => void;
 
 /** Face shading: the painter's light comes from the upper left. */
+/** A roof face counts toward the eave when it is at least this share of the largest face over the column. */
+const ROOF_SHARE = 0.25;
 const LEFT_FACE = 1.06;
 const RIGHT_FACE = 0.8;
 
@@ -134,36 +136,46 @@ export class ScaffoldJob {
   }
 
   /**
-   * The eave per column: the lowest point, in that column, of the largest
-   * roof face (snow-holding, not ground, not a stroke) over it. The main
-   * roof wins over a porch, a dormer or a chimney cap, so the poles climb
-   * the walls to the main eave.
+   * The eave per column. Faces (snow-holding, not ground, not a stroke)
+   * whose low point in a column sits less than two ledger levels above the
+   * ground line there are plinths, steps or porch roofs and are skipped.
+   * Of the rest, every face at least ROOF_SHARE of the largest one over the
+   * column counts, and the lowest of their low points wins: the main eave,
+   * not a tower cap or a small dormer above it.
    */
   private roofLine(): void {
-    const best = new Float32Array(this.w);
+    const minRise = 2 * SCAFFOLD.ledgerEveryPx * this.k;
+    const area = new Float32Array(this.w);
+    const lows: { area: number; low: Float32Array }[] = [];
     for (const face of this.roofs) {
       if (face.ground || face.stroke !== undefined || !holdsSnow(face) || face.pts.length < 3) continue;
       const pts = face.pts.map(([x, y]) => [x * this.scale, y * this.scale] as const);
-      let area = 0;
-      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) area += (pts[j]![0] - pts[i]![0]) * (pts[j]![1] + pts[i]![1]);
-      area = Math.abs(area) / 2;
+      let a = 0;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j]![0] - pts[i]![0]) * (pts[j]![1] + pts[i]![1]);
+      a = Math.abs(a) / 2;
+      const low = new Float32Array(this.w).fill(-1);
       const x0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[0]))));
       const x1 = Math.min(this.w - 1, Math.ceil(Math.max(...pts.map((p) => p[0]))));
       for (let x = x0; x <= x1; x++) {
-        if (area <= best[x]!) continue;
         const px = x + 0.5;
-        let low = -1;
+        let y = -1;
         for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
           const [ax, ay] = pts[i]!;
           const [bx, by] = pts[j]!;
           if (ax > px === bx > px) continue;
-          low = Math.max(low, ay + ((px - ax) * (by - ay)) / (bx - ax));
+          y = Math.max(y, ay + ((px - ax) * (by - ay)) / (bx - ax));
         }
-        if (low < 0) continue;
-        best[x] = area;
-        this.eave[x] = low;
+        if (y < 0 || y > this.g(px) - minRise) continue;
+        low[x] = y;
+        if (a > area[x]!) area[x] = a;
       }
+      lows.push({ area: a, low });
     }
+    for (const { area: a, low } of lows)
+      for (let x = 0; x < this.w; x++) {
+        const y = low[x]!;
+        if (y >= 0 && a >= ROOF_SHARE * area[x]! && y > this.eave[x]!) this.eave[x] = y;
+      }
   }
 
   private put(x: number, y: number, color: number, a = 255): void {

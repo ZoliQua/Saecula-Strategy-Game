@@ -11,6 +11,7 @@ vi.mock('../../../iso/damageTextures', () => ({ showsTexture: (img: { texture: {
 vi.mock('../../../iso/buildingTextures', () => ({ BUILDING_LIGHT: new Map(), isWonderStageKey: (k: string) => k.startsWith('wonder_stage') }));
 vi.mock('../../../iso/scaffoldTextures', () => ({
   releaseAllScaffold: () => released(),
+  scaffoldKeyFor: (key: string) => `scaffold~${key}`,
   scaffoldTexture: (_h: unknown, key: string) => `scaffold~${key}`,
 }));
 
@@ -51,6 +52,9 @@ function fakeImage(): FakeImage {
 
 type Site = Entity & { underConstruction?: { elapsed: number; totalTime: number }; dying?: unknown };
 
+/** Overlay keys the fake texture manager no longer has. */
+const gone = new Set<string>();
+
 function setup(type = 'barracks', key = 'barracks~a') {
   const images: FakeImage[] = [];
   const scene = {
@@ -62,7 +66,7 @@ function setup(type = 'barracks', key = 'barracks~a') {
       },
     },
     cameras: { main: { worldView: { x: -500, y: -500, right: 500, bottom: 500 } } },
-    textures: {},
+    textures: { exists: (k: string) => !gone.has(k) },
   } as unknown as Phaser.Scene;
   const world = new World<Entity>();
   const sprite = { texture: { key }, frame: { width: 120, height: 200 }, visible: true, x: 0, y: 0, displayWidth: 60, displayHeight: 100, originX: 0.5, originY: 1, flipX: false, rotation: 0, depth: 5, alpha: 0.8 };
@@ -72,7 +76,10 @@ function setup(type = 'barracks', key = 'barracks~a') {
 
 const shown = (images: FakeImage[]) => images.filter((i) => i.visible && i.texture.key !== '__DEFAULT');
 
-beforeEach(() => released.mockClear());
+beforeEach(() => {
+  released.mockClear();
+  gone.clear();
+});
 
 describe('BuildingScaffold', () => {
   it('shows a scaffold cropped to the work front and a ghost of the unbuilt rows', () => {
@@ -156,5 +163,39 @@ describe('BuildingScaffold', () => {
     sys.setDevEnabled(true);
     sys.update(world as never, 32);
     expect(sys.stats()).toEqual({ scaffolds: 1, ghosts: 1 });
+  });
+
+  it('releases a site removed from the world', () => {
+    const { sys, world, images, e } = setup();
+    sys.update(world as never, 0);
+    world.remove(e);
+    expect(shown(images)).toEqual([]);
+    expect(sys.stats()).toEqual({ scaffolds: 0, ghosts: 0 });
+  });
+
+  it('releases a site that leaves the view and shows it again on return', () => {
+    const { sys, world, images, sprite } = setup();
+    sys.update(world as never, 0);
+    sprite.x = 5000;
+    sys.update(world as never, 16);
+    expect(shown(images)).toEqual([]);
+    sprite.x = 0;
+    sys.update(world as never, 32);
+    expect(sys.stats()).toEqual({ scaffolds: 1, ghosts: 1 });
+  });
+
+  it('drops a fading scaffold when the building is re-skinned (age-up) or its overlay is pruned', () => {
+    for (const change of ['reskin', 'pruned'] as const) {
+      const { sys, world, images, e, sprite } = setup();
+      sys.update(world as never, 0);
+      world.removeComponent(e, 'underConstruction');
+      sys.update(world as never, 16);
+      expect(sys.stats().scaffolds).toBe(1);
+      if (change === 'reskin') sprite.texture = { key: 'barracks~a2' };
+      else gone.add('scaffold~barracks~a');
+      sys.update(world as never, 32);
+      expect(shown(images)).toEqual([]);
+      expect(sys.stats().scaffolds).toBe(0);
+    }
   });
 });
