@@ -12,6 +12,24 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Az épületek élete:** az épületekre festett zászlók (városházák, katonai
+  épületek, tornyok, kikötők, piacok, egyedi épületek, Csodák) lobognak a
+  szélben: a rúd az épület textúrájában marad, a vászon egy külön, a
+  csapatszínre színezett, mozgó szalag a festő által rögzített horgonyponton.
+  A szél irányába néz, erős szélben gyorsabban lobog és kifeszül,
+  szélcsendben lankad; a falak zászlói és A domb ura zászlói ugyanerre a
+  szélre lobognak. Az épülő épületen faállvány áll, amely a saját körvonalát
+  követi (rudak, pallósorok mindkét homlokzaton, merevítők és létra, az
+  eresznél megállva), az építéssel együtt nő, és elkészüléskor elhalványul; a
+  még fel nem épült rész helyén a kész épület halvány terv-képe látszik. A kész
+  kovácsműhely, öntöde és pénzverde tűzhelyéről szikrák pattannak. Csak az
+  mozog, amit látsz (a saját épület mindig, az idegen a látott mezőn). Nincs új
+  kapcsoló, és az „Időjárás-effektek” sem érinti őket. A HUD épület-képein a
+  vászon állókép; a lerakás előtti terv-kép zászló nélküli. Csak megjelenés: a
+  játékmenet, az AI és a mentés (22-es séma) változatlan. A `perf:texmem` és a
+  `perf:frame` új kapcsolója a `--construction`, a `perf:frame`-é a
+  `--no-building-life` is; a `perf:texmem` minden sorban kiírja a
+  `scaffoldMB`-t és a `flagMB`-t.
 - **Szél a lombokban:** a fák és a bokrok a szélben hajlanak a merev billegés
   helyett: a sprite teteje dől és ring, a törzs alja áll, minden fa a saját
   fázisával, a széllökések hullámként futnak végig az erdőn. A hajlást a GPU

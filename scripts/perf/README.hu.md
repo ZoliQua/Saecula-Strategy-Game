@@ -37,7 +37,7 @@ halképkockák, M38). A Phaser a normal mapet a kép méretével adja meg, ezér
 összeg a fél méretű normal mapet (egységlapok, szarvas) teljes méretben
 számolja; a `wildlifeMB` minden élővilág-vásznat a saját, feltöltött méretén
 számol, a `wildlifeTallyMB` az összeg szokása szerint; a `trailMB` az M39 nyomtextúráit (`trail_*`),
-a `windMB` (az `--autumn`-nal) az M40 levéllapját (`wind_*`) számolja. A JSON az összeget a textúrakulcs
+a `windMB` (az `--autumn`-nal) az M40 levéllapját (`wind_*`), a `scaffoldMB` (a `scaffoldCount`-tal) az M41 állványrétegeit (`scaffold~*`, normal map nélkül), a `flagMB` az M41 zászlóvászon-sávját (`flag_*`, a normal mappel együtt) számolja, minden sorban (`buildingTally` a `libBuildings.mjs`-ben). A JSON az összeget a textúrakulcs
 előtagja szerint is csoportosítja.
 
 A csúcsot a szkript a textúra-kerettel veti össze: szárazföldi térképen
@@ -98,6 +98,8 @@ hibánál 1-es kóddal lép ki.
 | `--autumn` | csak a texmem: rögzített ősz kényszerített zivatarral (`window.__weather('storm')`); előbb minden városházát bejár (6 s várakozás), majd a legsűrűbb lombhullató fa-csoportra néz (`bringForest` a `libWind.mjs`-ben, a ködöt felemeli, hogy a fák látszanak, két kardforgatót tesz mellé), így a hulló levelek élnek; a `windMB` minden sorban számolva (M40) |
 | `--forest` | csak a frametime: ugyanez a `bringForest` nézet a bemelegítés és az időjárás után, 10 másodpercet vár, és a `window.__wind('stats')` értékét mintavétel előtt és után kiírja (M40) |
 | `--no-wind` | csak a frametime: rögtön `window.__wind('off')` (hajlás 0, nincs levél; a csúcsárnyaló ringató ága ettől még fut) — az egyenlő feltételű pár a szélhez (M40). Az M39-es commit (`2bebe84`) futtatása a régi CPU-s forgatást mutatja |
+| `--construction` | mindkettő: a kamerát az ember városházájára állítja (1-es nagyítás), és köré hat épületalapot tesz az embernek (2 laktanya, 2 ház, egy faraktár, egy bányászkunyhó; `bringConstruction` a `libBuildings.mjs`-ben), mindegyikhez két új falusit, akik építeni kezdik; a texmem 20 másodpercet vár (hogy az állványrétegek elkészüljenek, és ekkor a város nézetét is megméri: a pásztázás a kamerát elviszi a telkekről, így az állványuk felszabadulhat), a frametime 3-at (két falusival egy ház kb. 15, egy laktanya kb. 30 játékmásodperc alatt épül fel, így a minta látja, ahogy nőnek és eltűnnek). A `window.__buildfx('stats')` értékét kiírja (a frametime mintavétel előtt, félidőben és után; M41). A texmem a többi előkészítő lépés után, a frametime a bemelegítés és az időjárás után teszi. Megváltoztatja a meccset, mint a `--ships` |
+| `--no-building-life` | csak a frametime: a bemelegítés után rögtön `window.__buildfx('off')` (nincs állvány, terv-kép és szikra; a zászlóvásznak állnak) — az egyenlő feltételű pár az M41 effektjeihez; a `window.__buildfx('stats')` értékét mintavétel előtt és után kiírja |
 | `--no-wildlife` | csak a frametime: a főmenüben, a meccs indulása előtt kikapcsolja az élővilág megjelenítési beállítását — a `--wildlife` egyenlő feltételű párja |
 
 Az eredmény JSON-ként a `scripts/perf/results/` alá kerül (a git figyelmen kívül hagyja).

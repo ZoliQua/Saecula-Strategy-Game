@@ -12,6 +12,24 @@ raises the patch version.
 
 ### Added
 
+- **Life of buildings:** the flags painted on buildings (town centres,
+  military buildings, towers, docks, markets, landmarks, Wonders) now fly in
+  the wind: the pole stays in the building texture, the cloth is a separate,
+  team-tinted, animated strip on an anchor the painter records. It points
+  downwind, flaps faster and stretches out in strong wind, droops in calm air;
+  the wall banners and the hill standards fly in the same wind. A building
+  under construction wears timber scaffolding that follows its own outline
+  (poles, ledgers on both faces, braces and a ladder, stopping at the eaves),
+  rises with the work and fades out when the building is done; the part
+  not yet built shows as a faint plan of the finished building. Finished
+  blacksmiths, foundries and mints throw a few sparks from their forge. Only
+  what you can see moves (your own buildings always, others on visible
+  tiles). No new switch, and “Weather effects” does not affect them. HUD
+  pictures keep a still cloth; the placement ghost stays clothless. Looks
+  only: play, the AI and saves (schema 22) are unchanged. `perf:texmem` and
+  `perf:frame` take `--construction`, `perf:frame` also
+  `--no-building-life`; `perf:texmem` reports `scaffoldMB` and `flagMB` in
+  every row.
 - **Wind in the foliage:** trees and bushes now bend in the wind instead of
   rocking rigidly: the top of the sprite leans and sways while the trunk
   stays put, each tree with its own phase and with gusts running across the

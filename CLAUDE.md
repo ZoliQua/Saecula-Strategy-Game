@@ -3821,6 +3821,79 @@ bitre változatlanok.
   --trade` ma 391,5 MB); a 96×96, 4 játékosos eset képkocka-CPU p95-e
   legfeljebb 0,5 ms-mal nő (fej nélküli mérés, az M38–M40 protokollja);
   JS-bundle < 2 MB gzip.
+- **Állapot (2026-12-28):** kész. Zászlók: a festő élő módja
+  (`IsoPainter.setLiveFlagCloth`, a `main.ts` kapcsolja be; a `flag(…, still)`
+  rúdja a textúrában marad, a vászon helyett horgonyt rögzít), a vászon egy
+  festett szalag (`src/iso/art/flagArt.ts`: `flag_cloth`, 240×42, 16 képkocka,
+  két sor nagy és kis zászlónak, a lombéval egyező normal map), a horgonyok
+  és a lobogás `src/iso/flagOverlay.ts` és `src/game/flagWave.ts` (képkocka,
+  kifeszülés, lankadás és dőlés a szélből), a meccsben
+  `buildingFx/BuildingFlags.ts`, a falakon `wallJoins/WallBanners.ts`, A domb
+  urán a `HillMarkerSystem`; a szél közös tárolója a
+  `src/iso/art/lighting/sceneWind.ts`-be került (az `IsoLightPipeline`
+  újraexportálja). A HUD és a kijelölés-panel bélyegképei
+  (`ui/thumbnails.ts`), a nép-előnézet (`ui/civPreview.ts`) a vásznat
+  állóképként bélyegzik rá; a főmenü dioráma és az épület-bemutató is lobogtat.
+  Állvány: `src/iso/art/scaffoldArt.ts` (a sziluett alfájából festett rudak,
+  pallósorok, merevítők, létra; folytatható `ScaffoldJob`),
+  `src/iso/scaffoldTextures.ts` (`scaffold~<sziluett>`, fél felbontás, normal
+  map nélkül, a csapatszín-változatok közösek, LRU `SCAFFOLD.max` 8),
+  `buildingFx/BuildingScaffold.ts` és `scaffoldLook.ts` (a kivágások az építés
+  haladásából, a terv-kép, `SCAFFOLD.fadeOutMs` 700 ms áttűnés). Szikra:
+  `buildingFx/forgeAnchors.ts` (a festő kovács- és kemencefénye),
+  `ForgeSparks.ts`. A `m37RenderSurface.test.ts` `RENDER_ONLY` listája az új
+  modulokat őrzi; fejlesztői `window.__buildfx('stats' | 'off' | 'on')`. A
+  mentési séma (22), a szimulációk, a körmérkőzés és minden rajz-rögzítés bitre
+  változatlan. **Döntések:** az egyetlen `still: true` hívás a francia 2. kori
+  városháza (`architecture/french/chateau.ts:72`) öregtornyának zászlója, mert
+  az oldaltornyok takarják (Claude döntése); a lerakás előtti terv-kép zászló
+  nélküli marad (a terv döntése); a `ScaffoldJob` a festő tetőlapjait kapja, így
+  a rudak a fő eresznél megállnak (a két pallósornál alacsonyabb lábazatokat és
+  tornácokat kihagyja; a legalacsonyabb eresz azok közül a lapok közül, amelyek
+  legalább 25 %-a a legnagyobbnak — Claude döntése); a fali zászlók élő vásznat
+  kapnak, és csak a nézetben mozognak; a halott `fx_wall_banner`,
+  `paintWallBanner`, `WALL_BANNER_ORIGIN` és `HILL_MARK.flag.frameMs` törölve.
+  A képernyőképek utáni hangolás (Claude döntése): `SCAFFOLD.poleEveryPx`
+  14 → 20, `FLAGS.origin.y` 0,1 → 0,15, új `FLAGS.strip` (`ampPx` 2,2, `waves`
+  1,05, `crest` 0,16, `rim` 0,8) és `FLAGS.maxStepMs` 100 (egy lapváltás nem
+  pörgeti a vásznakat); a `SCAFFOLD.ghost.alpha` 0,16 maradt. Mérve
+  (`scripts/perf/`, 1280×720; az új `--construction` az ember városházája köré
+  hat épületalapot tesz két-két építő falusival, a frametime-é a
+  `--no-building-life` az egyenlő feltételű pár, a texmem minden sorban
+  kiírja a `scaffoldMB`-t és a `flagMB`-t): JS-bundle **0,84 MB** gzip
+  (884 077 bájt; M40: 881 600). Textúra (swiftshader, 1 perces load 22–30):
+  a vászon-szalag **0,077 MB** (a normal mappel), négy élő állványréteg a város
+  nézetében **0,29–0,31 MB**; a legrosszabb eset, a teli LRU a 8 legnagyobb
+  épület-sziluett fél méretű rétegével, **1,4–1,7 MB** (a böngészőben a betöltött
+  épület-textúrákból számolva) — együtt legfeljebb ~1,8 MB, a +4 MB-os kereten
+  belül. `distinct6 --construction` csúcs 169,4 és 178,7 MB (két futás), nélküle
+  166,6 MB ≤ 256 MB; `naval6 --ships --trade --construction` **394,1 MB**,
+  nélküle 395,8 MB ≤ 400 MB (a különbség a terep ingadozása: a pásztázás a
+  kamerát elviszi a telkekről, az állványok ott felszabadulnak). Képkocka-CPU
+  (`frametime.mjs`, `medium4`, fej nélküli Chrome for Testing GPU-val, 1
+  játékperc bemelegítés 4×-en, 3 s várakozás a telkek után, 30 s mintavétel,
+  felváltva `--construction` és `--construction --no-building-life`, 3 pár,
+  ~1800 képkocka futásonként, 1 perces load 15–22; a minta alatt az állványok
+  6 → 4 → 0, a lobogó zászlók 1 → 3 → 5): p95 élettel 1,5 / 1,5 / 1,4 ms
+  (medián 1,5), nélküle 1,3 / 1,4 / 1,6 ms (medián 1,4) — **+0,1 ms**, a
+  +0,5 ms-os kereten belül; átlag 0,995 / 0,983 / 0,972 (medián 0,98), illetve
+  0,926 / 0,955 / 1,044 ms (medián 0,96): +0,03 ms. Telkek nélkül (a város a
+  nézetben, 1 zászló, szikra nélkül) egy pár: p95 0,9 / 1,2 ms, átlag 0,49 /
+  0,78 ms — a bekapcsolt futás volt a gyorsabb (zaj). Egy festési lépés a
+  böngészőben (a `ScaffoldJob` legnagyobb egysége): swiftshaderen 1,3 ms,
+  GPU-val 1,4 ms — **legfeljebb 0,4 ms-mal az 1 ms-os `paintBudgetMs` fölött**;
+  a `BuildingFxSystem` legrosszabb képkockája (a forrás visszaolvasásával) 2,4,
+  illetve 2,2 ms, p95-e 0,3, illetve 0,1 ms. A vászon-szalag festése induláskor
+  egyszer **48–53 ms** (a várt 10–20 ms helyett; a vászon CPU-n készül, a GPU
+  nem számít). A teljes tesztcsomag **5234 teszt** (3 kihagyott; 482 fájl), `tsc` és `eslint src`
+  hibátlan, `smoke:input` 5/5. Nyitva hagyott apróságok: a zivatarban és
+  szélcsendben eltérő lobogási sebességet csak egységteszt igazolja (fej nélküli
+  képernyőképen nem látszott); a ködben álló idegen kovácsműhely szikráját csak
+  egységteszt fedi; a szikrák képkocka-költségét a frametime-mérés nem mérte
+  (az 1. korban nincs kovácsműhely; a böngészőben 27–36 szikra élt
+  kovácsműhellyel és öntödével a nézetben); a szalag 48–53 ms-os indulási
+  festése egyszeri; a kinézetet csak fej nélküli képernyőképek ellenőrizték
+  (tesztjáték kell).
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

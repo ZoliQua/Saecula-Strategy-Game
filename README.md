@@ -211,6 +211,7 @@ each version contains.
 | M38 | Living world: deer, birds, fish | 🔧 unreleased |
 | M39 | Traces of movement and work: wakes, dust, prints | 🔧 unreleased |
 | M40 | Wind in the foliage: bending trees and bushes, falling autumn leaves | 🔧 unreleased |
+| M41 | Life of buildings: flags in the wind, scaffolding, forge sparks | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.
