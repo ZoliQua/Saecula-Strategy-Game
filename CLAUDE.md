@@ -3749,6 +3749,79 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   erdőt), a két futás ugyanígy mér; a valódi Chrome-ablakos 60 FPS-mérés
   (1.0 feltétel 2.) a tulajdonosé.
 
+### M41 — Az épületek élete
+Ág: `feat/M41-building-life` (a `main`-ből, a PR #45 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-28-án az M39 és az M40 után „Merge és folytasd
+#45-ek”-kel a következő lépést kérte; a téma és a scope Claude döntése, a
+tulajdonos felülírhatja. Ma az épülő épület a kész textúra alulról kivágott,
+felfelé növő része egy alaprajz szerinti, általános „állványos telek”-lapon
+(`RenderSystem.applyConstruction`, `buildingFx/siteLook.ts`,
+`paintConstructionSite`), a festett zászlók pedig a textúrába sültek és
+mozdulatlanok (csak a falak oszlopán leng egy külön, színezett kis zászló:
+`WallBanners`). **Csak megjelenés:** a játékmenet, az AI, a szimulációk, a
+körmérkőzés, a mentési séma (22) és a meglévő rajz-rögzítések (festő-hash-ek)
+bitre változatlanok.
+- **Olvasható építkezés** (Claude döntése): az épülő épületen állvány áll,
+  amely az épület valódi körvonalát követi: a textúra alfájából (mint az M37
+  tetőhava) festett, fél felbontású réteg függőleges rudakkal, a két látható
+  homlokzattal párhuzamos pallósorokkal, átlós merevítőkkel és egy létrával.
+  Az állvány a már felépült rész fölé kicsit kinyúlik (a munka frontja); a
+  még fel nem épült rész helyén a kész épület halvány, egyszínű „terv”-képe
+  látszik, ha a képernyőképeken jól olvasható (különben elmarad). A
+  csapatszín-változatok egy közös réteget használnak; a rétegek korlátos
+  LRU-tárban élnek (`SCAFFOLD.max`), a festés képkockánként időkeretben fut
+  (`SCAFFOLD.paintBudgetMs`), és a nem használt réteg felszabadul. Elkészüléskor
+  az állvány rövid áttűnéssel eltűnik. A mai telek-lap marad. Nincs állvány a
+  Csodán (saját, szakaszos grafikája van), a falon és a farmon (lapos).
+- **Zászlók a szélben** (Claude döntése): a festők zászlórúdján
+  (`IsoPainter.flag`, több mint 200 hívás: városházák, katonai épületek,
+  tornyok, kikötők, piacok, egyedi épületek, Csodák) a zászló a meccsben
+  lobog: a szél irányába (M40, mindig a képernyő jobb oldala felé, ±50°) néz,
+  az erősségével (időjárás, széllökés) gyorsabban lobog és jobban kifeszül,
+  szélcsendben lankad. Technika: a falak mintájára a rúd a textúrában marad,
+  a zászlóvászon egy külön, színezett, képkockás kép (egy kis, fehér
+  vászon-szalag, a csapatszín a tint), a festő által rögzített horgonyponton
+  (mint a kéményfüst és a fények). A festő ehhez egy élő módot kap
+  (`setLiveFlagCloth`), amely a vásznat nem festi, csak a horgonyt rögzíti;
+  alapból ki van kapcsolva, így minden meglévő rajz-rögzítés bitre változatlan,
+  és a játék induláskor kapcsolja be. A falak zászlói és A domb ura
+  zászlói ugyanerre a szélre lobognak. A vászon az épület képével együtt
+  látszik (a renderelő ködszabálya: a saját épület mindig, az idegen csak a
+  látott mezőn), és csak a nézetben lobog; épülő és pusztuló épületen nincs. A HUD épület-képei
+  a vásznat állóképként kapják vissza; a főmenü dioráma is lobogtat.
+- **Kovácsszikra** (Claude döntése, mert olcsó): a kész kovácsműhely,
+  öntöde és pénzverde tűzhelyéről (a festő által rögzített kovács- és
+  kemencefény helyén) ritkán apró szikrák pattannak, csak a látott mezőkön és
+  a nézetben.
+- **Kapcsoló** (Claude döntése): nincs új kapcsoló, és az „Időjárás-effektek”
+  sem érinti őket: az állvány az építkezés olvashatósága, a zászlóvászon az
+  épület része (kikapcsolva eltűnne), a szikra a kéményfüst mintájára mindig él.
+- **Felépítés:** tiszta, Phaser nélküli döntési modulok (`src/game/flagWave.ts`:
+  a zászló képkockája, kifeszülése és dőlése a szélből; az állvány
+  kivágásai az építés haladásából); a számok egy új
+  `src/config/visualBuildings.ts`-ben (a `visual.ts` újraexportálja); az
+  állvány- és a zászlórajzolók a `BuildingFxSystem` alatt
+  (`buildingFx/`), így a `SystemRunner` nem nő. A `m37RenderSurface.test.ts`
+  `RENDER_ONLY` listája az új modulokat is őrzi.
+- **Tesztek:** az állvány-festő (determinisztikus, csak a körvonalon belül és
+  a tetején legfeljebb a kinyúlásig, a rudak távolsága, a létra, a folytatható
+  festés egyenlő az egyben futóval), a kivágások (a felépült rész, a
+  munkafront, a terv-kép), az LRU-tár és a felszabadítás; a zászló élő módja
+  (a vászon nélküli rajznapló a festett rajznapló vászon nélküli eleje, a
+  horgony a rúd tetején, a régi rögzítések változatlanok), a lobogás (szélben
+  gyorsabb és feszesebb, szélcsendben lankad, a képkocka folytonos, ha a szél
+  változik); a szikra csak kész műhelyen, a látott mezőn; ködben nincs mozgás;
+  a szimulációk változatlanok.
+- Nem része: épületenkénti, kézzel rajzolt építési szakaszok (a Csodán kívül),
+  állvány a falon és a farmon, a lógó (függőleges) díszlobogók mozgatása,
+  szélmalom és vízikerék, a kijelölés gyülekezőzászlójának lobogása, új hang,
+  a fej nélküli meccs.
+- Keret (10.): az új textúrák együtt legfeljebb +4 MB a legrosszabb esetben
+  (szárazföldön a 256, tengeren a 400 MB-os keret köt; a `naval6 --ships
+  --trade` ma 391,5 MB); a 96×96, 4 játékosos eset képkocka-CPU p95-e
+  legfeljebb 0,5 ms-mal nő (fej nélküli mérés, az M38–M40 protokollja);
+  JS-bundle < 2 MB gzip.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
