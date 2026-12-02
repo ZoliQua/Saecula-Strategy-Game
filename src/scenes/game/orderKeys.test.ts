@@ -13,6 +13,7 @@ import { hu } from '../../i18n/hu';
 import { createSettingsStore } from '../../ui/settings';
 import type { KeyActionHost } from './KeyActions';
 import { EngageSystem } from '../../ecs/systems/EngageSystem';
+import { selectionStance, setStance } from '../../game/engage';
 import { OrderIssuer } from './OrderIssuer';
 import { AttackMoveArm, hasOwnFighter, stopUnits, wireOrderKeys } from './orderKeys';
 
@@ -96,6 +97,49 @@ describe('attack-move order (M26)', () => {
   });
 });
 
+describe('patrol order (M27)', () => {
+  it('sends the selected own fighters back and forth from their own tiles; not one already on the tile', () => {
+    const sim = createMiniSim(32);
+    const a = createUnit(sim.world, { type: 'swordsman', tile: { tx: 2, ty: 2 }, playerId: 1 });
+    const there = createUnit(sim.world, { type: 'archer', tile: { tx: 10, ty: 10 }, playerId: 1 });
+    const v = createVillager(sim.world, { tile: { tx: 3, ty: 3 } });
+    const foe = createUnit(sim.world, { type: 'swordsman', tile: { tx: 5, ty: 5 }, playerId: 2 });
+    sim.world.addComponent(a, 'moveIntent', { target: { tx: 20, ty: 2 } });
+    a.movable!.path = [{ tx: 3, ty: 2 }];
+    const { orders, played } = issuer(sim, [a, there, v, foe]);
+    expect(orders.issuePatrol({ tx: 10, ty: 10 })).toBe(1);
+    expect(a.movable!.path).toEqual([]); // the old walk is dropped: the patrol starts here
+    expect(a.patrol).toEqual({ a: { tx: 2, ty: 2 }, b: { tx: 10, ty: 10 } });
+    expect(a.attackMove).toEqual({ target: { tx: 10, ty: 10 } });
+    expect(a.moveIntent).toBeUndefined();
+    expect([there.patrol, v.patrol, foe.patrol]).toEqual([undefined, undefined, undefined]);
+    expect(played).toEqual(['unit_attack']);
+    // Stop drops the patrol too.
+    stopUnits(sim.world, [a], 1);
+    expect(a.patrol).toBeUndefined();
+    expect(a.attackMove).toBeUndefined();
+  });
+});
+
+describe('stances (M27)', () => {
+  it('sets the stance of the selected own fighters only; aggressive removes it; the selection shows the first fighter\'s', () => {
+    const sim = createMiniSim(16);
+    const v = createVillager(sim.world, { tile: { tx: 2, ty: 2 } });
+    const a = createUnit(sim.world, { type: 'swordsman', tile: { tx: 3, ty: 2 }, playerId: 1 });
+    const b = createUnit(sim.world, { type: 'archer', tile: { tx: 4, ty: 2 }, playerId: 1 });
+    const foe = createUnit(sim.world, { type: 'archer', tile: { tx: 9, ty: 2 }, playerId: 2 });
+    expect(selectionStance([v], 1)).toBeNull();
+    expect(selectionStance([v, a, b], 1)).toBe('aggressive');
+    expect(setStance(sim.world, [v, a, b, foe], 1, 'standGround')).toBe(2);
+    expect([v.stance, a.stance, b.stance, foe.stance]).toEqual([undefined, 'standGround', 'standGround', undefined]);
+    expect(selectionStance([v, a, b], 1)).toBe('standGround');
+    setStance(sim.world, [a], 1, 'defensive');
+    expect(selectionStance([a, b], 1)).toBe('defensive');
+    setStance(sim.world, [a, b], 1, 'aggressive');
+    expect([a.stance, b.stance]).toEqual([undefined, undefined]);
+  });
+});
+
 describe('hasOwnFighter (M26: an armed attack-move click with none falls through to a selection)', () => {
   it('needs a living own non-villager fighter', () => {
     const sim = createMiniSim(16);
@@ -167,6 +211,23 @@ describe('order keys (M26)', () => {
     t.press('KeyX');
     expect(t.arm.armed).toBe(false);
     expect(sword.moveIntent).toBeUndefined();
+  });
+
+  it('P arms a patrol only with an own fighter selected; the arm remembers which order it holds', () => {
+    const sim = createMiniSim(16);
+    const v = createVillager(sim.world, { tile: { tx: 2, ty: 2 } });
+    const villagersOnly = setup([v], sim.world);
+    villagersOnly.press('KeyP');
+    expect(villagersOnly.arm.armed).toBe(false);
+    const sword = createUnit(sim.world, { type: 'swordsman', tile: { tx: 3, ty: 2 }, playerId: 1 });
+    const t = setup([sword], sim.world);
+    t.press('KeyP');
+    expect(t.arm.mode).toBe('patrol');
+    expect(t.notices).toEqual([hu.hud.patrolArmed]);
+    t.press('KeyQ');
+    expect(t.arm.mode).toBe('attackMove');
+    t.arm.disarm();
+    expect(t.arm.mode).toBeNull();
   });
 
   it('typing, a modal card and a rebind are respected; unwires', () => {

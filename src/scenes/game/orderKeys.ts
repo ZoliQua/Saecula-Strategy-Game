@@ -8,23 +8,32 @@ import { hu } from '../../i18n/hu';
 import { showHudNotice } from '../../ui/HUD';
 import { onKeyAction, type KeyActionHost, type KeyActionOptions } from './KeyActions';
 
+/** What an armed map click sends (M26 attack-move, M27 patrol). */
+export type ArmedOrder = 'attackMove' | 'patrol';
+
 /**
- * The armed attack-move (M26): UI state between the key and the next
- * click on the map (PointerInput reads it, the cursor shows a sword). Never saved.
+ * The armed attack-move (M26) or patrol (M27): UI state between the key and
+ * the next click on the map (PointerInput reads it, the cursor shows a
+ * sword). Never saved.
  */
 export class AttackMoveArm {
-  private on = false;
+  private order: ArmedOrder | null = null;
 
   get armed(): boolean {
-    return this.on;
+    return this.order !== null;
   }
 
-  arm(): void {
-    this.on = true;
+  /** The armed order, null when disarmed. */
+  get mode(): ArmedOrder | null {
+    return this.order;
+  }
+
+  arm(order: ArmedOrder = 'attackMove'): void {
+    this.order = order;
   }
 
   disarm(): void {
-    this.on = false;
+    this.order = null;
   }
 }
 
@@ -65,8 +74,9 @@ export interface OrderKeyDeps {
 }
 
 /**
- * The `attackMove` and `stop` keys (M26). Attack-move arms only with an
- * own fighter selected (a notice says what the next click does); stop halts
+ * The `attackMove` and `stop` keys (M26) and `patrol` (M27). Attack-move and
+ * patrol arm only with an own fighter selected (a notice says what the next
+ * click does); stop halts
  * the selected own units. Repeats are ignored. Unwired on scene shutdown, or
  * by the returned function.
  */
@@ -93,8 +103,20 @@ export function wireOrderKeys(scene: KeyActionHost, d: OrderKeyDeps, options: Ke
     },
     options,
   );
+  const offPatrol = onKeyAction(
+    scene,
+    'patrol',
+    (e) => {
+      if (e.repeat) return;
+      if (!hasOwnFighter(d.selection.getAllSelected(), d.humanId)) return;
+      d.arm.arm('patrol');
+      notice(hu.hud.patrolArmed);
+    },
+    options,
+  );
   return () => {
     offArm();
     offStop();
+    offPatrol();
   };
 }

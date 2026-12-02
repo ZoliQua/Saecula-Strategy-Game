@@ -16,6 +16,7 @@ import { v14ToV15 } from './v14ToV15';
 import { v15ToV16 } from './v15ToV16';
 import { v16ToV17 } from './v16ToV17';
 import { v17ToV18 } from './v17ToV18';
+import { v18ToV19 } from './v18ToV19';
 
 /**
  * One schema step: takes a save of version N (the key it is registered
@@ -25,7 +26,7 @@ import { v17ToV18 } from './v17ToV18';
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
 /** Migrations by from-version. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6, 6: v6ToV7, 7: v7ToV8, 8: v8ToV9, 9: v9ToV10, 10: v10ToV11, 11: v11ToV12, 12: v12ToV13, 13: v13ToV14, 14: v14ToV15, 15: v15ToV16, 16: v16ToV17, 17: v17ToV18 };
+export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6, 6: v6ToV7, 7: v7ToV8, 8: v8ToV9, 9: v9ToV10, 10: v10ToV11, 11: v11ToV12, 12: v12ToV13, 13: v13ToV14, 14: v14ToV15, 15: v15ToV16, 16: v16ToV17, 17: v17ToV18, 18: v18ToV19 };
 
 export type MigrateResult = { ok: true; data: Record<string, unknown> } | { ok: false; reason: 'corrupt' | 'newer' };
 

@@ -67,6 +67,8 @@ export const DEFAULT_COMMAND_KEYS = {
   attackMove: { code: 'KeyQ', label: 'Q' },
   /** M26: the selected own units drop every order and stand. */
   stop: { code: 'KeyX', label: 'X' },
+  /** M27: arms a patrol; the next select click on the map sends the selected fighters back and forth. */
+  patrol: { code: 'KeyP', label: 'P' },
 } as const;
 /**
  * Self-defence and attack-move (M26): the human's idle fighters look for a
@@ -75,8 +77,18 @@ export const DEFAULT_COMMAND_KEYS = {
  * dropped (no new look for `leashCooldownMs` after it is back), and so is one
  * that has not moved the unit nor brought it in range for `stallMs` (a
  * target it can never reach), or that turned into a breach of a building.
+ * The defensive stance (M27) looks within max(range, `defensiveRadius`) and
+ * gives up beyond `defensiveLeash` tiles; stand-ground only within range.
  */
-export const AUTO_ENGAGE = { scanMs: 500, radius: 5, leash: 8, leashCooldownMs: 2000, stallMs: 3000 } as const;
+export const AUTO_ENGAGE = {
+  scanMs: 500,
+  radius: 5,
+  leash: 8,
+  leashCooldownMs: 2000,
+  stallMs: 3000,
+  defensiveRadius: 2,
+  defensiveLeash: 3,
+} as const;
 /** Shift-queued move waypoints (M26): at most `max` queued after the current move. */
 export const WAYPOINTS = { max: 8 } as const;
 /**

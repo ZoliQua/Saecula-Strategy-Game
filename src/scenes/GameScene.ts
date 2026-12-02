@@ -1,3 +1,4 @@
+import { setStance } from '../game/engage';
 import { clearUnitOrders } from '../ecs/orders';
 import { buildingHpMultiplier } from '../game/modifiers';
 import Phaser from 'phaser';
@@ -308,6 +309,8 @@ export class GameScene extends Phaser.Scene {
           }
           this.world.addComponent(ship, 'unloadIntent', { target: { tx: ship.position.tx, ty: ship.position.ty } });
         }
+      } else if (cmd.type === 'set-stance') {
+        if (human) setStance(this.world, this.runner.selection.getAllSelected(), human.id, cmd.stance);
       } else if (cmd.type === 'cancel-queue') {
         const trainer = find(cmd.trainerId);
         if (trainer && trainer.owner?.playerId === human?.id) cancelQueuedUnit(trainer, cmd.index, uiWallet());

@@ -12,6 +12,16 @@ raises the patch version.
 
 ### Added
 
+- **Combat stances:** the selection panel shows three stance buttons for your
+  fighting units. *Aggressive* (the default) fights back and chases as
+  before; *Defensive* answers only enemies that come very close and gives up
+  a chase soon; *Stand ground* never moves and only attacks what is in its
+  own range. A stance stays through new orders and is saved.
+- **Patrol:** `P` (rebindable), then a click on the map, sends the selected
+  fighters back and forth between where they stand and the clicked tile,
+  fighting on the way like an attack-move. Any other order or `X` ends it;
+  the selected units' patrol ends show as rings. Saves move to schema 19;
+  every older save still loads.
 - **Self-defence:** your idle soldiers now fight back. An idle fighting unit
   (not a villager) attacks the nearest enemy unit it can see within a few
   tiles, gives up a chase that drags it too far, and walks back to where it

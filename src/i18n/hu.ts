@@ -284,6 +284,16 @@ export const hu = {
     noIdleVillager: 'Nincs tétlen falusi',
     /** The attack-move key (M26) armed: the next click on the map sends the fighters. */
     attackMoveArmed: 'Támadó mozgás: kattints a térképen a célra (jobb klikk vagy Esc: mégse)',
+    /** The patrol key (M27) armed: the next click on the map sets the far end. */
+    patrolArmed: 'Őrjárat: kattints a térképen a túlsó végpontra (jobb klikk vagy Esc: mégse)',
+    /** The stance buttons (M27) on the selection panel. */
+    stance: 'Magatartás',
+    stances: { aggressive: 'Agresszív', defensive: 'Védekező', standGround: 'Helyben álló' },
+    stanceTips: {
+      aggressive: 'Magától megtámadja a közeli ellenséget, és messzire üldözi.',
+      defensive: 'Csak a nagyon közeli ellenséget támadja, és csak röviden üldözi.',
+      standGround: 'Nem mozdul: csak a lőtávján belüli ellenséget támadja.',
+    },
     noSelection: 'Nincs kijelölés',
     noSelectionHint: 'Kattints egy egységre vagy épületre, vagy húzz keretet több egységhez.',
     hp: 'Életerő',
@@ -823,6 +833,7 @@ export const hu = {
       idleVillager: 'Tétlen falusi',
       attackMove: 'Támadó mozgás',
       stop: 'Megállás',
+      patrol: 'Őrjárat',
     },
     keyGroups: { camera: 'Kamera', commands: 'Parancsok' },
     /** The command gesture: which modifier turns a left click into a command. */

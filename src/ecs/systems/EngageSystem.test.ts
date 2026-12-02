@@ -8,6 +8,7 @@ import { createEcsWorld } from '../world';
 import { MapData } from '../../map/MapData';
 import type { TeamLookup } from '../../game/diplomacy';
 import { EngageSystem, type EngageOptions } from './EngageSystem';
+import { convertUnit } from '../../game/convert';
 
 function setup(options: Partial<EngageOptions> = {}) {
   const world = createEcsWorld();
@@ -245,5 +246,169 @@ describe('waypoints (M26)', () => {
     t.world.addComponent(me, 'engage', { anchor: { tx: 5, ty: 5 } });
     clearUnitOrders(t.world, me);
     expect([me.waypoints, me.attackMove, me.engage]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('stances (M27)', () => {
+  it('defensive looks only within max(range, defensiveRadius); stand-ground only within range', () => {
+    const t = setup();
+    const aggressive = t.unit('swordsman', 5, 5);
+    t.unit('scout', 5 + AUTO_ENGAGE.defensiveRadius + 1, 5, 2);
+    const defensive = t.unit('swordsman', 5, 20);
+    t.world.addComponent(defensive, 'stance', 'defensive');
+    t.unit('scout', 5 + AUTO_ENGAGE.defensiveRadius + 1, 20, 2);
+    const near = t.unit('swordsman', 20, 20);
+    t.world.addComponent(near, 'stance', 'defensive');
+    const nearFoe = t.unit('scout', 20 + AUTO_ENGAGE.defensiveRadius, 20, 2);
+    const ground = t.unit('swordsman', 30, 5);
+    t.world.addComponent(ground, 'stance', 'standGround');
+    t.unit('scout', 32, 5, 2);
+    const groundArcher = t.unit('archer', 30, 30);
+    t.world.addComponent(groundArcher, 'stance', 'standGround');
+    const inRange = t.unit('scout', 30 + groundArcher.attacker!.range, 30, 2);
+    t.tick();
+    expect(aggressive.attackIntent).toBeDefined();
+    expect(defensive.attackIntent).toBeUndefined();
+    expect(targetOf(near)).toBe(nearFoe.id);
+    expect(ground.attackIntent).toBeUndefined();
+    expect(targetOf(groundArcher)).toBe(inRange.id);
+  });
+
+  it('defensive drops a chase past its shorter leash and walks back', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 10, 10);
+    t.world.addComponent(me, 'stance', 'defensive');
+    t.unit('scout', 11, 10, 2);
+    t.tick();
+    expect(me.engage).toBeDefined();
+    me.position = { tx: 10 + AUTO_ENGAGE.defensiveLeash, ty: 10 };
+    t.system.update(1);
+    expect(me.attackIntent).toBeDefined();
+    me.position = { tx: 10 + AUTO_ENGAGE.defensiveLeash + 1, ty: 10 };
+    t.system.update(1);
+    expect(me.attackIntent).toBeUndefined();
+    expect(me.moveIntent).toEqual({ target: { tx: 10, ty: 10 } });
+  });
+
+  it('stand-ground lets a target that left its range go, without moving, and answers the next one at once', () => {
+    const t = setup();
+    const me = t.unit('archer', 10, 10);
+    t.world.addComponent(me, 'stance', 'standGround');
+    const foe = t.unit('scout', 11, 10, 2);
+    t.tick();
+    expect(targetOf(me)).toBe(foe.id);
+    foe.position = { tx: 10 + me.attacker!.range + 1, ty: 10 };
+    me.movable!.path = [{ tx: 11, ty: 10 }];
+    t.system.update(1);
+    expect(me.attackIntent).toBeUndefined();
+    expect(me.movable!.path).toEqual([]);
+    expect(me.moveIntent).toBeUndefined();
+    foe.position = { tx: 12, ty: 10 };
+    t.tick();
+    expect(targetOf(me)).toBe(foe.id);
+  });
+
+  it('stand-ground steps back to its post if the fight moved it', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 10, 10);
+    t.world.addComponent(me, 'stance', 'standGround');
+    t.unit('scout', 11, 10, 2);
+    t.tick();
+    me.position = { tx: 11, ty: 11 };
+    t.system.update(1);
+    expect(me.attackIntent).toBeUndefined();
+    expect(me.moveIntent).toEqual({ target: { tx: 10, ty: 10 } });
+  });
+
+  it('a converted unit starts aggressive for its new owner', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 5, 5);
+    t.world.addComponent(me, 'stance', 'standGround');
+    convertUnit(t.world, me, 2, () => 'english');
+    expect(me.stance).toBeUndefined();
+  });
+
+  it('the stance survives new orders; an attack-move ignores it', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 5, 5);
+    t.world.addComponent(me, 'stance', 'standGround');
+    clearUnitOrders(t.world, me);
+    expect(me.stance).toBe('standGround');
+    t.world.addComponent(me, 'attackMove', { target: { tx: 30, ty: 5 } });
+    const foe = t.unit('scout', 5 + AUTO_ENGAGE.radius, 5, 2);
+    t.tick();
+    expect(targetOf(me)).toBe(foe.id);
+    me.position = { tx: 8, ty: 5 }; // chased past a stand-ground leash: an attack-move keeps the aggressive one
+    t.system.update(1);
+    expect(targetOf(me)).toBe(foe.id);
+  });
+});
+
+describe('patrol (M27)', () => {
+  const patrolling = () => {
+    const t = setup();
+    const me = t.unit('swordsman', 5, 5);
+    t.world.addComponent(me, 'patrol', { a: { tx: 5, ty: 5 }, b: { tx: 15, ty: 5 } });
+    t.world.addComponent(me, 'attackMove', { target: { tx: 15, ty: 5 } });
+    return { t, me };
+  };
+
+  it('goes back and forth between its two ends', () => {
+    const { t, me } = patrolling();
+    t.tick(1);
+    expect(me.moveIntent).toEqual({ target: { tx: 15, ty: 5 } });
+    t.world.removeComponent(me, 'moveIntent');
+    me.position = { tx: 15, ty: 5 };
+    t.tick(1);
+    expect(me.attackMove).toEqual({ target: { tx: 5, ty: 5 } });
+    t.tick(1);
+    expect(me.moveIntent).toEqual({ target: { tx: 5, ty: 5 } });
+    t.world.removeComponent(me, 'moveIntent');
+    me.position = { tx: 5, ty: 5 };
+    t.tick(2);
+    expect(me.attackMove).toEqual({ target: { tx: 15, ty: 5 } });
+    expect(me.patrol).toBeDefined();
+  });
+
+  it('fights on the way and then marches on', () => {
+    const { t, me } = patrolling();
+    t.tick(1);
+    t.world.removeComponent(me, 'moveIntent');
+    me.position = { tx: 10, ty: 5 };
+    const foe = t.unit('scout', 11, 5, 2);
+    t.tick();
+    expect(targetOf(me)).toBe(foe.id);
+    expect(me.patrol).toBeDefined();
+    t.world.remove(foe); // the foe fell
+    t.world.removeComponent(me, 'attackIntent');
+    t.tick(2);
+    expect(me.moveIntent).toEqual({ target: { tx: 15, ty: 5 } });
+  });
+
+  it('a leg that never left its start tile ends the patrol', () => {
+    const { t, me } = patrolling();
+    t.tick(1);
+    t.world.removeComponent(me, 'moveIntent'); // no way toward the far end
+    t.tick(2);
+    expect(me.patrol).toBeUndefined();
+    expect(me.attackMove).toBeUndefined();
+    expect(me.moveIntent).toBeUndefined();
+  });
+
+  it('a patrol first seen on the tile its leg turns on (a loaded save) turns instead of ending', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 15, 5);
+    t.world.addComponent(me, 'patrol', { a: { tx: 5, ty: 5 }, b: { tx: 15, ty: 5 } });
+    t.world.addComponent(me, 'attackMove', { target: { tx: 15, ty: 5 } });
+    t.tick(1);
+    expect(me.patrol).toBeDefined();
+    expect(me.attackMove).toEqual({ target: { tx: 5, ty: 5 } });
+  });
+
+  it('a patrolling unit is not idle; a new order or stop clears it', () => {
+    const { t, me } = patrolling();
+    clearUnitOrders(t.world, me);
+    expect(me.patrol).toBeUndefined();
+    expect(me.attackMove).toBeUndefined();
   });
 });

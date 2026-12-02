@@ -11,6 +11,7 @@ import { type SelectedBuildingInfo, type SelectedEntityInfo, type UiStore } from
 import { buildingThumbnail, thumbnail, unitThumbnail } from '../thumbnails';
 import { DeleteButton } from './DeleteButton';
 import { MarketPanel } from './MarketPanel';
+import { StanceButtons } from './StanceButtons';
 import { cargoLine, UnloadButton } from './UnloadButton';
 import { formatStat, playerColor, playerColorCss } from '../format';
 import { keysHint } from '../keymap';
@@ -32,13 +33,14 @@ export class SelectionPanel {
   private readonly deleteButton = new DeleteButton();
   private readonly unloadButton = new UnloadButton();
   private readonly marketPanel = new MarketPanel();
+  private readonly stanceButtons = new StanceButtons();
   private identity = '';
   private bodyKey = '';
 
   constructor(private readonly textures: Phaser.Textures.TextureManager) {
     this.portrait = el('div', { class: 'portrait empty' });
     this.body = el('div', { class: 'sel-body' });
-    const main = el('div', { class: 'sel-main' }, this.body, this.marketPanel.row, this.deleteButton.row, this.unloadButton.row);
+    const main = el('div', { class: 'sel-main' }, this.body, this.stanceButtons.row, this.marketPanel.row, this.deleteButton.row, this.unloadButton.row);
     this.root = el('div', { class: 'glass selection anim-in' }, this.portrait, main);
   }
 
@@ -46,6 +48,7 @@ export class SelectionPanel {
     const sel = state.selectedEntity;
     this.deleteButton.render(sel, state.deleteArmedId, state.deleteArmedPct);
     this.unloadButton.render(sel);
+    this.stanceButtons.render(state.selectionStance);
     this.marketPanel.render(sel, state.marketQuotes, state.resources);
     // The building portrait follows its age style, so a re-skin refreshes it.
     const identity = sel ? `${sel.kind}:${sel.id}:${sel.kind === 'building' ? (sel.textureKey ?? '') : ''}` : 'none';

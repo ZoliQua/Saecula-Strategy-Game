@@ -1,3 +1,4 @@
+import type { Stance } from '../game/engage';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { START_RESOURCES } from '../config/balance';
 import { DEFAULT_CIV } from '../config/civs';
@@ -136,6 +137,8 @@ export interface UiState {
   selectedEntity: SelectedEntityInfo | null;
   /** How many entities are selected (primary is `selectedEntity`). */
   selectionCount: number;
+  /** The selection's stance (M27): its first own fighter's, null without one (the stance buttons hide). */
+  selectionStance: Stance | null;
   placementBuilding: BuildingType | null;
   /** Wall line being dragged: segments to be built and their total wood cost. */
   wallPreview: { segments: number; wood: number } | null;
@@ -172,6 +175,7 @@ export interface UiActions {
   setResearchedTechs: (techs: readonly TechId[]) => void;
   setUniqueBuilt: (types: readonly BuildingType[]) => void;
   setSelectedEntity: (info: SelectedEntityInfo | null, count?: number) => void;
+  setSelectionStance: (stance: Stance | null) => void;
   setPlacementBuilding: (type: BuildingType | null) => void;
   setWallPreview: (preview: { segments: number; wood: number } | null) => void;
   setGameTime: (ms: number) => void;
@@ -202,6 +206,7 @@ const INITIAL: UiState = {
   uniqueBuilt: [],
   selectedEntity: null,
   selectionCount: 0,
+  selectionStance: null,
   placementBuilding: null,
   wallPreview: null,
   gameTimeMs: 0,
@@ -236,6 +241,7 @@ export function createUiStore(): StoreApi<UiStore> {
         selectionCount: count ?? (info ? 1 : 0),
         deleteArmedId: info && info.id === state.deleteArmedId ? state.deleteArmedId : null,
       })),
+    setSelectionStance: (stance) => set({ selectionStance: stance }),
     setPlacementBuilding: (type) => set({ placementBuilding: type, wallPreview: null }),
     setWallPreview: (preview) => set({ wallPreview: preview }),
     setGameTime: (ms) => set({ gameTimeMs: ms }),
@@ -267,6 +273,7 @@ export function resetUiStore(store: StoreApi<UiStore> = uiStore, resources: Read
     uniqueBuilt: [],
     selectedEntity: null,
     selectionCount: 0,
+    selectionStance: null,
     placementBuilding: null,
     wallPreview: null,
     gameTimeMs: 0,
