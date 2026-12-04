@@ -121,6 +121,8 @@ export class WallLinePlacement {
       const targetId = siteIds[Math.floor((i * siteIds.length) / builders.length)];
       if (targetId === undefined) return;
       if (b.buildCommand) this.world.removeComponent(b, 'buildCommand');
+      // A wall line is a new order: it drops the Shift build queue (M28).
+      if (b.buildQueue) this.world.removeComponent(b, 'buildQueue');
       this.world.addComponent(b, 'buildCommand', { targetId });
     });
   }

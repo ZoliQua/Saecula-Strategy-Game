@@ -9,9 +9,11 @@ import type { Entity } from '../components';
 import type { EcsWorld } from '../world';
 import { BUILDING_DEPTH_OFFSET, buildingOutlineDepth } from './renderPlacement';
 import { RALLY_FLAG, WAYPOINT_MARK } from '../../config/visual';
+import { MarkPool } from './MarkPool';
 import { playerColor } from '../../game/Player';
 import { selectionStance } from '../../game/engage';
 import { HUMAN_PLAYER_ID } from '../../config/constants';
+import { sameTypeInView, type WorldView } from '../../game/selectByType';
 
 /**
  * Manages a single-entity selection for the human player (M0 scope —
@@ -23,10 +25,10 @@ export class SelectionSystem {
   private readonly scene: Phaser.Scene;
   private readonly world: EcsWorld;
   private indicators: Phaser.GameObjects.Graphics[] = [];
-  /** The selected trainers' rally flags (M25), created on first use. */
-  private rallyFlags: Phaser.GameObjects.Graphics | null = null;
-  /** The selected units' waypoints and attack-move goals (M26), created on first use. */
-  private waypointMarks: Phaser.GameObjects.Graphics | null = null;
+  /** The selected trainers' rally flags (M25), one graphics object each (M28), created on first use. */
+  private rallyFlags: MarkPool | null = null;
+  /** The selected units' waypoints, attack-move goals and patrol ends (M26–M27), one graphics object each (M28). */
+  private waypointMarks: MarkPool | null = null;
   private lastInfoKey: string | null = null;
   /** Depth an occluded unit's ring is raised to, so it shows over what hides the unit (see UnitXRay). */
   private raisedDepth: (entity: Entity) => number | undefined = () => undefined;
@@ -135,6 +137,24 @@ export class SelectionSystem {
     return count;
   }
 
+  /**
+   * Select by type (M28): every own entity of the clicked one's type inside
+   * the view, plus `keep` (a Shift double click keeps the earlier selection).
+   * Returns how many were selected; another player's entity changes nothing.
+   */
+  selectSameTypeInView(clicked: Entity, view: WorldView, playerId: number, keep: readonly Entity[] = []): number {
+    const same = sameTypeInView(this.world, clicked, view, playerId);
+    if (same.length === 0) return 0;
+    this.clearSelection();
+    let count = 0;
+    for (const e of [...keep, ...same]) {
+      if (!e.selectable || e.selectable.selected || e.dying || !this.world.has(e)) continue;
+      e.selectable.selected = true;
+      count++;
+    }
+    return count;
+  }
+
   /** Selects exactly the entities with these ids (a side panel row); returns how many were selected. */
   selectIds(ids: readonly number[]): number {
     this.clearSelection();
@@ -201,19 +221,15 @@ export class SelectionSystem {
     }
   }
 
-  /** A small flag in the owner's colour on each selected building's rally point (M25); hidden when none. */
+  /** A small flag in the owner's colour on each selected building's rally point (M25), each at its own tile's depth (M28). */
   private drawRallyFlags(selected: readonly Entity[]): void {
-    const points = selected.filter((e) => e.building && e.rallyPoint && !e.dying);
-    if (points.length === 0) {
-      this.rallyFlags?.setVisible(false);
-      return;
-    }
-    const g = (this.rallyFlags ??= this.scene.add.graphics());
-    g.clear();
+    const pool = (this.rallyFlags ??= new MarkPool(this.scene));
+    pool.begin();
     const F = RALLY_FLAG;
-    let depth = -Infinity;
-    for (const b of points) {
-      const p = b.rallyPoint!;
+    for (const b of selected) {
+      if (!b.building || !b.rallyPoint || b.dying) continue;
+      const p = b.rallyPoint;
+      const g = pool.next(tileDepth(p) + F.depthAboveTile);
       const { sx, sy } = tileToScreen(p);
       const color = playerColor(b.owner?.playerId ?? 0);
       g.lineStyle(1.5, color, 0.9);
@@ -224,54 +240,46 @@ export class SelectionSystem {
       g.fillTriangle(sx + 1, sy - F.poleHeight, sx + 1 + F.clothWidth, sy - F.poleHeight + F.clothHeight / 2, sx + 1, sy - F.poleHeight + F.clothHeight);
       g.lineStyle(1, F.ink, 0.8);
       g.strokeTriangle(sx + 1, sy - F.poleHeight, sx + 1 + F.clothWidth, sy - F.poleHeight + F.clothHeight / 2, sx + 1, sy - F.poleHeight + F.clothHeight);
-      depth = Math.max(depth, tileDepth(p) + F.depthAboveTile);
     }
-    g.setDepth(depth);
-    g.setVisible(true);
+    pool.end();
   }
 
   /**
    * A dot in the owner's colour on each selected unit's waypoint, a red cross
    * on its attack-move goal (M26), a ring on both ends of its patrol (M27);
-   * hidden when none.
+   * each mark at its own tile's depth (M28).
    */
   private drawWaypoints(selected: readonly Entity[]): void {
-    const units = selected.filter((e) => e.unit && (e.waypoints || e.attackMove || e.patrol) && !e.dying);
-    if (units.length === 0) {
-      this.waypointMarks?.setVisible(false);
-      return;
-    }
-    const g = (this.waypointMarks ??= this.scene.add.graphics());
-    g.clear();
+    const pool = (this.waypointMarks ??= new MarkPool(this.scene));
+    pool.begin();
     const W = WAYPOINT_MARK;
-    let depth = -Infinity;
-    for (const u of units) {
+    for (const u of selected) {
+      if (!u.unit || u.dying || !(u.waypoints || u.attackMove || u.patrol)) continue;
       const color = playerColor(u.owner?.playerId ?? 0);
       for (const p of u.waypoints ?? []) {
+        const g = pool.next(tileDepth(p) + W.depthAboveTile);
         const { sx, sy } = tileToScreen(p);
         g.fillStyle(color, 1);
         g.fillCircle(sx, sy, W.dotRadius);
         g.lineStyle(1, W.ink, 0.8);
         g.strokeCircle(sx, sy, W.dotRadius);
-        depth = Math.max(depth, tileDepth(p) + W.depthAboveTile);
       }
       for (const p of u.patrol ? [u.patrol.a, u.patrol.b] : []) {
+        const g = pool.next(tileDepth(p) + W.depthAboveTile);
         const { sx, sy } = tileToScreen(p);
         g.lineStyle(2, color, 0.95);
         g.strokeEllipse(sx, sy, W.patrolRingHalf * 2, W.patrolRingHalf);
-        depth = Math.max(depth, tileDepth(p) + W.depthAboveTile);
       }
       const goal = u.attackMove?.target;
       if (goal) {
+        const g = pool.next(tileDepth(goal) + W.depthAboveTile);
         const { sx, sy } = tileToScreen(goal);
         g.lineStyle(2, W.crossColor, 1);
         g.lineBetween(sx - W.crossHalf, sy - W.crossHalf / 2, sx + W.crossHalf, sy + W.crossHalf / 2);
         g.lineBetween(sx - W.crossHalf, sy + W.crossHalf / 2, sx + W.crossHalf, sy - W.crossHalf / 2);
-        depth = Math.max(depth, tileDepth(goal) + W.depthAboveTile);
       }
     }
-    g.setDepth(depth);
-    g.setVisible(true);
+    pool.end();
   }
 
   private ensureIndicators(count: number): void {

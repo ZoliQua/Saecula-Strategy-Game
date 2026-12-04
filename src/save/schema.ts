@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PERSONALITIES } from '../config/aiPersonality';
 import { MARKET } from '../config/balance';
+import { BUILD_QUEUE } from '../config/constants';
 import type { Entity } from '../ecs/components';
 import type { MatchStatsSnapshot } from '../stats/MatchStats';
 import {
@@ -64,9 +65,10 @@ import {
  * v17 (M25): a trainer's rally point (rallyPoint).
  * v18 (M26): the human's attack-move (attackMove), queued waypoints (waypoints) and self-picked fight (engage).
  * v19 (M27): a fighter's stance (stance) and patrol (patrol).
+ * v20 (M28): a villager's queued building sites (buildQueue).
  */
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 const nonNeg = num.nonnegative();
 /** Record keys are player or team ids in decimal. */
@@ -120,6 +122,7 @@ const COMPONENT_SHAPE = {
     engage: z.object({ anchor: tile }).strict().optional(),
     stance: z.enum(['defensive', 'standGround']).optional(),
     patrol: z.object({ a: tile, b: tile }).strict().optional(),
+    buildQueue: z.array(z.number().int().nonnegative()).max(BUILD_QUEUE.max).optional(),
     research: z.object({ techId, elapsed: num, totalTime: num }).strict().optional(),
     owner: z.object({ playerId: int }).strict().optional(),
     populationCost: z.object({ amount: num }).strict().optional(),

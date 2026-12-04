@@ -119,6 +119,8 @@ export interface Entity {
   stance?: 'defensive' | 'standGround';
   /** A patrol (M27): the unit attack-moves back and forth between the two tiles. */
   patrol?: { a: TileCoord; b: TileCoord };
+  /** Sites a villager builds after its current one (M28): ids, oldest first; the human's Shift placements. */
+  buildQueue?: number[];
   /** Research in progress on this building (one at a time). */
   research?: { techId: TechId; elapsed: number; totalTime: number };
   owner?: { playerId: number };
