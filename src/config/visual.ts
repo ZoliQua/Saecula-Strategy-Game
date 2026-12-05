@@ -365,3 +365,10 @@ export const TERRAIN_STREAM = {
   decodeRetries: 2,
   retryMs: 500,
 } as const;
+
+/**
+ * The attack alert's minimap ring (M29): a red ring that grows from
+ * `minRadius` to `maxRadius` CSS px and fades, once every `periodMs`, for
+ * ALERTS.pingMs; `line` is its stroke width in CSS px.
+ */
+export const ALERT_PING = { color: 0xff4a3a, periodMs: 1000, minRadius: 2.5, maxRadius: 10, line: 1.6 } as const;

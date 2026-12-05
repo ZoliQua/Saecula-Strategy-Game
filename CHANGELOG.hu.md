@@ -23,6 +23,11 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 - **Jelek a térképen:** az útpont-, támadó mozgás-, őrjárat- és
   gyülekezőpont-jelek a saját mezőjük mélységén rajzolódnak, így egy távoli
   jel már nem kerül egy közelebbi épület elé.
+- **Támadás-riasztás:** ha egy egységedet vagy épületedet a kamerától távol
+  támadás éri, értesítés jelzi, megszólal a riasztó kürt, és a minimapen a
+  helyszínen piros gyűrű lüktet. Két külön front két riasztást ad; egy csata
+  nem ismétli magát. A `Z` (átállítható: „Ugrás a riasztásra”) a kamerát a
+  legutóbbi riasztás helyére viszi, újabb nyomásra a korábbiakra.
 - **Harci magatartás:** a kijelölés-panel a harcoló egységeidhez három
   gombot mutat. Az *Agresszív* (alapértelmezett) úgy védekezik és üldöz, mint
   eddig; a *Védekező* csak a nagyon közel jövő ellenségre támad, és hamar

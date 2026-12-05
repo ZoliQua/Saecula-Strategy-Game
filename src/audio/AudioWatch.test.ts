@@ -183,25 +183,13 @@ describe('AudioWatch', () => {
     expect(sink.keys()).toEqual(['gather_gold', 'resource_deposit', 'gather_food']);
   });
 
-  it('a human unit hit far from the camera, twice within 20 s → one notification', () => {
+  it('a human unit hit far from the camera plays its blow, not the alert horn (AttackAlerts owns it, M29)', () => {
     const { world, sink, w } = setup({ tx: 10, ty: 10 });
     const mine = unit(world, 40, 40, HUMAN);
     w.update(0);
     mine.health!.current -= 3;
     w.update(1000);
-    mine.health!.current -= 3;
-    w.update(15_000);
-    expect(sink.played.filter((p) => p.key === 'notification_attacked')).toEqual([{ key: 'notification_attacked', position: undefined }]);
-    mine.health!.current -= 3;
-    w.update(21_500);
-    expect(sink.keys().filter((k) => k === 'notification_attacked')).toHaveLength(2);
-    // Near the camera, no notice: the player is watching.
-    sink.clear();
-    const near = unit(world, 12, 10, HUMAN);
-    w.update(50_000);
-    near.health!.current -= 3;
-    w.update(50_100);
-    expect(sink.keys()).toEqual(['sword_hit']);
+    expect(sink.keys()).not.toContain('notification_attacked');
   });
 
   it('combatNear() is true for an hp drop within 8 tiles of the camera this frame only', () => {
