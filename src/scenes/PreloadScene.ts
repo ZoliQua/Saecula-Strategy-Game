@@ -1,46 +1,35 @@
 import Phaser from 'phaser';
-import { generatePlaceholderTextures } from '../iso/textures';
+import { MENU_CIV } from '../config/civs';
+import { hu } from '../i18n/hu';
+import { paintAllUnitArt, unitArt } from '../iso/art/units/UnitArt';
+import { generateArt } from '../iso/textures';
 
+/**
+ * Paints all procedural art. Painting is synchronous, so we draw the
+ * loading label first and give the browser one frame to show it.
+ */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
     super({ key: 'PreloadScene' });
   }
 
-  preload(): void {
+  create(): void {
     const { width, height } = this.scale;
-    const barBg = this.add.rectangle(
-      width / 2,
-      height / 2,
-      420,
-      28,
-      0x222222,
-    );
-    const bar = this.add.rectangle(
-      width / 2 - 208,
-      height / 2,
-      4,
-      20,
-      0x8bc34a,
-    ).setOrigin(0, 0.5);
     this.add
-      .text(width / 2, height / 2 - 40, 'Betöltés…', {
-        fontFamily: 'system-ui',
-        fontSize: '20px',
-        color: '#eeeeee',
+      .text(width / 2, height / 2, hu.loading.toUpperCase(), {
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontSize: '12px',
+        color: '#f5a857',
+        letterSpacing: 4,
       })
       .setOrigin(0.5);
-
-    this.load.on('progress', (value: number) => {
-      bar.width = 4 + 412 * value;
+    this.time.delayedCall(60, () => {
+      generateArt(this);
+      // Villagers are on screen from the first frame of the menu and the
+      // game: paint them now (this also warms up the unit rasterizer).
+      const villager = unitArt(this, 'villager', MENU_CIV, true);
+      if (villager) paintAllUnitArt(this, villager);
+      this.scene.start('MainMenuScene');
     });
-    this.load.on('complete', () => {
-      barBg.destroy();
-      bar.destroy();
-    });
-  }
-
-  create(): void {
-    generatePlaceholderTextures(this);
-    this.time.delayedCall(600, () => this.scene.start('MainMenuScene'));
   }
 }

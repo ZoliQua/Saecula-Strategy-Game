@@ -1,12 +1,12 @@
-# CLAUDE.md — Izometrikus történelmi stratégiai játék
+# CLAUDE.md — Saecula, izometrikus történelmi stratégiai játék
 
 > Ez a dokumentum Claude Code számára készült útmutató. A projekt minden
 > technikai és tartalmi döntésének itt van a forrása. Ha ellentmondás van
 > ezen dokumentum és egy ad-hoc kérés között, **kérdezz rá**, ne döntsd el
 > magad. A scope szigorú — ha egy feature nincs itt leírva, nincs benne.
 
-**Munkacím:** `IsoRTS` (a végleges név később eldől)
-**Verzió:** 0.1 — kezdeti scope dokumentum
+**Név:** **Saecula** (latin: „korszakok, évszázadok”; korábbi munkacím: `IsoRTS`)
+**Játékverzió:** 0.9.2 (lásd 7.6 és `CHANGELOG.md`)
 **Nyelv:** felhasználói felület magyar, kód és commit üzenetek angol
 
 ---
@@ -23,7 +23,7 @@ egyszerűbb scope-pal.
 
 - Egyjátékos mód AI ellenfelekkel (max 6 játékos: 1 ember + 5 AI).
 - 3 történelmi kor, amelyek között a játékos fejlődhet.
-- 8 nép, mindegyik vizuálisan megkülönböztethető építészettel.
+- 10 nép (az M21-ig 8), mindegyik vizuálisan megkülönböztethető építészettel.
 - Alapvető RTS hurok: nyersanyaggyűjtés → építés → egységek képzése →
   harc → győzelem.
 - Böngészőben, telepítés nélkül játszható.
@@ -31,11 +31,12 @@ egyszerűbb scope-pal.
 ### 1.2 Nem-cél (mit explicit NEM csinálunk)
 
 - **Multiplayer.** Nincs netkód, nincs szerver, nincs state sync.
-- **3D grafika.** Nem használunk Three.js-t, WebGL 3D-t, 3D modelleket.
-  Minden sprite-alapú 2D, izometrikus vetítéssel.
 - **Mobil touch interfész.** Desktop böngésző + egér + billentyűzet.
   (Reszponzív layout nem prioritás.)
-- **Kampány / küldetések / sztori.** Csak skirmish (szabad játék).
+- **Kampány / küldetések / sztori.** ~~Csak skirmish (szabad játék).~~
+  Az M13-tól egy rövid, egyjátékos kampány (három küldetés, lásd 9. szekció,
+  M13) a skirmish motorjára épül; hosszú sztori, átvezető videó, szerkesztő
+  továbbra sincs.
 - **Haladó hadviselés.** Nincs formáció, nincs morale rendszer, nincs
   terep-alapú harci bónusz (kezdetben).
 - **Moddolhatóság / custom content.** A játékos nem tölt be külső
@@ -45,10 +46,10 @@ egyszerűbb scope-pal.
 ### 1.3 Nem-cél, de jövőbeli bővítés opciók
 
 Ha a MVP stabil, ezek kerülhetnek be később (külön feature branch-ben):
-- Kampány mód
+- Kampány mód (M13: három küldetés)
 - Tech fa (kutatási fejlesztések)
 - Vallási egységek / konverzió
-- Tengeri egységek és vízi térképek
+- Tengeri egységek és vízi térképek (M14)
 - Mentett játék megosztása linkkel (JSON export/import)
 
 ---
@@ -66,6 +67,7 @@ Ha a MVP stabil, ezek kerülhetnek be később (külön feature branch-ben):
 | **Zustand** | `^4.5` | UI state (HUD, menük) — NEM játékállapot |
 | **pathfinding** | `^0.4.18` | A* implementáció kezdéshez |
 | **localforage** | `^1.10` | IndexedDB wrapper mentésekhez |
+| **zod** | `^3.23` | Mentés és beállítások futásidejű validációja (7.2) |
 
 ### 2.2 Dev stack
 
@@ -75,8 +77,6 @@ Ha a MVP stabil, ezek kerülhetnek be később (külön feature branch-ben):
 
 ### 2.3 Kiegészítő döntések
 
-- **NINCS React.** A UI Phaser DOM elementekkel vagy saját HTML overlay-jel
-  készül. React + Phaser kombó felesleges komplexitás egy ilyen projektnél.
 - **NINCS Redux.** A játékállapotot az ECS világ tárolja, a UI állapotot
   Zustand.
 - **NINCS backend.** Minden kliensoldalon fut.
@@ -86,7 +86,7 @@ Ha a MVP stabil, ezek kerülhetnek be később (külön feature branch-ben):
   ### 2.4 Github és követés
 
   - Minden nagyobb lépésnél commit és push gitbem majd githubra.
-  - Remote repo: https://github.com/ZoliQua/Strategy-Game
+  - Remote repo: https://github.com/ZoliQua/Saecula-Strategy-Game
 
 ---
 
@@ -169,7 +169,7 @@ válnak elérhetővé.
 
 ### 4.2 Népek (nations)
 
-Nyolc nép, mindegyiknek **saját építészeti stílusa**:
+Tíz nép (az M21-ig nyolc), mindegyiknek **saját építészeti stílusa**:
 
 | Nép | Angol név | Építészeti karakter |
 |---|---|---|
@@ -181,10 +181,12 @@ Nyolc nép, mindegyiknek **saját építészeti stílusa**:
 | Olasz | Italian | Reneszánsz, árkádok, terrakotta |
 | Orosz | Russian | Hagymakupolás, gerenda-ház, fenyő |
 | Finn | Finnish | Északi fa, tőzeges tető, zord |
+| Lengyel | Polish | Téglagótika, attikás reneszánsz (M21) |
+| Oszmán | Ottoman | Sávos fal, ólomkupolák, minaretek (M21) |
 
 **Minden nép minden kort megél** — azaz a magyar római kora és a magyar
-középkora különböző megjelenésű. Összesen tehát: **8 nép × 3 kor = 24
-egyedi architekturális készlet.**
+középkora különböző megjelenésű. Összesen tehát: **10 nép × 3 kor = 30
+egyedi architekturális készlet** (az M21-ig 8 × 3 = 24).
 
 ⚠️ **Art budget figyelmeztetés:** ez egyedül az épületekre ~240+ sprite.
 A MVP fázisban (lásd 9. szekció) csak 2 néppel és 1 korral indulunk.
@@ -198,7 +200,9 @@ hozzáadhatunk:
 - 1 egyedi bónusz / nép (pl. olasz: +10% építési sebesség)
 - 1 egyedi épület / nép
 
-A MVP-ben ezek nincsenek, minden nép statisztikailag azonos.
+A MVP-ben ezek nincsenek, minden nép statisztikailag azonos. Az M8-tól
+minden népnek van 1 egyedi egysége és 1 népbónusza (lásd 9. szekció, M8);
+egyedi épület továbbra sincs.
 
 ### 4.4 Egységek
 
@@ -214,13 +218,25 @@ Középkor:
 - `knight` — Lovag. Erős, gyors közelharci.
 - `pikeman` — Lándzsás. Lovasság-ellenes.
 - `crossbowman` — Számszeríjász. Erősebb távolsági.
+- `monk` — Szerzetes. Nem harcol: gyógyít és ellenséges egységet térít (M11).
 
 Felvilágosodás:
 - `musketeer` — Muskétás. Távolsági, új erősségi osztály.
 - `cannon` — Ágyú. Épület-romboló, lassú.
 - `cavalry` — Lovasság. Gyors mozgó közelharci.
 
-**Egyedi (nép-specifikus) egységek:** MVP-ben nincsenek. Későbbi fázis.
+Hajók (M14, a kikötő képzi, csak vízen járnak):
+- `fishing_boat` — Halászhajó. Halrajból gyűjt ételt.
+- `transport` — Szállítóhajó. Legfeljebb 5 szárazföldi egységet visz.
+- `galley` — Gálya. Távolsági hadihajó.
+- `frigate` — Fregatt (3. kortól). Ágyús, épület- és hajóromboló.
+
+Játékmódhoz kötött (M19):
+- `king` — Király. Csak Királygyilkos módban, játékosonként egy; nem képezhető,
+  nem harcol.
+
+**Egyedi (nép-specifikus) egységek:** MVP-ben nincsenek. Az M8-ban
+népenként egy, amely a nép egyik alap egységét váltja le (lásd M8).
 
 ### 4.5 Épületek
 
@@ -238,6 +254,9 @@ Felvilágosodás:
 - `blacksmith` — Kovácsműhely. Egység-fejlesztések. (2×2, 2. kortól)
 - `tower` — Őrtorony. Defenzív. (1×1)
 - `wall` — Fal. Defenzív, 1-tile szegmensek.
+- `monastery` — Kolostor. `monk` képzése. (3×3, 2. kortól, M11)
+- `foundry` — Ágyúöntöde. `cannon` képzése. (3×3, 3. kortól)
+- `dock` — Kikötő. Hajókat képez, a halat fogadja. (3×3, a parton, M14)
 - `wonder` — Csoda. Győzelmi feltétel (3. kortól, csak 1 építhető). (4×4)
 
 ### 4.6 Nyersanyagok
@@ -267,6 +286,9 @@ Három lehetőség (kezdetben csak az első):
 3. **Time** (idő): 60 perc után a legnagyobb pontszám nyer.
 
 MVP-ben csak a Conquest élvez prioritást.
+
+Az M19-től két további, önállóan választható mód: **Királygyilkos** és
+**A domb ura** (lásd 9. szekció, M19).
 
 ---
 
@@ -420,9 +442,15 @@ Cél: egy JSON, ami teljesen visszaállítja a játékot. Séma versionelt.
 ## 6. Projekt struktúra
 
 ```
-IsoRTS/
+Saecula-Strategy-Game/
 ├── CLAUDE.md                    ← ez a fájl
-├── README.md
+├── README.md / README.hu.md     ← angol és magyar leírás (tartalmuk egyezik)
+├── CHANGELOG.md / CHANGELOG.hu.md
+├── CONTRIBUTING.md / CONTRIBUTING.hu.md
+├── CODE_OF_CONDUCT.md / CODE_OF_CONDUCT.hu.md
+├── CONTRIBUTORS.md
+├── LICENSE                      ← MIT
+├── .github/                     ← CI (lint, típus, teszt, build), issue- és PR-sablonok
 ├── package.json
 ├── tsconfig.json                ← strict: true
 ├── vite.config.ts
@@ -445,47 +473,88 @@ IsoRTS/
     ├── config/
     │   ├── game.ts              ← Phaser config
     │   ├── constants.ts         ← TILE_WIDTH, MAX_PLAYERS, stb.
-    │   └── balance.ts           ← stat konstansok
+    │   ├── balance.ts           ← stat konstansok (egyetlen forrás)
+    │   ├── civs.ts              ← nép-regiszter (CIV_DEFS: elérhetőség, kor-stílusok, címer)
+    │   ├── aiMaster.ts          ← Mesteri AI hangolása
+    │   ├── aiPersonality.ts     ← AI-személyiségek
+    │   ├── audio.ts             ← hang- és zene-konstansok
+    │   └── visual.ts            ← világítás, napszak, árnyék (csak megjelenés)
     ├── scenes/
     │   ├── BootScene.ts
     │   ├── PreloadScene.ts
     │   ├── MainMenuScene.ts
     │   ├── GameSetupScene.ts
-    │   ├── GameScene.ts
+    │   ├── GameScene.ts         ← életciklus, bekötés, rendszersorrend
     │   ├── HUDScene.ts
-    │   └── PauseScene.ts
+    │   ├── PauseScene.ts
+    │   └── game/                ← GameScene segédmodulok (input, építés, bootstrap, rendszerek)
     ├── ecs/
     │   ├── world.ts             ← Miniplex world létrehozás
     │   ├── components/          ← komponens interfészek
     │   ├── systems/             ← rendszer függvények
     │   └── archetypes/          ← entitás factory-k
+    ├── game/                    ← Player, PlayerManager, VictoryChecker, technológiák
     ├── iso/
+    │   ├── art/                 ← procedurális grafika (terep, épület, egység, dekor)
+    │   │   ├── architecture/    ← épület-festők koronként (ArchStyle, stíluscsaládok)
+    │   │   │   ├── kits/        ← népek közös díszítő-készletei (favázas rács, lépcsős oromzat, hagymakupola…)
+    │   │   │   ├── families/    ← több nép által használt festőcsaládok (tudor, georgian) és közös kellékeik
+    │   │   │   ├── hungarian/   ← magyar egyedi épület (Végvár; a magyar korstílusok a hungarianStyles.ts-ben)
+    │   │   │   ├── english/     ← angol építészet (romano-brit, Tudor/normann, georgiánus, gótikus katedrális)
+    │   │   │   ├── german/      ← német (limes, Fachwerk, Backstein, speyeri császári dóm)
+    │   │   │   ├── french/      ← francia (gallo-római, loire-i gótika, klasszicizmus, versailles-i palota)
+    │   │   │   ├── spanish/     ← spanyol (hispániai udvarház, mudéjar, gyarmati barokk, Alhambra)
+    │   │   │   ├── italian/     ← olasz (etruszk-római insula, komuna-tornyok, reneszánsz, firenzei dóm)
+    │   │   │   ├── russian/     ← orosz (izba, moszkvai sátortető, péteri barokk, Szent Vazul)
+    │   │   │   └── finnish/     ← finn (tőzegtetős faház, gránit, gusztávi, petäjävesi fatemplom)
+    │   │   ├── units/           ← egység-rig és -festés; népenkénti megjelenés (alap + felülírás)
+    │   │   │   ├── english/     ← angol egységviselet (Szent György-kereszt, sallet, hosszúíj)
+    │   │   │   └── <nép>/       ← a többi nép viselete (german, french, spanish, italian, russian, finnish)
+    │   │   ├── walls/           ← falstílusok koronként
+    │   │   │   ├── kits/        ← népek közös fal-készletei (sáncos cölöpfal, csillagerőd, alapformák)
+    │   │   │   ├── english/     ← angol falak (cölöpsánc, normann kőfal, tégla csillagerőd)
+    │   │   │   └── <nép>/       ← a többi nép falai (german, french, spanish, italian, russian, finnish)
+    │   │   └── lighting/        ← világítási szerződés (normal map-ek, fény, árnyék)
     │   ├── coordinates.ts       ← tile ↔ screen konverzió
     │   ├── depth.ts             ← rajzolási sorrend
     │   └── picking.ts           ← egérrel tile választás
     ├── map/
     │   ├── TileMap.ts
     │   ├── generator.ts         ← véletlen térkép generátor
+    │   ├── generators/          ← térképsablonok (template-enként egy generátor)
     │   └── pathfinding.ts       ← A* wrapper
     ├── ai/
     │   ├── AIPlayer.ts
+    │   ├── perception.ts        ← az AI látószöge (amit a játékos is látna)
+    │   ├── economy.ts           ← AI gazdasági számítások
     │   ├── strategies/          ← AI stratégia modulok
-    │   └── decisions.ts         ← döntési függvények
+    │   └── decisions/           ← döntési függvények
     ├── ui/
     │   ├── store.ts             ← Zustand UI store
     │   ├── HUD.ts
     │   ├── Minimap.ts
-    │   └── panels/
+    │   ├── panels/
+    │   └── screens/             ← főmenü, játék vége (DOM overlay)
+    ├── campaign/                ← küldetések, célok, kampány-előrehaladás (M13)
     ├── save/
     │   ├── schema.ts            ← TS típusok a save-hez
     │   ├── serializer.ts        ← ECS → JSON
     │   ├── deserializer.ts      ← JSON → ECS
     │   ├── storage.ts           ← localforage wrapper
     │   └── migrations/          ← verzió-migrációk
+    ├── stats/                   ← pontszám, meccs-statisztika, játéknapló (IndexedDB)
+    ├── audio/
+    │   ├── AudioManager.ts      ← hangkezelő: zene, SFX, hangerő-csatornák, pozicionális hang
+    │   ├── sfx/                 ← procedurális hangeffektek (szintézis, katalógus, hangkorlát)
+    │   └── music/               ← generatív, koronkénti zene (zeneszerző, sorrendező, rendező)
     ├── i18n/
     │   └── hu.ts                ← magyar szövegek
     └── types/
         └── index.ts             ← globális típusok (CivId, UnitType, stb.)
+
+docs/                            ← tervek és specifikációk (plans/specs)
+scripts/perf/                    ← mérőszkriptek (textúra-memória, képkockaidő; Playwright, M10)
+scripts/smoke/                   ← böngészős smoke-szkriptek (fej nélküli Chrome, CDP; függőség nélkül, 0.9.1)
 ```
 
 ---
@@ -521,9 +590,28 @@ IsoRTS/
 
 ### 7.5 Git
 
-- Branch: `main` + feature branchek (`feat/pathfinding`, `fix/depth-sort`).
+- Branch: `main` (alapértelmezett, mindent tartalmaz) + feature branchek
+  (`feat/pathfinding`, `fix/depth-sort`), mindig a `main`-ből indítva.
 - Commit: conventional commits (`feat:`, `fix:`, `refactor:`, `docs:`).
 - Minden feature branch PR-ban megy main-be (még ha szólómunka is).
+
+### 7.6 Verziózás és a név
+
+- **Név:** a játék neve **Saecula**; a felhasználónak látható minden helyen
+  (cím, főmenü, HUD, export-fájlnév, dokumentumok) ez szerepel, a `hu.title`
+  az egyetlen forrás a UI-ban.
+- **Belső tároló-kulcsok maradnak** (`isorts` IndexedDB, `isorts.settings.v1`
+  localStorage): átnevezésük elveszítené a játékosok mentéseit, beállításait
+  és meccsnaplóját. Nem láthatók, ezért nem nevezzük át őket.
+- **SemVer** (`MAJOR.MINOR.PATCH`), 1.0 előtt: új milestone vagy nagyobb
+  funkciócsomag → MINOR, csak javítás → PATCH. A jelenlegi verzió **0.9.2**.
+- A verzió egyetlen forrása a `package.json` `version` mezője; a játék a
+  `src/config/version.ts` `APP_VERSION`-jén át mutatja (főmenü lábléc).
+- Kiadáskor: `CHANGELOG.md` és `CHANGELOG.hu.md` frissítése (Keep a Changelog
+  formátum), `package.json` verzió, `chore(release): vX.Y.Z` commit a
+  `main`-en, `vX.Y.Z` git tag és GitHub release a changelog szakaszával.
+- A dokumentumok angolul és magyarul is megvannak (`*.md` és `*.hu.md`);
+  változáskor mindkettőt frissíteni kell.
 
 ---
 
@@ -533,6 +621,19 @@ IsoRTS/
 
 **MVP-ben placeholder art.** Kraftpix, Itch.io, OpenGameArt ingyenes
 sprite packek. A végleges art külön milestone.
+
+**Vizuális átdolgozás (feat/visual-overhaul):** ingyenes (CC0) asset
+packok és AI által generált grafika (csempék, épületek, egységek) is
+használható. Jelenleg minden grafika procedurálisan, kódból generált
+(`src/iso/art/`), külső bináris asset nincs. Ha külső asset kerül be,
+a licence a `public/assets/CREDITS.md`-ben rögzítendő. A UI irány:
+sötét, meleg tónusú üveg panelek (DOM overlay a canvas fölött),
+borostyán kiemelőszín, Inter + Cinzel betűk, dinamikus (animált)
+megjelenés.
+
+**Világítás:** a világ grafikája Phaser Light2D-vel van megvilágítva,
+procedurálisan generált normal map-ekkel. Lassú napszak-ciklus és vetett
+árnyékok adnak mélységet a képnek.
 
 ### 8.2 TexturePacker atlaszok
 
@@ -564,6 +665,11 @@ A preload-ban Phaser `load.atlas()` tölti be.
 
 **Javaslat:** MVP-ben (1) palette swap + (2) egyszerű overlay. A (3)
 stretch goal.
+
+**M4 döntés:** a nép-regiszter TypeScriptben van (`src/config/civs.ts`,
+`CIV_DEFS`), nem `civs.json`-ban (típusos, nincs loader / zod felület). Az
+angol nép a palette swap + overlay fölött saját sziluetteket is kap, ahol
+olcsó (lásd 9. szekció, M4).
 
 ---
 
@@ -605,18 +711,2164 @@ bontjuk, minden fázis végén játszható (vagy legalább futó) build.
 ### M4 — Multi-civ support (2 nép)
 - Második nép (angol), palette swap + overlay
 - Civ választó a GameSetupScene-ben
-- Architektúra-rendszer: `civs.json`-ból tölti be a sprite overrideokat
+- Architektúra-rendszer: a nép-regiszter (`src/config/civs.ts`, `CIV_DEFS`)
+  adja meg népenként és koronként az építészeti stílust, a fal-stílust és az
+  egység-kinézetet (nem `civs.json`).
+- Tervezési döntések (részletek: `docs/superpowers/plans/2026-10-27-m4-multi-civ.md`):
+  - Palette swap + overlay fölött saját sziluettek (tetőhajlás, oromzat,
+    kémény, favázas szerkezet, tornyok); a magyar kinézet pixelre azonos marad.
+  - Angol korok: római kori brit (szürke kő, meredek nád/pala), Tudor/normann
+    (favázas emelet, meredek cseréptető, téglakémények), georgiánus (vörös
+    tégla, fehér ablakok, palatető); csoda: gótikus katedrális; falak: cölöpsánc
+    → szürke kőfal → tégla bástya.
+  - Egységek: azonos váz és felszerelés; a nép a színpalettát, a címert és
+    néhány sisak/pajzs változatot határozza meg. A csapatszín-maszk marad a
+    tulajdonos jelölése.
+  - Ki melyik nép: az ember a beállításban választ (Magyar / Angol); az AI
+    népe „Vegyes” (alapértelmezés, mag alapján keverve) / Magyar / Angol,
+    a `GameSetupConfig`-ban tárolva.
+  - Textúra-keret: csak a meccsen szereplő népek grafikája készül el, és
+    csak az marad memóriában; a nép-függő textúra-kulcsok `~c<nép>` szegmenst
+    kapnak. A ≤ 256 MB GPU keret továbbra is köt.
 
 ### M5 — Skálázás teljes 8 népre
-- Iteratív bővítés: civ-enként külön branch
-- Egyszerűsített art pipeline
+- A maradék hat nép, ebben a sorrendben: német, francia, spanyol, olasz,
+  orosz, finn. **Csak vizuális különbség** (4.3): egyedi egységek és
+  népbónuszok NEM részei az M5-nek (a PROGRAM_TERV.md erről szóló M5 sorai
+  későbbi stretch goal-ok).
+- Népenként: 3 kor építészeti stílusa (a 4.2 karakter római kori,
+  középkori és felvilágosodás kori értelmezése), saját Csoda, koronként
+  saját falstílus (olcsó esetben meglévő fal-készlet a nép anyagaival),
+  saját egység-kinézet (paletta, címer, koronként legalább egy erős
+  sziluett-jel: fejfedő, pajzs vagy fegyver-változat). Minden nép
+  **sziluettben** is felismerhető legyen játék-zoomon (~1,0), ne csak
+  színben.
+- Csodák: német — román stílusú császári dóm két toronypárral (Speyer);
+  francia — barokk palota (Versailles); spanyol — mór palota árkádos
+  udvarral és toronnyal (Alhambra); olasz — reneszánsz kupolás dóm
+  kampanilével (Firenze); orosz — hagymakupolás székesegyház (Szent
+  Vazul); finn — fa kereszt-alaprajzú templom zsindelyes sátortetővel
+  (Petäjävesi).
+- Egyszerűsített art pipeline: népenként és koronként döntünk — meglévő
+  festőcsalád `ArchStyle` paraméterekkel és díszítő-készletekkel (olcsó),
+  vagy saját család, ahol a sziluett megköveteli (orosz hagymakupola, finn
+  tőzeg- és zsindelytető, spanyol lapos tető és udvar, olasz árkád és
+  kupola). Az olcsó utat a német nép bizonyítja először. A legalább két
+  nép által használt festő a `src/iso/art/architecture/kits/` mappába
+  kerül.
+- Belépő feladatok az új népek előtt: (1) N-nép textúra-keret — a csak AI
+  népek egységlapjai koronként készülnek (a későbbi korok lapjai a
+  háttérsorban, a tulajdonos korváltásakor), láthatatlan alap-albedó nincs,
+  az egységlapok képkockánként tömörítve, a falak csak a használt korokban
+  maradnak; (2) bővítési felület — sisak/pajzs/fegyver és címer-töltet
+  regiszterben (a közös `gear.ts` nem importál népet), a nép-előnézetből
+  csak a data URL marad, és egy teszt őrzi, hogy népazonosító csak a
+  megengedett fájlokban szerepel.
+- Új nép felvételének ellenőrzőlistája (megosztott festőt csak opcionális
+  kapcsolóval érint: egy közös család új, alapból kikapcsolt `StyleKits`
+  mezőt kaphat, ha a magyar, az angol és a korábbi népek rögzítései
+  változatlanok maradnak):
+  1. `src/types/index.ts`: a `CivId` unió; `src/config/civs.ts`: az
+     id-uniók (`ArchStyleId`, `WallStyleId`, `UnitLookId`) és a nép
+     `CIV_DEFS` sora (`available: true` csak akkor, ha a nép teljesen kész).
+  2. `src/iso/art/architecture/<nép>/`: stílusok (`dropHiddenGlows: true`),
+     festők, Csoda, címer-töltet; egy-egy sor a `registry.ts`-ben és a
+     `charges.ts`-ben; saját festőcsaládnál egy `ArchFamily` tag és a család
+     készlet-interfésze (pl. `CourtyardKits`) a `style.ts`-ben. A legalább
+     két nép által használt festő a `architecture/kits/` mappába kerül.
+  3. `src/iso/art/walls/<nép>/`: falstílusok; egy sor a `wallStyles.ts`-ben.
+  4. `src/iso/art/units/<nép>/`: kinézet, felszerelés, anyagok; egy-egy sor
+     a `looks.ts`-ben és a `gearRegistry.ts`-ben, és a nép felszerelés- és
+     töltet-táblái a `src/iso/art/registryIds.test.ts` forráslistáiban.
+  5. `src/i18n/hu.ts`: a nép neve és egysoros leírása.
+  6. Rögzítő tesztek (draw-log hash) a nép mappáiban épületre, falra és
+     egységre (`pinBuildings` / `pinWalls` / `pinUnits`,
+     `src/iso/art/testing/pinnedArt.testkit.ts`); a magyar, az angol és a
+     korábbi népek rögzítései változatlanok maradnak. A
+     `src/config/civSurface.test.ts` őrzi, hogy népazonosító csak a fenti
+     fájlokban szerepel, az `allCivsGlows.test.ts`, hogy nincs takart
+     ablakfény.
+- Ágak: a belépő feladatok a `feat/M5-eight-civs` ágon; népenként külön ág
+  (`feat/M5-<nép>`), mindig az előző nép ágának végéről (egymásra épülő
+  ágak); a zárófeladat a `feat/M5-eight-civs` ágon fut, a finn ágra
+  előretekerve.
+- Keret (10.): ≤ 256 MB textúra-memória (csak textúrák, WebGL framebufferek
+  nélkül) a legrosszabb elérhető esetben: 128×128 Szigetek, 6 játékos,
+  6 különböző nép; minden további nép legfeljebb ~1 s betöltési többletet
+  okoz.
+- **Állapot: kész (2026-10-28).** Mind a 8 nép játszható (`available: true`).
+  Mérve: 6 különböző nép 242,3 MB, a hat legnehezebb nép 247,5 MB, az M4
+  két népes eset 160,6 MB; képkocka-CPU p95 7,4 ms (96×96, 4 játékos,
+  4 nép); népenként +0,3–0,5 s betöltés; bundle 0,64 MB gzip. Őrzi a
+  `src/ai/strategies/eightCivs.sim.test.ts` és a `src/iso/art/allCivsArt.test.ts`.
 
 ### M6 — Polish és jövőbeli bővítések
-- Több AI nehézségi szint
-- Mentés/betöltés teljes funkcionalitással
-- Audio (zene, SFX)
-- Csoda-győzelem
-- Beállítások (hangerő, billentyű-mapping)
+- Mentés/betöltés (5.4): `src/save/` (séma, szerializáló, visszatöltő,
+  tároló, migrációk), `schemaVersion` 1, zod-validáció; 5 kézi hely
+  (`save:1`…`save:5`) és automatikus mentés 5 játékpercenként
+  (`save:auto`). A mentés az ECS-en kívüli állapotot is tartalmazza
+  (játékosok, köd, kamera, óra, napszak, az AI-k belső állapota és
+  véletlengenerátora); textúrát soha. Sérült vagy újabb verziójú mentés
+  magyar hibaüzenetet ad, sosem omlik össze.
+- Szünet menü (Esc, `PauseScene`): folytatás, mentés, betöltés,
+  beállítások, kilépés a főmenübe; a játékidő áll.
+- Audio, procedurálisan, külső fájl nélkül (`src/audio/`): `AudioManager`
+  (PROGRAM_TERV 12.4), SFX-katalógus (12.3), pozicionális hang (10 tile-on
+  túl és ködben néma), egyidejű hangok korlátja, generatív koronkénti zene
+  (menü, két nyugodt hangulat 3 s áttűnéssel, harci zene a kamera közelében
+  zajló harcra, 10 s után vissza, győzelmi és vereség-zárás). Hang csak az
+  első felhasználói mozdulat után. A hangkulcsok fájlnév-szerűek: később
+  CC0 OGG cserélheti őket a hívók módosítása nélkül.
+- Beállítások (főmenüből és a szünetből): fő-, zene-, SFX- és
+  értesítés-hangerő 0–100 %, némítás, a kamera-billentyűk átállítása (az
+  Esc és a nyilak fixek), alapértelmezés visszaállítása; `localStorage`.
+- Csoda-győzelem (4.8 #2): a kész Csodát 10 percig megtartó játékos nyer.
+  Beállítás: „Hódítás” / „Hódítás vagy Csoda” (alapértelmezett). A HUD
+  minden álló Csoda visszaszámlálóját mutatja; az AI (Közepestől) épít
+  Csodát, és az ellenséges Csodát elsőként támadja.
+- AI: új „Mesteri” szint a Nehéz fölött (jobb gazdasági időzítés, korábbi
+  korváltás, vegyes sereg, többirányú támadás, csalás nélkül) és
+  AI-személyiségek (rohamozó / gazdálkodó / védekező), a magból
+  választva; a játék végi statisztika mutatja őket.
+- Nem része: időgyőzelem, oktató mód, további nyelvek, kampány,
+  multiplayer, egyedi egységek és népbónuszok.
+- Keret (10.): ≤ 256 MB textúra-memória (distinct6, heavy6), ≤ 226 MB a
+  twoCivM4 esetben, 60 FPS 96×96-on 4 játékossal, < 2 MB gzip csomag. A 256 MB-ot
+  1280×720-as nézetben, 1,2-es és 0,5-ös nagyításon mérjük (az M4–M5 protokoll);
+  a 0,65–1,0 nagyítási sávban a terep-gyorsítótár kb. 13 MB-tal többet tart
+  (mérve 6 néppel 256,9–264,2 MB), nagy, nagy felbontású (hi-DPI) ablakon még
+  többet — egy köztes terep-felbontási szint későbbi feladat.
+- **Állapot (2026-10-29):** kész — mentés és betöltés (automatikus mentéssel),
+  szünet menü, beállítások, procedurális hang és zene, Csoda-győzelem, Mesteri
+  AI és személyiségek. Mérve — textúra-memória (1280×720-as nézet): 6 különböző
+  nép 245,9 MB, a hat legnehezebb nép 243,5 MB, az M4 két népes eset 158,5 MB, a
+  betöltött 6 népes mentés (1,2,3,1,2,3. kor) csúcsa 250,8 MB; a teljes
+  böngészőablakban (1728×963): képkocka-CPU p95 6,5 ms hanggal (96×96, 4 játékos),
+  egy 128×128-as, 6 játékosos mentés betöltése ~8 s; nézetmérettől függetlenül:
+  legfeljebb 292 entitás (6 játékos), bundle 0,71 MB gzip, a fenti mentés 0,44 MB
+  JSON, mentése ~6–11 ms.
+
+### M7 — Playtest-javítások és kezelhetőség
+Az első teljes játék (2026-10-29) hibalistája és kérései. Ág: `feat/M7-playtest`.
+- **Beragadó egységek (hiba):** egység sosem kerülhet tartósan járhatatlan
+  mezőre. Épületalap lerakásakor a területén álló egységek a legközelebbi
+  szabad mezőre lépnek; a mozgó egység, amelynek következő lépése közben
+  járhatatlanná vált, újratervez; a járhatatlan mezőről induló útkeresés
+  előbb kilép a legközelebbi szabad mezőre. A két egymás melletti falusi
+  beragadását reprodukálni kell, és meg kell keresni a valódi okát. Egy hosszú
+  AI-szimuláció őrzi, hogy egyetlen egység sem ragad be.
+- **Segítség az építésben:** a kijelölt falusi jobb klikkje (vagy a beállított
+  parancs-gesztusa) a saját félkész épületre építésre küldi.
+- **Környezetfüggő kurzor:** a kurzor jelzi, mit tesz a kijelölt egység,
+  ha a mezőre küldöd: mozgás, fa (fejsze), arany (csákány), étel (kosár),
+  építés (kalapács), támadás (kard), tiltott hely. Saját SVG kurzorok, külső
+  fájl nélkül.
+- **Érintőpad és egér:** két ujjas húzás a térképet mozgatja, csippentés
+  (pinch, a böngészőben `ctrlKey` görgetés) nagyít; az egérgörgő nagyít.
+  A beállításban: „Görgetés”: automatikus / nagyítás / mozgatás.
+- **Irányítás a beállításokban:** a beállítás két lapra oszlik: „Hang” és
+  „Irányítás”. Az Irányításban: a parancs gesztusa (a jobb klikk mindig él,
+  mellé választható: Ctrl+klikk, alapértelmezett / Cmd+klikk / Alt+klikk /
+  nincs), a görgetés módja és az átállítható billentyűk (a kamera mellett: haza,
+  pontszám-panel, falusi-panel, fejlődési fa, épület törlése).
+- **Épület törlése:** a kijelölt saját épület törölhető (gomb a kijelölés
+  panelen, `Delete` billentyű, megerősítéssel). Félkész épületnél, legfeljebb 50 %
+  készültségig a költség egy része visszajár: `round((1 − p) × 80)` százalék, ahol
+  `p` a készültség (0 % → 80 %, 49 % → 41 %, 50 % → 40 %), erőforrásonként
+  kerekítve. 50 % fölött és kész épületnél nincs visszatérítés.
+- **Fejlődési fa:** a szünet menü „Fejlődési fa” pontja korok szerint mutatja,
+  mi mikor válik elérhetővé (épületek, egységek és melyik épület képzi őket,
+  fejlesztések, a korváltás ára); a játékos jelenlegi kora kiemelve.
+- **Jobb oldali panel (váltható):** „Pontszám” nézet — minden játékos
+  pontszáma, élőben (AoE-szokás: az ellenfelek pontszáma is látszik);
+  „Falusiak” nézet — hány falusi gyűjt ételt, fát, aranyat, hány épít, hány
+  tétlen; egy sorra kattintva azok a falusiak kijelölődnek. A felső sáv
+  népesség-számlálójára kattintva a panel a Falusiak nézetre vált.
+  Pontszám = összegyűjtött nyersanyag / 10 + elpusztított ellenséges egységek
+  és épületek ára / 10 + álló, kész saját épületek ára / 10 + korbónusz
+  (középkor 300, felvilágosodás 800). A mentés a statisztikát is tartalmazza
+  (`schemaVersion` 2, migrációval).
+- **Kamera-gombok:** „Haza” gomb (és billentyű): a nézetet a saját
+  városházára igazítja, ismételt nyomásra a következő városházára lép. A
+  térkép-panelen nagyító és kicsinyítő gomb.
+- **Játéknapló és statisztika:** minden befejezett (győzelem, vereség vagy
+  kilépés) meccs összefoglalója a helyi IndexedDB-be kerül (`isorts` /
+  `matches`, legfeljebb 200, a legrégebbi esik ki): beállítás, időtartam,
+  eredmény, játékosonkénti végső pontszám és bontása, percenkénti
+  idővonal. Főmenü „Statisztika” képernyő: korábbi meccsek, összesítések
+  (győzelmi arány, átlagos hossz, nép és nehézség szerint), JSON export.
+  Csak helyben, szerver nincs.
+- **Zene:** dinamikusabb — ritmikus réteg, a hangerő és a sűrűség a játék
+  intenzitásával nő, változatosabb frázisok és tempó.
+- Nem része: épületjavítás, egyedi egységek, multiplayer, online statisztika.
+- Keret (10.): az M6 keretei változatlanok.
+- **Állapot (2026-10-29):** kész — beragadó egységek javítása, segítség az
+  építésben, környezetfüggő kurzor, érintőpad és irányítás-beállítások,
+  épülettörlés visszatérítéssel, fejlődési fa, jobb oldali panel (pontszám,
+  falusiak), kamera-gombok, játéknapló és statisztika, dinamikusabb zene.
+  Mérve — textúra-memória (1280×720-as nézet): 6 különböző nép 245,9 MB, a hat
+  legnehezebb nép 243,5 MB, az M4 két népes eset 158,5 MB, a betöltött 6 népes
+  mentés csúcsa 250,8 MB (mind azonos az M6-tal); a teljes böngészőablakban
+  (1728×963): képkocka-CPU p95 7,1–8,0 ms hanggal (96×96, 4 játékos; ugyanabban
+  a terhelt munkamenetben az M6 kódja 7,4–7,9 ms, tehát nincs visszaesés), egy
+  128×128-as, 6 játékosos mentés betöltése ~8 s; nézetmérettől függetlenül:
+  legfeljebb 329 entitás (6 játékos), bundle 0,73 MB gzip, a fenti mentés
+  0,44 MB JSON (`schemaVersion` 2), mentése ~6–15 ms; a hosszú AI-szimulációk
+  (`src/ai/strategies`) 25 s alatt futnak le.
+
+### M8 — Egyedi egységek és népbónuszok
+A 4.3 első két pontja. Ág: `feat/M8-unique-units`. Változat: 0.3.0.
+- **Leváltás, nem bővítés:** minden nép egyedi egysége a nép egyik alap
+  egységét váltja le — ugyanabban az épületben, ugyanabban a korban képzik,
+  és az a nép az alap egységet nem képezheti. Népenként így 10 egységlap
+  marad, a textúra-keret (10.) nem nő. Az AI a hadsereg-keverékben az alap
+  egység helyett a nép saját változatát képzi.
+- **Egyedi egységek** (új `UnitType`, saját statisztika a `balance.ts`-ben,
+  saját kinézet a nép `units/<nép>/` mappájában, legalább egy erős sziluett-jel):
+
+  | Nép | Egység (`UnitType`) | Leváltja | Kor | Szerep |
+  |---|---|---|---|---|
+  | Magyar | Huszár (`hussar`) | `knight` | 2 | gyorsabb, olcsóbb, könnyebb páncél; portyázó |
+  | Angol | Hosszúíjász (`longbowman`) | `crossbowman` | 2 | +2 lőtáv, kicsit lassabb képzés |
+  | Német | Landsknecht (`landsknecht`) | `pikeman` | 2 | kétkezes kard, több HP és támadás, lovasság elleni bónusz marad, aranyba kerül |
+  | Francia | Királyi muskétás (`mousquetaire`) | `musketeer` | 3 | erősebb lövés, gyorsabb |
+  | Spanyol | Konkvisztádor (`conquistador`) | `cavalry` | 3 | morion sisak, nagy páncél |
+  | Olasz | Légiós (`legionary`) | `swordsman` | 1 | scutum, nagy védelem nyíl ellen |
+  | Orosz | Kozák (`cossack`) | `scout` | 1 | papaha, saska; erősebb, végig hasznos portyázó |
+  | Finn | Sissi (`sissi`) | `archer` | 1 | gyorsabb, nagyobb látótáv, kicsit kisebb lőtáv |
+
+  Az egyedi egység az alap egység osztályaiba tartozik (lovas, gyalogos,
+  nyíl-egység), így a fejlesztések és a bónuszsebzések rá is hatnak. Új
+  képesség (roham, rejtőzés stb.) nincs.
+- **Népbónuszok** (állandó, a meglévő fejlesztés-hatásokkal egy úton
+  számolva, `src/game/modifiers.ts`):
+  magyar — lovas egységek +10 % sebesség; angol — farm +15 % étel;
+  német — épületek +15 % HP; francia — istállóban képzett egységek +15 % HP;
+  spanyol — aranygyűjtés +25 % (0.9.1-től; előtte +15 %); olasz — építés +15 % gyorsabb;
+  orosz — fagyűjtés +15 %; finn — gyalogság +10 % sebesség.
+- **UI:** a nép-választó, a fejlődési fa és a képző gombok a nép egyedi
+  egységét mutatják; a nép-választó egy sorban a bónuszt is. Minden szöveg
+  a `hu.ts`-ben.
+- **Mentés:** `schemaVersion` 3, migrációval (a régi mentés egységei
+  megmaradnak, akkor is, ha a népük azóta mást képez).
+- **Tesztek:** rögzítő tesztek (draw-log hash) az új egységkinézetekre;
+  a régi kinézetek rögzítései változatlanok; egy hosszú AI-szimuláció őrzi,
+  hogy mind a 8 nép AI-ja képzi a saját egységét és az alapot nem.
+- Nem része: egyedi épületek, új egység-képességek, népenként második
+  egyedi egység.
+- Keret (10.): az M7 keretei változatlanok.
+- **Állapot (2026-10-30):** kész — nyolc egyedi egység (a leváltott alap egység
+  helyett), nyolc népbónusz, az AI saját egységet képez, nép-választó, fejlődési
+  fa és képző gombok az egyedi egységgel, `schemaVersion` 3 migrációval. Mérve —
+  textúra-memória (a teljes 1728×963-as böngészőablakban, 1,2-es és 0,5-ös
+  nagyítás; népenként a saját lista): 6 különböző nép 248,7 MB, a hat legnehezebb
+  nép 246,6 MB, az M4 két népes eset 161,4 MB (M7: 245,9 / 243,5 / 158,5 MB; a
+  különbség jórészt a nagyobb nézet terep-gyorsítótára: 25,7–25,9 MB a 23,1 MB
+  helyett), az egységlapok száma változatlan (60); képkocka-CPU p95 7,9–8,1 ms
+  hanggal (96×96, 4 játékos; M7: 7,1–8,0 ms); bundle 0,74 MB gzip (M7: 0,73 MB).
+  Böngésző-smoke: magyar huszár az istállóban, olasz légiós a laktanyában
+  képezhető és harcol, a fejlődési fa „egyedi” jelvényt mutat, a v2 (M7) mentés
+  hibátlanul betöltődik.
+
+### M9 — Időgyőzelem és köztes terep-felbontás
+A 4.8 harmadik pontja és az M6-ban nyitva hagyott terep-memória. Ág:
+`feat/M9-time-victory-terrain`. Változat: 0.4.0.
+- **Időgyőzelem (4.8 #3):** 60 játékperc (`TIME_VICTORY.limitMs` a
+  `balance.ts`-ben) után a legnagyobb pontszámú, még talpon lévő játékos nyer
+  (pontszám: M7). Holtversenynél a több elpusztított ellenséges érték
+  (`killValue`), majd a kisebb játékos-azonosító dönt. A hódítás és a Csoda
+  az időkorlát előtt továbbra is nyerhet; ha ugyanabban a pillanatban több
+  feltétel teljesül, a hódítás, majd a Csoda, majd az idő a sorrend.
+- **Beállítás:** a győzelmi mód négy értékű: „Hódítás” / „Hódítás vagy
+  Csoda” (alapértelmezett, változatlan) / „Hódítás vagy idő” / „Mind”
+  (hódítás, Csoda vagy idő). A `VictoryMode` unió bővül; a meglévő értékek
+  jelentése nem változik.
+- **HUD:** időkorlátos meccsen a felső óra alatt egy üveg sáv mutatja a hátralévő
+  időt és az éllovas színét; az utolsó 5 percben kiemelve. A játék vége képernyő
+  saját okot („Idő”) és szöveget kap, a játéknapló is „time” okot tárol.
+- **AI:** az AI pontszám-adatot csak abból kap, amit a játékos is lát (a
+  pontszám-panel nyilvános, M7). Időkorlátos meccsen az utolsó 5 percben
+  (`TIME_VICTORY.holdLeadMs`) a pontszámban vezető AI nem indít új támadó
+  hullámot (megtartja a seregét, nem veszít pontot); a többi AI változatlan.
+- **Mentés:** `schemaVersion` 4, migrációval (a `VictoryMode` enum bővül, a régi
+  mentés változatlanul betöltődik).
+- **Köztes terep-felbontás:** a terep-darabok (`ChunkStreamer`) a teljes és a fél
+  felbontás között egy háromnegyedes (`mid`) szintet is kapnak. A
+  `TERRAIN_STREAM.lodZoom` (0,65) és `midZoom` (0,97) közötti nagyításon a nézetben
+  lévő darabok a háromnegyedes textúrát kapják a teljes helyett (ugyanaz a
+  texel/képpont arány, amit a fél felbontás 0,65-ön már elfogad). A terep sosem
+  üres: a cserék sorrendje továbbra is „előbb az új, utána a régi elengedése”.
+- **Tesztek:** `VictoryChecker` (időkorlát, holtverseny, sorrend, legyőzött
+  játékos kizárva), `chunkWants` (három szint, hiszterézis), `ChunkStreamer`
+  (szintváltás lyuk nélkül), v3 → v4 migráció valódi v3 mentéssel, AI-döntés
+  (vezető AI nem indít hullámot az utolsó percekben).
+- Nem része: választható időkorlát, döntetlen eredmény, csapatok.
+- Keret (10.): az M8 keretei; a 0,65–1,0 nagyítási sáv terep-többlete
+  (M6: ~13 MB) legalább a felére csökken, mérve ugyanazzal a szkripttel a `main`
+  és az ág között.
+- **Állapot (2026-11-01):** kész — időgyőzelem (beállítás, HUD-óra, játék vége,
+  játéknapló, vezető AI visszafogása), `schemaVersion` 4 migrációval, háromnegyedes
+  terep-szint. Mérve (új szkript, Playwright + swiftshader, 128×128 Szigetek,
+  6 játékos, a nézet négy pontján a legrosszabb érték; a textúra-kezelő összege,
+  ezért a régi M5–M8-as számokkal nem, csak egymással összevethető): a terep a
+  0,65–0,9-es sávban 1280×720-on 49,2 → 33,0 MB (a sáv többlete a 1,2-es és 0,5-ös
+  nagyításhoz képest ~22 → ~9 MB), 1728×963-on 75,0 → 44,6 MB (~44 → ~14 MB);
+  1,0-s nagyításon (a sáv fölött) változatlan. JS-bundle 0,69 MB gzip. A teljes
+  tesztcsomag zöld, kivéve 40 rögzítő (art-hash) tesztet, amely a `main`-en is
+  ugyanígy bukik Node 22-n (a CI Node 26-on fut).
+
+### M10 — Mentés megosztása és mérőszkriptek
+Az 1.3 „Mentett játék megosztása (JSON export/import)” pontja, és a mérések
+reprodukálhatósága. Ág: `feat/M10-save-share-perf`. Változat: 0.5.0.
+- **Export:** a betöltési lista (főmenü és szünet) minden használható mentése
+  mellett egy „Exportálás” gomb: a mentés JSON-fájlként letöltődik
+  (`saecula-mentes-<hely>-<dátum>.json`), az aktuális `schemaVersion`-nel
+  (régebbi mentés migrálva). Szerver, link-rövidítő nincs: a fájlt a játékos
+  maga küldi tovább.
+- **Import:** a betöltési lista „Importálás fájlból” gombja egy JSON-fájlt
+  olvas be, ugyanazzal az ellenőrzéssel, mint a tárolt mentést (migráció, zod,
+  konzisztencia), és azonnal betölti a meccset. Nem ír mentési helyre (a
+  játékos utána elmentheti). Legfeljebb `SAVE_SHARE.maxBytes` (16 MB) méretű
+  fájlt fogad el. Hibás, túl nagy, újabb verziójú vagy olvashatatlan fájlnál
+  magyar hibaüzenet, sosem omlik össze.
+- **Mérőszkriptek:** új top-level `scripts/perf/` mappa (Node + Playwright, a
+  fejlesztői szerverrel, a `window.__game` hookon át): `texmem.mjs` (textúra-
+  memória forgatókönyvenként és nagyításonként, a nézet több pontján a
+  legrosszabb érték; a terep külön), `frametime.mjs` (képkocka-CPU átlag / p95 /
+  legrosszabb). `npm run perf:texmem` / `npm run perf:frame`; az eredmény JSON a
+  `scripts/perf/results/` alá (gitignore). A szkriptek nem részei a buildnek és a
+  teszteknek.
+- **Tesztek:** az export–import oda-vissza azonossága, a méretkorlát, a sérült és
+  újabb verziójú fájl, a fájlnév; a letöltés-segéd közös a statisztika
+  exportjával.
+- Nem része: online megosztás, mentés URL-ben, felhőmentés (1.2).
+- Keret (10.): az M9 keretei változatlanok.
+- **Állapot (2026-11-01):** kész — export (soronkénti gomb, a fájl az aktuális
+  `schemaVersion`-nel), import (fájlválasztó, 16 MB-os korlát, magyar hibaüzenetek,
+  azonnali betöltés), közös letöltés-segéd, `scripts/perf/` (`texmem.mjs`,
+  `frametime.mjs`, `npm run perf:texmem` / `perf:frame`). A Playwright nem lett
+  függőség: a szkriptek dinamikusan töltik be, hiányában telepítési útmutatót írnak.
+  Böngésző-smoke: mentés → export (98 KB-os fájl) → hibás fájl importja magyar
+  üzenettel → a jó fájl importja betölti a meccset, konzolhiba nélkül.
+
+### M11 — Vallási egységek
+Az 1.3 „Vallási egységek / konverzió” pontja. Ág: `feat/M11-religious-units`
+(az M10 ágára épül). Változat: 0.6.0.
+- **Szerzetes (`monk`, Szerzetes):** új alap egység minden népnek (a
+  `BaseUnitType` bővül; népenként 11 egységlap). 2. kortól, a Kolostorban
+  képzik, aranyba kerül, nem harcol (nincs `attacker`), egyik osztályba sem
+  tartozik (lovas, gyalogos, nyíl), így fejlesztések és népbónuszok nem hatnak rá.
+- **Kolostor (`monastery`, Kolostor):** új épület, 3×3, 2. kortól, csak
+  szerzetest képez. Minden nép a saját építészeti stílusának palettájával
+  kapja (egy közös, palettavezérelt festő a `architecture/` alatt, a
+  `foundryArt` mintájára: templomhajó harangtoronnyal és kerengővel); egy
+  család később saját festőt kaphat.
+- **Gyógyítás:** a nem mozgó, nem térítő szerzetes automatikusan gyógyítja a
+  `MONK.healRange` sugarú körben a legsérültebb saját egységet
+  (`MONK.healPerSec`). Épületet nem gyógyít.
+- **Térítés:** a kijelölt szerzetes jobb klikkje (vagy parancs-gesztusa) egy
+  ellenséges egységre térítést indít: a szerzetes `MONK.convertRange`
+  távolságra megy, majd `MONK.convertTimeMs` ideig térít; ha a cél kilép a
+  távolságból, a szerzetes követi. Siker esetén az egység a szerzetes
+  tulajdonosáé lesz (parancsai törlődnek, a népe szerinti kinézete marad), a
+  szerzetes pedig `MONK.rechargeMs` ideig nem téríthet újra. Szerzetest és
+  épületet nem lehet téríteni. A térítés pontszámban úgy számít, mint egy
+  elpusztított egység (a térítőnek `killValue`, az áldozatnak elveszett egység).
+- **UI:** térítés-kurzor, a szerzetes térítés és gyógyítás közben „munka”
+  animációt játszik, a kijelölés-panel a szerzetes szerepét mutatja; a
+  fejlődési fa a Kolostort és a Szerzetest automatikusan mutatja. Hang:
+  egy procedurális térítés-hang. Minden szöveg a `hu.ts`-ben.
+- **AI (Közepestől):** a 2. korban Kolostort épít és néhány
+  (`armyByAge`-nél külön, kis számú) szerzetest képez; a szerzetesek a
+  sereggel mozognak, gyógyítanak, és a közelükbe érő ellenséges egységet
+  térítik. A könnyű AI nem képez szerzetest.
+- **Mentés:** `schemaVersion` 5, migrációval; új komponensek: `convertIntent`,
+  `converter` (feltöltődés), `originCiv` (a térített egység eredeti népe a
+  kinézethez).
+- **Tesztek:** gyógyítás, térítés (távolság, követés, megszakadás, feltöltődés,
+  tiltott célok, tulajdonosváltás, pontszám), AI-szimuláció (a Közepes AI képez
+  szerzetest és térít), mentés oda-vissza az új komponensekkel, v4 → v5 migráció
+  valódi v4 mentéssel, minden nép és kor kolostora és szerzetese megfesthető,
+  determinisztikus és nincs takart ablakfénye. A régi népek rögzítő hash-ei
+  változatlanok; az új grafikához hash-rögzítés nem készül, mert a hash a
+  Node-verziótól függ (a CI Node 26-on fut, a felhős munkamenet Node 22-n).
+- Nem része: épület-térítés, szerzetes-fejlesztések (kutatás), ereklyék,
+  templom, vallási győzelem, népenkénti szerzetes-kinézet.
+- Keret (10.): az M9 keretei; a népenkénti 11. egységlap a textúra-memóriát a
+  `scripts/perf/texmem.mjs` mérése szerint legfeljebb néhány MB-tal növeli.
+- **Állapot (2026-11-01):** kész — szerzetes és kolostor mind a 8 népnek (közös,
+  palettavezérelt kolostor-festő, csuklyás szerzetes pásztorbottal), gyógyítás,
+  térítés (parancs, kurzor, értesítés, harangszó, pontszám), AI `MonkPlay`
+  (Közepestől; a kolostor a kor katonai épületei után, a szerzetes csak az
+  ágyú-takarékosság fölötti aranyból), `schemaVersion` 5 migrációval. Mérve
+  (`scripts/perf/texmem.mjs`, distinct6, 1280×720, az M10 ágához képest): a nem
+  terep-textúrák +1,0 MB (117,6 → 118,6 MB), csúcs 143,6 MB (M10: 142,0 MB; a terep
+  ugyanazzal a szkripttel ±3 MB-ot ingadozik). A vegyes népes három-kori
+  szimuláció emberi helye a Közepes 2-es magra került (a söprés a teszt
+  megjegyzésében). Böngésző-smoke: a betöltött mentésben a szerzetes gyógyít
+  (11 → 31 HP) és áttérít egy francia lovagot, konzolhiba nélkül.
+
+### M12 — Bővített fejlődési fa
+Az 1.3 „Tech fa (kutatási fejlesztések)” pontja. Ág: `feat/M12-tech-tree` (az M11
+ágára épül). Változat: 0.7.0.
+- **Tíz új technológia** (a `TECH_BALANCE`-ben, a meglévő `TechEffect` úton;
+  egyedi épület vagy egység nincs):
+
+  | Technológia (`TechId`) | Magyar név | Épület | Kor | Előfeltétel | Hatás |
+  |---|---|---|---|---|---|
+  | `wheelbarrow` | Talicska | városháza | 2 | — | falusiak +10 % sebesség |
+  | `treadmill_crane` | Taposókerekes daru | városháza | 2 | — | építés +20 % gyorsabb |
+  | `husbandry` | Lótenyésztés | istálló | 2 | — | lovasság +10 % sebesség |
+  | `cavalry_armor` | Lovas vértezet | istálló | 3 | `cavalry_training` | lovasság +15 % életerő |
+  | `forced_march` | Erőltetett menet | laktanya | 3 | `infantry_march` | gyalogság +10 % sebesség |
+  | `conscription` | Sorozás | laktanya | 3 | — | laktanya, lőtér, istálló +25 % gyorsabb képzés |
+  | `chemistry` | Kémia | kovácsműhely | 3 | — | lőfegyveres egységek (muskétás, ágyú és egyedi változataik) +1 távolsági támadás |
+  | `sanctity` | Szentség | kolostor | 2 | — | szerzetesek +50 % életerő |
+  | `fervor` | Buzgóság | kolostor | 2 | — | szerzetesek +15 % sebesség |
+  | `illumination` | Megvilágosodás | kolostor | 3 | — | a térítés utáni feltöltődés fele annyi ideig tart |
+
+- **Új hatás-fajták** (`src/game/modifiers.ts`): `villagerSpeed`, `monkSpeed`,
+  `monkHp`, `gunpowderAttack`, `trainSpeed`, `convertRecharge`; a többi a meglévő
+  (`buildSpeed`, `cavalrySpeed`, `cavalryHp`, `infantrySpeed`). Az életerő-bónusz a
+  meglévő egységekre a kutatáskor egyszer, az újakra képzéskor hat (mint eddig).
+- **UI:** a képző épületek kutatás-gombjai és a fejlődési fa az új
+  technológiákat automatikusan mutatják; a kolostor is kutatóhely lesz. Minden
+  szöveg a `hu.ts`-ben.
+- **AI:** a Közepes, Nehéz és Mesteri AI kutatási sorrendje a végén kibővül az új
+  technológiákkal (a szerzetes-fejlesztések csak kolostorral).
+- **Mentés:** `schemaVersion` 6, migrációval (a `TechId` enum bővül).
+- **Tesztek:** minden új hatás (módosító-függvények), a kutatáskori életerő-skálázás,
+  a gyorsabb képzés és feltöltődés, mentés oda-vissza, v5 → v6 migráció valódi v5
+  mentéssel, az AI-szimulációk.
+- Nem része: új épület, új egység, egyedi (népenkénti) technológia, tech-fa
+  szerkesztő.
+- Keret (10.): az M11 keretei változatlanok (nincs új textúra).
+- **Állapot (2026-11-01):** kész — tíz új technológia hat új hatás-fajtával, a
+  kolostor kutatóhely, a fejlődési fa és a parancspanelek mutatják őket,
+  `schemaVersion` 6 migrációval. Az AI a régi kutatási sorrendjét és
+  tartalékát változatlanul tartja; az új technológiákat külön listából
+  (`extraTechPriority`), csak a sereg ágyú-takarékossága fölötti aranyból
+  kutatja. A vegyes népes három-kori szimuláció emberi helye a Közepes 5-ös
+  magra került (a söprés a teszt megjegyzésében). Böngésző-smoke: a fejlődési fa
+  és a kolostor kutatás-gombjai az új technológiákkal, konzolhiba nélkül.
+
+### M13 — Kampány (három küldetés)
+Az 1.3 „Kampány mód” pontja; az 1.2 nem-célja ennyiben módosul. Ág:
+`feat/M13-campaign` (az M12 ágára épül). Változat: 0.8.0. A scope-ot a
+tulajdonos 2026-11-01-én jóváhagyta (a teljesített küldetés újrajátszható).
+- **Mit jelent itt a kampány:** a skirmish motorján futó, előre beállított
+  küldetések (rögzített térképsablon, méret, mag, népek, AI-nehézség, győzelmi
+  mód, kezdő nyersanyag és kor), mindegyik **célokkal** (pl. „Lépj a
+  középkorba”, „Építs kolostort”, „Tarts ki 20 percig”), magyar
+  **eligazítással** a küldetés előtt és **zárószöveggel** utána. Új térkép-
+  vagy egységtípus, szkriptelt átvezető, párbeszéd-rendszer nincs.
+- **Három küldetés**, sorban feloldva:
+  1. *Az első kolostor* — magyar, kicsi Mezőség, 1 Könnyű AI. Célok: lépj a
+     középkorba; építs kolostort; képezz 2 szerzetest.
+  2. *A határ őrei* — angol, közepes Erődítmény, 2 Közepes AI. Célok: tarts ki
+     20 percig (a városháza álljon); építs 4 őrtornyot.
+  3. *Csodák kora* — olasz, közepes Szigetek, 2 Nehéz AI, a felvilágosodásból
+     indulva. Cél: nyerd meg a meccset (hódítás vagy Csoda).
+  A győzelem: minden elsődleges cél teljesült; a vereség: a városháza(k)
+  elvesztése (és a 2. küldetésben a 20 perc előtti bukás).
+- **Felépítés:** új top-level mappa `src/campaign/` (küldetés-definíciók,
+  tiszta cél-kiértékelők, előrehaladás-tároló), a `GameSetupConfig` opcionális
+  `mission` mezővel; a `VictoryChecker` új oka: `mission`. A célok állapota a
+  mentésbe kerül (`schemaVersion` 7, migrációval).
+- **UI:** főmenü „Kampány” gomb → küldetéslista (zárt / elérhető / teljesített)
+  → eligazítás → játék; a HUD-on célpanel (pipálva); a játék vége képernyő a
+  küldetés zárószövegét mutatja. Az előrehaladás `localStorage`-ban
+  (`isorts.campaign.v1`), sérült adatnál alapállapot.
+- **Tesztek:** a cél-kiértékelők, az előrehaladás-tároló, a küldetések
+  beállításai (érvényes `GameSetupConfig`, játszható térkép), mentés
+  oda-vissza küldetéssel, v6 → v7 migráció, és küldetésenként egy fej nélküli
+  szimuláció, hogy a célok elérhetők (AI vezérelte emberi hellyel).
+- Nem része: küldetés-szerkesztő, egyedi térképek, szkriptelt események,
+  szinkronhang, nehézségi szint választása küldetésenként.
+- Keret (10.): az M12 keretei változatlanok.
+- **Állapot (2026-11-01):** kész — `src/campaign/` (három küldetés, tiszta
+  cél-kiértékelők, rögzülő `ObjectiveTracker`, `localStorage`-előrehaladás),
+  főmenü „Kampány” → küldetéslista → eligazítás → játék, HUD-célpanel
+  értesítéssel, `mission` győzelmi ok, zárószöveg a játék vége képernyőn,
+  `schemaVersion` 7 migrációval. A küldetés hódítással is megnyerhető (az is
+  győzelem). Az új küldetés kezdőállapota (kor, korváltó technológiák, többlet-
+  nyersanyag) a UI store-ba is átkerül, mert az ember nyersanyaga játék közben ott
+  él. Szimulációk: mind a három küldetés magja játszható térképet ad; az 1.
+  küldetés céljait egy Közepes AI 30 percen belül teljesíti; a 2. küldetésben egy
+  Nehéz AI kitart 20 percig két Közepes ellen (a tornyokat a teszt helyezi el,
+  mert az AI nem épít tornyot); a 3. küldetésben mindenki a felvilágosodásban
+  indul. A 3. küldetés megnyerhetőségét szimuláció nem ellenőrzi. Böngésző-smoke:
+  kampánylista (teljesített / elérhető / zárolt), eligazítás, indítás, célpanel,
+  konzolhiba nélkül.
+
+### M14 — Tengeri egységek és vízi térképek
+Az 1.3 „Tengeri egységek és vízi térképek” pontja. Ág: `feat/M14-naval` (a
+`main`-ből, a 0.8.1 után). Változat: 0.9.0. A scope-ot a tulajdonos
+2026-11-01-én jóváhagyta (szállítóhajó is legyen; a hajók: halászhajó,
+gálya, fregatt).
+- **Vízi mozgás:** a hajók csak vízen járnak (`TERRAIN.water`), a szárazföldi
+  egységek csak szárazon. Az útkeresés réteget kap (`land` / `water`): a
+  `findPath` és társai a mozgás rétegének járhatóságát használják, a közös
+  útkeresési keret (10.) mindkettőre vonatkozik. Épület vízre nem kerül.
+- **Kikötő (`dock`, Kikötő):** új épület, 3×3, 1. kortól; szárazföldön áll,
+  legalább egy oldala vízzel határos. Hajókat képez, a halászhajó ide viszi a
+  halat. Minden nép a saját stílusának palettájával kapja (egy közös,
+  palettavezérelt festő, a kolostor mintájára).
+- **Hal (`fish`):** új nyersanyag-lelőhely vízi mezőn (étel); a térképgenerátor
+  a víz széléhez és nyílt vízre helyezi.
+- **Hajók** (új `BaseUnitType`-ok, statisztika a `balance.ts`-ben, új osztály:
+  `naval`; minden népnek azonosak, a nép a hajótest és a díszítés színét adja,
+  a vitorla csapatszínű):
+
+  | Hajó (`UnitType`) | Magyar név | Kor | Szerep |
+  |---|---|---|---|
+  | `fishing_boat` | Halászhajó | 1 | halból ételt gyűjt, a kikötőbe viszi |
+  | `transport` | Szállítóhajó | 1 | legfeljebb 5 szárazföldi egységet visz; nem harcol |
+  | `galley` | Gálya | 1 | távolsági (nyíl), hajó és part menti egység ellen |
+  | `frigate` | Fregatt | 3 | ágyús, épület- és hajórombolás, lassú |
+
+- **Szállítás:** a kijelölt szárazföldi egységek jobb klikkje (vagy
+  parancs-gesztusa) egy saját szállítóhajóra beszállást indít: az egységek a
+  hajóhoz legközelebbi parti mezőre mennek, ott eltűnnek a hajóban (`cargo`
+  komponens a hajón; a rakomány nem látszik, nem harcol, nem gyógyul). A
+  kijelölt szállítóhajó jobb klikkje egy parti mezőre kiszállítást indít: a hajó
+  a parthoz megy, a rakomány a legközelebbi szabad szárazföldi mezőkre lép. A
+  kijelölés-panel mutatja a rakományt és egy „Kirakodás” gombot. Elsüllyedt
+  hajóval a rakomány is elvész (pontszámban elvesztett egységek). A népesség a
+  rakományt is számolja.
+- **Harc:** a hajók egymást és a partközeli szárazföldi egységeket,
+  épületeket a lőtávjukon belül támadják; a szárazföldi távolsági egységek és a
+  tornyok a hajókat. Közelharci egység hajót nem támadhat. A szerzetes hajót nem
+  téríthet.
+- **Térképek:** két új sablon: „Beltenger” (közepes, középen nagy tó, körbe
+  szárazon is járható) és „Szigetvilág” (minden játékos saját szigeten, a
+  szigetek között csak víz: szállítás nélkül nem lehet szárazföldön támadni). A
+  meglévő „Szigetek” (szirtek és hidak) változatlan.
+- **AI (Közepestől):** ha a bázisa közelében elég víz van, kikötőt épít,
+  halászhajókat képez, a korához illő hajóhadat tart (gálya, a 3. kortól
+  fregatt), a látott ellenséges hajókat és a part menti célokat támadja.
+  „Szigetvilágon” szállítóhajóval partra teszi a támadó hullámot (berakodás a
+  saját parton, kirakodás az ellenfél szigetének legközelebbi szabad partján).
+  A könnyű AI csak halászik.
+- **UI:** hajó-kurzorok (beszállás, kirakodás, halászat), a fejlődési fa a
+  kikötőt és a hajókat automatikusan mutatja, a minimap a hajókat. Hang:
+  procedurális vitorla-, evező- és ágyúhang. Minden szöveg a `hu.ts`-ben.
+- **Mentés:** `schemaVersion` 9, migrációval; új komponens: `cargo` (a hajóban
+  lévő egységek teljes állapota).
+- **Tesztek:** rétegzett útkeresés (hajó nem megy szárazra, egység nem megy
+  vízre), kikötő-elhelyezés, halászat, beszállás / kirakodás / elsüllyedés,
+  hajóharc (ki kit támadhat), népesség a rakománnyal, mentés oda-vissza
+  rakománnyal, v8 → v9 migráció valódi v8 mentéssel, a két új sablon játszható
+  (minden játékosnak van kikötőhelye és hala), AI-szimuláció: a Közepes AI
+  „Szigetvilágon” partra szállít és megtámadja az ellenfelet; „Beltengeren”
+  halászik és hajóhadat épít.
+- Nem része: kereskedelmi hajó, tűzhajó, sekély gázló, vízi fal, tengeri
+  technológiák, népenkénti hajókinézet, hajó-formáció.
+- Keret (10.): az M13 keretei; a négy hajó népenként négy új egységlapot jelent,
+  ezt a `scripts/perf/texmem.mjs`-szel mérjük (6 különböző nép), a ≤ 256 MB
+  textúra-keret köt; ha nem fér bele, a hajólapok koronként vagy csak vízi
+  térképen készülnek.
+- **Állapot (2026-11-01):** kész — vízi réteg (`map/navGrid`, `ecs/navLayer`), négy
+  hajó és a kikötő (népenkénti hajótest-paletta, közös, palettavezérelt
+  kikötő-festő), halrajok (`TERRAIN.fish`), halászat, tengeri harc, szállítás
+  (`TransportSystem`: beszállás, kirakodás, elsüllyedés, népesség), kurzorok,
+  „Kirakodás” gomb, hajóhangok, Beltenger és Szigetvilág sablon (kikötőhely és
+  hal minden kezdőhelynek, a validálás ellenőrzi), AI `NavalPlay` és
+  `LandingControl` (Közepestől; a Könnyű csak halászik), `schemaVersion` 9
+  migrációval. Az AI népek hajólapjai igény szerint készülnek. Mérve
+  (`scripts/perf/texmem.mjs`, distinct6, 1280×720, ugyanazzal a szkripttel a
+  `main`-en és az ágon): csúcs 148,2 → 150,0 MB, a nem terep-textúrák +5,3 MB.
+  Szimulációk: Beltengeren a Közepes AI kikötőt épít, halászik és gályákat tart;
+  Szigetvilágon ~21 perc alatt partra száll a másik szigeten. Böngésző-smoke:
+  kikötő az építési menüben, hajóképzés, halászat, beszállás, átkelés és
+  kirakodás, konzolhiba nélkül.
+
+### 0.9.1 — Egyensúly-ellenőrzés (javító kiadás)
+Ág: `fix/0.9.1-balance` (a `main`-ből, a 0.9.0 után). Változat: 0.9.1. A régi
+`feat/M9-playtest` ág (v0.3.0-ra épült, sosem került a `main`-be) mérőeszközeinek
+átvétele a mai kódra, és az egyensúly újramérése az M11–M14 után.
+- **Mérőeszközök:** (1) egyenlő költségű párviadal (`src/ai/testing/unitDuel.ts`,
+  1500 nyersanyag oldalanként, népbónusz és fejlesztés nélkül, CI-ben fut):
+  (a) minden egyedi egység a leváltott alap egység közelében marad
+  (|eredmény| ≤ a keret fele), (b) és kikap az alap egység minden szárazföldi
+  ellenegységétől (falusi, ágyú, szerzetes és hajó nélkül); (2) körmérkőzés-
+  szimuláció (`src/ai/strategies/civBalance.sim.test.ts`), csak `BALANCE=1`
+  mellett: 64×64-es rét, 1v1, minden rendezett népár magonként; népenkénti
+  győzelmi arányt ír ki.
+- **Cél:** Nehéz szinten minden nép 40–60 % (magok 3, 7, 11, 19; népenként
+  56 meccs), Mesteri szinten 35–65 % (magok 3, 7; népenként 28 meccs), egy meccs
+  tűréssel: `[alsó × meccs − 1, felső × meccs + 1]`.
+- **Hangolás:** csak a `balance.ts` számai, és csak annyi, amennyit a mérés
+  megkövetel; kiindulópont a régi ág értékei (kozák, légiós, landsknecht,
+  spanyol aranygyűjtés). A változott számokat idéző szövegek (M8) is frissülnek.
+- **Böngészős bemenet-smoke:** `npm run smoke:input` (`scripts/smoke/`) — fej
+  nélküli Chrome-ban, valódi (CDP) egéreseményekkel ellenőrzi a húzással
+  kijelölést, a jobb klikkes parancsot, a kattintásos kijelölést, a Ctrl+klikkes
+  parancsot és a kijelölés törlését. Futó fejlesztői szervert kér (alapból az
+  5196-os port), a CI-ben nem fut. Új függőség nincs (Node beépített
+  `WebSocket`/`fetch`; a `scripts/perf/` Playwrightját nem használja).
+- Nem része: új egység vagy képesség, a hosszúíjász hangolása, a mentési séma
+  változása (`schemaVersion` 9 marad), a régi ág köztes terep-szintje (a `main`
+  M9-e már tartalmazza), új AI-viselkedés.
+- Keret (10.): az M14 keretei változatlanok.
+- **Állapot (2026-11-08):** kész — párviadal-teszt, körmérkőzés-szimuláció,
+  bemenet-smoke (`npm run smoke:input` 5/5 PASS a mai felületen), mentési teszt a
+  mai maximum fölötti életerővel mentett egységre. A párviadal népbónusz nélkül
+  fut, és mindkét oldalról számol (`fairDuel`: a két sorrend átlaga, mert az aréna
+  kezdőállása nem szimmetrikus). Kiinduló mérés (0.9.0): a kozák veri a
+  kardforgatót (+90, a felderítő −528), a landsknecht–lándzsás +698 (a keret fele
+  750, belefér); Nehéz szinten orosz 42/56 (75 %), spanyol
+  20/56 (36 %), magyar 33/56, a többi 25–28/56; Mesteri szinten 10–15,5/28 (mind
+  sávon belül). Hangolás: kozák életerő 60 → 50, támadás 6 → 5; spanyol aranygyűjtés +15 % → **+25 %** (csak a kozákkal a
+  spanyol 21/56 marad, sávon kívül). A régi ág légiós-vágása (45 → 40) nem kell:
+  a Nehéz eredményt nem mozdítja, a légiós a párviadal-szabályokon belül van. A régi
+  ág landsknecht-vágása (70 → 68) sem kell: egyetlen meccset sem változtat, és a
+  70 életerős landsknecht a kétoldali párviadalban belefér.
+  Végeredmény — Nehéz: magyar 34/56 (61 %, egy meccs tűrésen belül), angol 24,5,
+  német 25,5, francia 25,5, spanyol 26, olasz 30, orosz 32, finn 26,5; Mesteri:
+  magyar 10,5/28, angol 14,5, német 15,5, francia 15,5, spanyol 15, olasz 10,5,
+  orosz 15, finn 15,5. Párviadal: kozák–kardforgató −575, kozák–felderítő +152,
+  landsknecht–lándzsás +698. A körmérkőzés kb. 8–9 (Nehéz) és 6 (Mesteri) perc. A szerzetes-szimuláció
+  (`monks.sim.test.ts`) népe rögzített (magyar): a 3-as mag kevert sorsolása spanyol
+  AI-t adott, amelynek két szerzetese a +25 % arannyal 40 perc fölé csúszott.
+
+### 0.9.2 — Apró javítások
+Ág: `fix/0.9.2-small-fixes` (a `main`-ből, a 0.9.1 után). Változat: 0.9.2.
+- **Szigetvilág-generálás:** a 64×64-es, 6 játékosos „Szigetvilág” a 273-as
+  magon `MapGenerationError`-t dob (800 magból 1). Javítás után minden kezdőhely
+  a saját szigetén áll, a szigetek továbbra sem érnek össze; a több magos
+  generátorteszt ezt a magot is lefedi.
+- **Szállítóhajó-leírás:** a `hu.unitRoles.transport` szövegében a befogadóképesség
+  (5) nem beírt szám, hanem a `NAVAL` konstansból származik.
+- **Közepes AI szerzetesei:** a 3-as magon a spanyol, a német és a francia
+  Közepes AI nem képez két szerzetest 40 percen belül (a sereg előbb elkölti az
+  aranyat). A gyökérok megkeresése, minimális AI-változtatás (hangolás az AI
+  konfigurációjában), és a `monks.sim.test.ts` ismét több népet fed le (legalább
+  magyar, spanyol, német, francia).
+- **Vízi körmérkőzés:** a `civBalance.sim.test.ts` kap egy kérésre futó vízi
+  mérést (`BALANCE=water`: Beltenger, Nehéz, kevesebb mag, kb. 11 perc), amely
+  népenkénti győzelmi arányt ír ki. A `balance.ts` nem változik; ha egy nép
+  messze a 35–65 % sávon kívül esik, azt jelentjük, a tulajdonos dönt.
+- Nem része: új funkció, a rajzrögzítő tesztek Linux-javítása, a mentési séma
+  változása (`schemaVersion` 9 marad).
+- Keret (10.): az M14 keretei változatlanok.
+- **Állapot (2026-11-08):** kész. Szigetvilág: a 64×64-es, 6 játékosos térkép
+  első próbálkozásra 800 magból 304 helyett 4-szer érvénytelen, és egyik mag sem
+  fogy ki az újrapróbálkozásokból (előtte 273, 451, 573, 775). Okok: a kezdő
+  aranyér véletlen próbái egy kis sziget rossz oldalára mutattak (most, ha mind
+  elhibázza, a teljes gyűrűt végigpásztázza, véletlen húzás nélkül), a parthoz
+  simuló aranyér egyik mezőjét víz zárta körül (a Szigetvilágon a kezdő aranyér
+  nem érinti a vizet), az erdős kis szigeten nem jutott hely a külső aranyérnek
+  (a sziget peremének fái kivágódnak, és újra próbálja), és a kikötőhely-készítő
+  csak a 3×3-as hely sarkát tartotta távol a városházától (most az egészet).
+  **Ugyanaz a mag más térképet ad, mint a 0.9.1-ben** a 64×64-es, 6 játékosos
+  Szigetvilágon és néhány 64×64-es, 6 játékosos Beltengeren (a part menti
+  aranyér-szabály, a külső aranyér újrapróbálása és az egész 3×3-as kikötőhely
+  szabálya miatt), ritkán egy 64×64-es, 6 játékosos Véletlen térképen is (a
+  gyűrű-pásztázás miatt; az 1–100-as magok között egy sem). Minden más sablon, és
+  minden sablon 64×64/2, 64×64/3, 96×96/4, 96×96/6 és 128×128/6 térképe bitre
+  azonos (mérve: az 1–100. mag, 128×128-on az 1–40. mag terep-hash-e a 0.9.1 és az ág
+  kódjával). A mentéseket
+  nem érinti: a mentés a terepet tárolja. Szállítóhajó-szöveg a
+  `NAVAL.transportCapacity`-ből. Szerzetes: a gyökérok, hogy a szerzetes csak az
+  ágyú-takarékosság fölötti aranyból és a sereg *után* képezhetett, a muskétások
+  pedig minden többletet elköltöttek; a 64×64-es rét aranya 32 perc körül elfogy.
+  `AI_MEDIUM.monks.beforeArmy` (igaz): a szerzetes a sereg előtt képződik,
+  továbbra is csak a takarékosság fölötti aranyból; a Nehéz és a Mesteri
+  változatlan (`beforeArmy: false`), így a 0.9.1-es körmérkőzés érvényes. A 3, 5
+  és 11-es magon mind a 8 nép két szerzetese 19–25 perc alatt kész; a
+  `monks.sim.test.ts` a magyar, spanyol, német és francia népet futtatja. A
+  `threeAges.sim.test.ts` emberi helyének Közepes RNG-je 12 → 7 (a söprés a teszt
+  megjegyzésében). A kódáttekintő megfigyelése: ugyanebben a söprésben a Közepes
+  emberi hely ágyút képző aránya 5/10-ről 3/10-re esett a szerzetes-előrehozás
+  után (kis minta).
+  Vízi körmérkőzés (`BALANCE=water`: Nehéz, 96×96 Beltenger, magok 3 és 7,
+  népenként 28 meccs, kb. 11 perc) és ellenőrző mérés ugyanígy 96×96-os réten
+  (kb. 10 perc; nem a tárolóban, egyszeri futás):
+
+  | Nép | Beltenger 96×96 | Rét 96×96 |
+  |---|---|---|
+  | magyar | 11/28 (39 %) | 18/28 (64 %) |
+  | angol | 16 (57 %) | 12,5 (45 %) |
+  | német | 18 (64 %) | 14,5 (52 %) |
+  | francia | 16 (57 %) | 14,5 (52 %) |
+  | spanyol | 14 (50 %) | 13,5 (48 %) |
+  | olasz | **2 (7 %)** | 15 (54 %) |
+  | orosz | **19 (68 %)** | 9,5 (34 %) |
+  | finn | 16 (57 %) | 14,5 (52 %) |
+
+  Döntetlen: 6, illetve 5. Az olasz a 96×96-os réten sávon belül van, tehát nem
+  a térképméret és valószínűleg nem a statisztikái okozzák a Beltengeren mért
+  2/28-at: a gyanú az AI vízi térképes játéka (hajók, nyitás). A réten erős a
+  helyhatás (az olasz AI-helyről 13/14, emberi helyről 2/14), a Beltengeren
+  mindkét helyről kikap. Az orosz 68 % / 34 % kilengése két maggal térkép- és
+  mintazaj. A `balance.ts` nem változott.
+  **Az olasz 2/28 kivizsgálása (2026-11-09):** zaj, korrelált mintákkal, nem olasz
+  hiba. Egy nép egy magon és helyen szinte ugyanazt a meccset játssza mind a hét
+  ellenfele ellen, így a 28 meccs csak kb. 4 független minta. Négy új magon
+  (11, 19, 23, 29; népenként 56 meccs) az olasz 21/56 (38 %), és az angol lóg ki
+  (42,5/56, 76 %). Páros mérés (olasz és francia ugyanabban a helyzetben, német és
+  spanyol ellenféllel, 31–70. mag, mindkét hely, népenként 160 meccs): olasz
+  81,5/160 (51 %), francia 73/160 (46 %). A valódi ok a Nehéz AI vízi nyitása: a
+  két nyitó portya mindkét gazdaságot letarolja, és az nyer, akinek addigra van
+  kikötője. A kikötő 10 falusit vár (`navy.minVillagers`), a portya előtti
+  visszatartás (`holdsVillagers`) viszont 9-nél megállítja a falusi-képzést; az
+  olasz +15 % építés csak az időzítést tolja el ezen a késélen. A nyitás az M15-be
+  kerül.
+
+### 1.0 előkészítés — teljesítmény, mentések, biztosíték
+Ág: `chore/1.0-prep` (a `main`-ből, a 0.9.2 után). Változat: nem változik (a
+kiadásról a tulajdonos dönt). A 0.9.2 utáni terv 1.0-s pontja: teljesítmény
+újramérése hajókkal, mentés-kompatibilitás az 1–9. sémára, kiadási feltételek.
+- **Újramérés:** a `scripts/perf/` új forgatókönyve a `naval6` (128×128
+  Szigetvilág, 6 Nehéz játékos, vegyes népek); a `texmem.mjs --ships` mérés
+  előtt minden játékosnak egy-egy hajót ad minden típusból, így minden nép
+  hajólapjai elkészülnek (a vízi legrosszabb eset, amit az M14 nem mért).
+- **Mérés (2026-11-09):** `naval6 --ships` csúcs **351,5 MB** (hajók nélkül
+  155,7 MB; egy nép négy hajólapja kb. 36 MB); legfeljebb **566 entitás**
+  (6 játékos, Szigetvilág, 21. perc; Beltengeren 354, réten 292–329).
+- **Tulajdonosi döntés (2026-11-13):** a textúra-keret szárazföldi térképen
+  marad **256 MB**, tengeres térképen (Beltenger, Szigetvilág, tengeres
+  Véletlen: ahol hajó építhető) **400 MB** (10.). A hajólapok változatlanok
+  (képkocka- és felbontás-vágás nem kell). A `texmem.mjs` a térkép szerinti
+  kerethez méri a csúcsot (`WITHIN` / `OVER`, túllépésnél 1-es kilépési kód).
+- **Biztosíték (elvesztett WebGL-kontextus):** ha a böngésző visszaveszi a
+  grafikus memóriát (`webglcontextlost`), a játék nem fagy le némán: a futó,
+  el nem dőlt meccs megáll és az automatikus mentés helyére (`save:auto`)
+  mentődik (a játékállapot az ECS-ben van, nem a GPU-n), egy magyar kártya
+  elmondja, mi történt, és az „Újratöltés és folytatás” gomb újratölti az
+  oldalt; a főmenü egyszer (`sessionStorage`, `isorts.resume.v1`) betölti az
+  automatikus mentést. Sikertelen mentésnél a régebbi automatikus mentést
+  kínálja; meccsen kívül csak újratöltést. Kód: `src/scenes/game/contextGuard.ts`,
+  `src/save/resumeRequest.ts`, `src/ui/screens/ContextLost.ts`; böngészős
+  ellenőrzés: `scripts/perf/contextlost.mjs`.
+- **Mentés-kompatibilitás:** a `src/save/migrations/allVersions.test.ts` minden
+  séma (1–8. rögzített mentés és egy friss 9-es) mentését betölti, két
+  játékpercet futtatja, és újra elmenti.
+- **Nyitott tulajdonosi döntés:** az entitás-keret (500) 6 játékos
+  Szigetvilágon túllépve (566); a népesség-korlát játékosonként 200.
+- Nem része: új funkció, a mentési séma változása (`schemaVersion` 9 marad),
+  az entitás-keret javítása (döntésre vár), a kiadási feltételek (külön
+  javaslat a tulajdonosnak).
+- **Állapot (2026-11-16):** kész. Mérve (1280×720, swiftshader):
+  `naval6 --ships` csúcs 351,5 MB a 0,65-ös nagyításon — a vízi kereten
+  (400 MB) belül; `distinct6` (Szigetek, szárazföldi) 179,4 MB — a 256 MB-on
+  belül. Képkocka-CPU (`medium4`, fej nélküli Chrome GPU-val): p95 6,6 ms,
+  átlag 2,5 ms, de csak 46 képkocka 1 játékperc után — a fej nélküli böngésző
+  kb. 5 képkockát rajzol másodpercenként, így a 10 perces bemelegítés órákig
+  tartana; a 60 FPS-es mérés valódi böngészőablakban az 1.0 kiadási feltételei
+  között van. JS-bundle 0,75 MB gzip. A teljes tesztcsomag zöld (3065 teszt).
+  Böngészős ellenőrzés (`contextlost.mjs`, 9/9 PASS): nyitott szünet menü
+  mellett elvesztett kontextus, a kártya alatt az Esc nem indítja újra a
+  meccset, a betöltés közbeni második elvesztés után is ugyanaz a meccs
+  folytatódik. A független kódáttekintés két hibát talált (a szünet menü
+  billentyűi a kártya alatt; a betöltés közbeni elvesztés elejtette a
+  folytatást), és egy apróságot a javítás után; mind javítva.
+
+### M15 — Playtest-javítások és az 1.0 kiadási feltételei
+Ág: `feat/M15-playtest` (a `chore/1.0-prep` ágra épül, a PR #14 olasz-
+feljegyzésével). Változat: a kiadáskor **1.0.0**, ha a kiadási feltételek
+teljesülnek (a kiadásról a tulajdonos dönt). A tulajdonos 2026-11-13-án
+kérte, hogy az M15, M16 és M17 egymás után, Claude saját döntéseivel
+készüljön; a döntések itt „Claude döntése” jelöléssel szerepelnek.
+- **Nehéz vízi nyitás (hiba):** a Közepes AI kikötője 10 falusit várt
+  (`navy.minVillagers`), a Közepes és a Nehéz portya előtti visszatartása
+  (`holdsVillagers`) viszont kb. 9-nél megállította a falusi-képzést, így a
+  kikötő csak a portyák után épült (a Nehéz és a Mesteri örökli). Javítás:
+  `AI_MEDIUM.navy.minVillagers` 10 → 8. Csak ott hat, ahol a bázis közelében
+  kikötőhely van, ezért a 0.9.1-es szárazföldi körmérkőzés érvényes marad. Teszt:
+  `src/ai/strategies/waterOpening.sim.test.ts` (96×96 Beltenger, Nehéz–Nehéz,
+  3., 7. és 19. mag: mindkét játékos kikötője legkésőbb 6 percnél).
+- **Entitás-keret (Claude döntése):** a 6 játékos Szigetvilágon a csúcs 566
+  (az 1.0 előkészítés mérése), egy 30 perces 6 játékosos Szigetvilág-szimulációban
+  607. A szimuláció CPU-ideje 16 ms-os lépésenként (Node, rajzolás nélkül) 300
+  entitásnál 1,3–1,5 ms, 500 fölött 2,3–4,1 ms, 600 körül 3,0–3,4 ms: a képkocka
+  negyede. A rajzolást a nézet szerinti szűrés (viewport culling) a látható
+  részre korlátozza. A népesség-korlát marad 200 játékosonként (a játékmenet
+  nem változik); az entitás-keret 96×96-ig 500 marad, a 128×128-as, 5–6
+  játékosos térképen **650** (10.). A 60 FPS-es követelményt továbbra is a
+  96×96-os, 4 játékosos eset méri.
+- **Playtest-lista:** a tulajdonos listája az M15 írásakor még nem érkezett meg.
+  Claude döntése: az M15 csak az ismert hibákat javítja; a lista tételei az
+  1.0.x javító kiadásokba kerülnek.
+- **Az 1.0.0 kiadási feltételei** (Claude döntése, a tulajdonos felülírhatja):
+  1. Minden keret (10.) teljesül, a `scripts/perf/` szkriptjeivel mérve:
+     textúra-memória (szárazföldön ≤ 256 MB, tengeres térképen ≤ 400 MB),
+     entitás-keret, JS-bundle < 2 MB gzip.
+  2. 60 FPS: a képkocka-CPU p95-e ≤ 16,7 ms valódi Chrome-ablakban (96×96,
+     4 játékos, legalább 10 játékperc után), a tulajdonos gépén mérve.
+  3. A teljes tesztcsomag zöld a CI-n; `npm run smoke:input` 5/5 és
+     `scripts/perf/contextlost.mjs` hibátlan.
+  4. Minden régi mentés (1. sémától) betölthető (`allVersions.test.ts`).
+  5. Egyensúly: a 0.9.1-es szárazföldi körmérkőzés sávjai érvényesek (Nehéz
+     40–60 %, Mesteri 35–65 %, egy meccs tűréssel); a vízi körmérkőzésen
+     (`BALANCE=water`) egy nép sem esik 25 % alá vagy 75 % fölé (a kevés mag
+     zaja miatt tágabb sáv).
+  6. Legalább egy 30 perces emberi játék Chrome-ban és egy rövid Safariban,
+     blokkoló hiba nélkül (a tulajdonos).
+  7. Dokumentáció: README, CHANGELOG (angolul és magyarul) és a CLAUDE.md
+     állapota naprakész; ismert, nyitott összeomlás vagy blokkoló hiba nincs.
+- Nem része: új funkció, a mentési séma változása (`schemaVersion` 9 marad).
+- Keret (10.): az 1.0 előkészítés keretei, az entitás-keret a fenti szerint.
+- **Állapot (2026-11-17):** kész. Vízi körmérkőzés a javítás után
+  (`BALANCE=water`, Nehéz, 96×96 Beltenger, magok 3 és 7, népenként 28 meccs):
+  magyar 16, angol 18,5 (66 %), német 13,5, francia 13, spanyol 13, olasz 9,5
+  (34 %), orosz 15, finn 13,5 — mind a 25–75 %-os sávon belül (a 0.9.2-ben
+  olasz 2, orosz 19). A kikötők ideje (francia–német, 12 perc): a javítás előtt a
+  3. magon egyik játékosnak sem volt kikötője, a 7. és a 19. magon csak egynek;
+  utána mindegyik 5,1 percen belül kész (a 11. magon a második játékos egyik
+  változatban sem talál kikötőhelyet).
+
+### M16 — Csapatok és játékmódok
+Ág: `feat/M16-modes-teams` (az M15 ágára épül). Változat: 1.1.0 (az 1.0.0
+után). A scope Claude döntése (a tulajdonos 2026-11-13-i kérése szerint: „1, 2,
+majd 3, automatikus döntésekkel”); a tulajdonos felülírhatja. Az M9 „Nem része:
+csapatok” pontja ennyiben módosul; a 1.2 nem-céljai (multiplayer, diplomácia
+tárgyalással) érvényesek.
+- **Csapatok (rögzített szövetség):** a beállítás új „Szövetségesek” sora:
+  0 (alapértelmezett, a mai játék: mindenki ellenség, az AI-k az embert
+  támadják) … `aiCount − 1`. Az ember csapata az 1. játékos és a 2…(1 +
+  szövetségesek) AI; a többi AI az ellenséges csapat (legalább egy). A
+  szövetség a meccs alatt nem változik; tárgyalás, adó (tribute), közös
+  nyersanyag nincs.
+- **Ellenség-szabály egy helyen:** új `src/game/diplomacy.ts`: `areEnemies(a, b)`
+  (különböző csapat és egyik sem Gaia) és `areAllies(a, b)`. Minden
+  „ellenség”-jelentésű ellenőrzés ezt használja: harc (`CombatSystem`,
+  `TowerCombatSystem`, `ProjectileSystem`, `breach`), térítés (`convert`), a
+  játékos parancsa és kurzora (`OrderIssuer.findEnemyAt`), az AI látása
+  (`perception`), a pontszám (szövetséges megölése nem ad `killValue`-t), a
+  kijelölés-gyűrű, a minimap és a kijelölés-panel színezése. A „saját”-
+  jelentésű ellenőrzések (gyűjtés, lerakás, építés, beszállás, falak, kutatás,
+  népesség, parancsok) változatlanok: szövetséges épületébe nem lehet lerakni,
+  szövetséges hajójára nem lehet beszállni.
+- **Közös látás:** a szövetségesek látótere közös (`FogOfWarSystem` minden
+  szövetséges látóforrást beleszámol); a minimap és a térkép a szövetségesek
+  egységeit és épületeit csapatszínnel mutatja.
+- **AI csapatban:** a szövetséges AI az ellenséges csapatot támadja (a
+  városházájához legközelebbi, még talpon lévő ellenséges játékost, aki elesése
+  után a következőt), az ellenséges AI-k továbbra is az embert. Az AI
+  `enemyPlayerId`-je így játékosonként, futás közben dől el (`SystemRunner`).
+  Szövetségest az AI nem támad és nem térít.
+- **Győzelem csapatban:** a csapat nyer, ha minden ellenséges játékos elesett;
+  az ember veszít, ha az ő városházái elestek (a szövetségesei sorsától
+  függetlenül). Csoda: a szövetséges Csodája a csapat győzelme. Idő: a csapatok
+  pontszám-összege dönt. A játék vége képernyő és a pontszám-panel jelöli a
+  szövetségeseket.
+- **Fegyverszünet:** a beállítás új „Fegyverszünet” sora: nincs
+  (alapértelmezett) / 10 / 20 perc (`TREATY` a `balance.ts`-ben). Alatta
+  különböző csapatok között nincs harc (a támadási szándék elvész, a tornyok
+  nem lőnek, a lövedék nem sebez, nincs térítés), az AI nem indít hullámot,
+  portyát és partraszállást, a játékos támadó parancsa mozgásra vált egy magyar
+  értesítéssel. A HUD az óra alatt visszaszámlálót mutat; a végén értesítés.
+  A Csoda 10 perces visszaszámlálója csak a fegyverszünet után indul.
+- **Kezdő nyersanyag:** a beállítás új „Kezdő nyersanyag” sora: normál
+  (200 étel / 200 fa / 100 arany, a mai) / magas / halálmeccs (`START_RESOURCES`
+  a `balance.ts`-ben; a ma kétszer beírt érték innen jön). Minden játékos
+  ugyanannyival indul.
+- **Játéksebesség:** a beállítás új „Sebesség” sora: 1× (alapértelmezett) /
+  1,5× / 2×. A játékidő ennyivel gyorsabb (minden rendszer, AI, napszak,
+  automatikus mentés a játékidőn); a kamera-görgetés valós időben marad. A
+  fejlesztői `__timeScale` a választott sebességre szorzódik.
+- **Mentés:** `schemaVersion` 10, migrációval; a `GameSetupConfig` új mezői:
+  `allies`, `treatyMin`, `startResources`, `speed` (régi mentés: 0, 0,
+  `normal`, 1). A csapat a beállításból számolódik, külön nem mentjük.
+- **Kampány:** változatlan (a küldetések szövetséges nélkül, fegyverszünet
+  nélkül, normál nyersanyaggal és 1× sebességgel futnak).
+- **Tesztek:** `areEnemies` és a harc-, torony-, lövedék-, térítés-szabályok
+  szövetségesre; közös látás; csapat-győzelem (hódítás, Csoda, idő);
+  fegyverszünet (harc, torony, AI-hullám, parancs); kezdő nyersanyag; sebesség;
+  mentés oda-vissza és v9 → v10 migráció; AI-szimuláció: 2v2 (ember helyén AI)
+  közepes térképen, a szövetséges AI az ellenséges AI-t támadja és egy csapat
+  nyer; fegyverszünet alatt egyetlen sebzés sincs csapatok között.
+- Nem része: szövetség-váltás, tárgyalás, adó, közös nyersanyag, csapat-
+  kampány, királygyilkos és „domb ura” mód (új grafika kellene; az M19 meglévő
+  egységlappal pótolja), sebesség
+  váltása meccs közben.
+- Keret (10.): az M15 keretei (új textúra nincs).
+- **Állapot (2026-11-22):** kész. `src/game/diplomacy.ts` (`areAllies`,
+  `areEnemies`, `isFriendly`; a csapat a beállításból: 1…1+szövetségesek = 1.
+  csapat, a többi 2.; 0 szövetségesnél mindenki a saját csapata, így a mai játék
+  változatlan), közös látás (emberé és minden AI-é), szövetséges-jelölés
+  (kijelölő gyűrű, „Szövetséges” címke, minimap, pontszám-panel, játék vége),
+  `src/ai/targetPlayer.ts` (a szövetséges AI a legközelebbi talpon lévő
+  ellenséget támadja; csapatmeccsen a hullám bármely útjába eső ellenséges
+  egységgel megküzd, épületet csak a választott ellenségét bontja),
+  csapatgyőzelem (a vereségben szövetséges sosem „győztes”; csapat-szövegek a
+  játék vége kártyán és az időkorlát-órán; az M9-es „vezető visszafogja magát”
+  szabály a csapatot nézi), `src/game/treaty.ts` (a játékidőből számolt
+  fegyverszünet, nincs mentett állapota; alatta az AI nem lát fenyegetést, így nem
+  dermed meg egy bázisán álló ellenséges egységtől), kezdő nyersanyag
+  (`START_RESOURCES`), játéksebesség (`src/scenes/game/gameClock.ts`; a kamera
+  valós időben), `schemaVersion` 10 (valódi v9-mentéssel; a régi játéknapló-
+  rekordok alapértékekkel olvasódnak). A szövetséges épületéből nem lehet gyűjteni
+  (az átnézés találta: a szövetséges farmját az ember falusija learatta volna).
+  Szimulációk: 2v2 Közepes (96×96 rét, 3. mag) — szövetségesek között egyetlen
+  találat sincs, a szövetséges AI ellenséges épületeket rombol, az 1. csapat
+  27,4 percnél nyer (3., 7., 11., 19. mag átmegy; 5. és 23.: az ellenséges csapat
+  hamarabb nyer, mint hogy a szövetséges hulláma épületet érne); fegyverszünet
+  (64×64 rét, Nehéz–Nehéz, 10 perc): 10:00 előtt nincs sebzés és támadás, az első
+  hullám 10:00–10:02, az első találat 10:01–10:09 (hat mag). Mérve: textúra
+  (`distinct6`) 171,3 MB (új textúra nincs), JS-bundle 0,75 MB gzip, a teljes
+  tesztcsomag 3166 teszt. Böngésző-smoke (5196): a négy új beállítás-sor, egy 2v2
+  meccs 10 perces fegyverszünettel, magas nyersanyaggal és 2× sebességgel —
+  visszaszámláló, „Szövetséges” jelölés, a szövetséges városa a minimapen,
+  oldalhiba nélkül; 2× sebességnél a játékidő 1,9-szer gyorsabb, a kamera
+  változatlan sebességű. A záró, teljes ágat néző átnézés egy hibát talált: a
+  Csoda 10 perces visszaszámlálója a fegyverszünet alatt is futott (magas vagy
+  halálmeccs nyersanyaggal egy Csoda megnyerhette volna a meccset, mielőtt bárki
+  megtámadhatta); javítva, és a szövetséges Csodáját a HUD barátként jelzi.
+
+### M17 — Kereskedelem és népenkénti egyedi épület
+Ág: `feat/M17-trade-landmarks` (az M16 ágára épül). Változat: 1.2.0. A scope
+Claude döntése (a tulajdonos 2026-11-13-i kérése: „1, 2, majd 3, automatikus
+döntésekkel”); a tulajdonos felülírhatja. A 4.3 harmadik pontja („1 egyedi
+épület / nép”) és az M14 „Nem része: kereskedelmi hajó” pontja ennyiben
+módosul.
+- **Piac (`market`, Piac):** új épület, 3×3, 2. kortól, minden népnek a saját
+  stílusának palettájával (közös, palettavezérelt festő, a kolostor és a kikötő
+  mintájára). Két feladata: (1) **csere** — 100 étel vagy fa eladása aranyért,
+  illetve vétele aranyért; az ár játékosonként változik (minden vétel drágítja,
+  minden eladás olcsóbbítja az adott nyersanyagot, `MARKET` a `balance.ts`-ben,
+  alsó és felső határral), az eladásnál díj vonódik le; (2) **kereskedőkocsi**
+  képzése.
+- **Kereskedőkocsi (`trade_cart`, Kereskedőkocsi):** új szárazföldi egység, 2.
+  kortól, a piac képzi. A kijelölt kocsi jobb klikkje egy másik saját vagy
+  szövetséges piacra útvonalat indít: a kocsi a két piac között ingázik, és minden
+  megérkezéskor a tulajdonosa a két piac távolságával arányos aranyat kap
+  (`TRADE` a `balance.ts`-ben; szövetséges piac felé többet, legalább
+  `TRADE.minDistance` mezőnyi távolság kell). Nem harcol, megölhető. Saját
+  grafika: lóvontatta, ponyvás kocsi, a ponyva csapatszínű, a fa és a vasalás a
+  nép palettájából.
+- **Kereskedőhajó (`trade_ship`, Kereskedőhajó):** új hajó, 2. kortól, a kikötő
+  képzi, ugyanígy ingázik két saját vagy szövetséges kikötő között. Claude
+  döntése: a szállítóhajó grafikáját használja (a tengeres térkép 400 MB-os
+  textúra-keretébe így belefér); a kijelölés-panel és a név különbözteti meg.
+- **Egyedi épület (`landmark`):** egyetlen új épülettípus, amelynek nevét,
+  grafikáját és hatását a nép adja (`config/civs.ts`, `CivDef.landmark`); 3×3,
+  2. kortól, játékosonként egy (mint a Csoda), a hatás csak amíg kész állapotban
+  áll. Grafika népenként saját festővel (`architecture/<nép>/`), a nép
+  koronkénti palettájával. A nyolc épület:
+
+  | Nép | Épület | Hatás |
+  |---|---|---|
+  | Magyar | Végvár | erőd: távolról lő (mint a torony, erősebben, több életerővel) |
+  | Angol | Királyi hajógyár | a kikötő 33 %-kal gyorsabban képez |
+  | Német | Hanza-kontor | a kereskedelem 25 %-kal több aranyat hoz |
+  | Francia | Akadémia | a kutatás 25 %-kal gyorsabb |
+  | Spanyol | Pénzverde | percenként aranyat termel |
+  | Olasz | Bankház | jobb piaci árak (kisebb eladási díj, lassabban romló ár) |
+  | Orosz | Osztrog | erőd: távolról lő (gerenda-erőd) |
+  | Finn | Szauna | a közelében álló saját egységeket gyógyítja |
+
+  Számok a `balance.ts`-ben (`LANDMARK`). Új hatás-fajták: `tradeGold`,
+  `researchSpeed`, `marketRate`, `dockTrainSpeed`.
+- **AI (Közepestől):** a 2. korban piacot és egyedi épületet épít (a kor katonai
+  épületei után); a piacon elad, ha egy nyersanyagból nagy a feleslege és
+  aranyból hiány van; kereskedőkocsit csak szövetséges piac felé indít
+  (csapatmeccsen), legfeljebb néhányat. A Könnyű AI egyiket sem csinálja.
+- **UI:** a piac kijelölés-paneljén vétel / eladás gombok az aktuális árral; a
+  kocsi és a hajó útvonala a kijelölés-panelen; kereskedelmi kurzor; a fejlődési
+  fa a piacot, a kocsit, a hajót és csak a saját nép egyedi épületét mutatja.
+  Minden szöveg a `hu.ts`-ben.
+- **Mentés:** `schemaVersion` 11, migrációval; új: a játékosonkénti piaci árak,
+  a kocsi és a hajó útvonala (`tradeRoute`), az aranytermelés maradéka.
+- **Tesztek:** árváltozás és határok, díj, Bankház-kedvezmény; útvonal (ingázás,
+  arany a távolsággal, szövetséges bónusz, túl közeli piac elutasítva, a cél piac
+  lerombolása után a kocsi megáll); kereskedőhajó; az egyedi épület egy
+  játékosonként, a négy hatás-fajta és az erőd és a szauna működése; minden nép
+  egyedi épülete és a piac minden korban megfesthető, determinisztikus, nincs
+  takart ablakfénye; mentés oda-vissza és v10 → v11 migráció valódi v10
+  mentéssel; AI-szimuláció: a Közepes AI piacot és egyedi épületet épít.
+- Nem része: népenként több egyedi épület, kereskedelmi technológiák, piaci
+  adó szövetségesnek (tribute), a kocsi saját védelme, új nyersanyag.
+- Keret (10.): szárazföldön ≤ 256 MB, tengeres térképen ≤ 400 MB textúra (a
+  kocsi és az egyedi épület lapjai igény szerint készülnek), mérve a
+  `scripts/perf/texmem.mjs`-szel.
+- **Állapot (2026-11-26):** kész. Piac (`src/game/market.ts`, közös
+  palettavezérelt festő, `MARKET`: 100-as tétel, 3 %-os árlépés, 30 % eladási díj,
+  20–300 közötti ár; vétel–eladás körrel nem lehet nyerni), kereskedőkocsi és
+  -hajó (`src/ecs/systems/TradeSystem.ts`, `src/game/trade.ts`; `TRADE`: 0,25
+  arany/mező, +25 % szövetséges felé, legalább 20 mező; egy 60 mezős úton kb. 0,7
+  arany/s kocsinként; egy út csak akkor fizet, ha a túlsó végről indult; elérhetetlen
+  célt a parancs elutasít; a kocsi saját grafika, a hajó a szállítóhajóé),
+  egyedi épület (`landmark`, népenkénti festő `architecture/<nép>/`,
+  `LandmarkSystem`; erőd: 8 szúró, 7 lőtáv a középponttól; Pénzverde 30
+  arany/perc; Szauna 2 életerő/s 4 mezőn belül; az Akadémia a korváltást nem
+  gyorsítja — Claude döntése az egyensúlyért), AI `TradePlay` (Közepestől: piac és
+  egyedi épület a 2. kor katonai épületei után, a takarékosság fölötti
+  nyersanyagból; eladás legfeljebb 20 mp-enként, vétel nincs; kocsi csak
+  szövetséges piac felé, legfeljebb 3; kereskedőhajó nincs; a látott erődöt a
+  portya úgy kerüli, mint a tornyot), `schemaVersion` 11 (valódi v10-mentéssel).
+  Mérve: textúra `distinct6 --trade` (minden nép 2. korban piaccal, egyedi
+  épülettel, kocsival) 205,1 MB ≤ 256 MB; `naval6 --ships --trade` **392,6 MB** ≤
+  400 MB — a vízi keret szélén (7 MB tartalék); körmérkőzés: szárazföldön (Nehéz,
+  Mesteri) meccsre azonos a 0.9.1-gyel, vízen (Nehéz) minden nép 32–66 %
+  (olasz 9/28, angol 18,5/28). Szimulációk: a Közepes AI felépíti a piacot és az
+  egyedi épületét (96×96 rét, 1. mag); 2v2-ben a szövetséges AI kocsijai 40 perc
+  alatt 960 aranyat hoznak (11. mag; a 3. magon a második fizetett út csak 39,4
+  percnél jönne); a `threeAges` és a `mixedCivs` emberi helyének RNG-je 7 → 5,
+  illetve 5 → 11 (a söprés a tesztek megjegyzésében). Böngésző-smoke (5196): piac,
+  Végvár és egy útvonalon járó kereskedőkocsi, aranyat hoz, oldalhiba nélkül.
+  Minden feladatot független átnézés követett; a talált hibák (rövid oda-vissza
+  utakért járó teljes fizetés, elérhetetlen célpiac felé végtelen próbálkozás,
+  az Akadémia és a korváltás) javítva.
+
+### M18 — Kezelhetőség: oktató mód, épületjavítás, színtévesztő-barát színek
+Ág: `feat/M18-tutorial-repair` (a `main`-ből, az 1.0.0 kiadási ág mellett).
+Változat: 1.1.0 (az 1.0.0 után). A tulajdonos 2026-11-16-án kérte: „még nincs
+kiadás, fejlesszünk tovább”; a scope Claude döntése a korábbi ötletlista 5. és 3.
+pontjából, a tulajdonos felülírhatja. Az M6 „Nem része: oktató mód” és az M7
+„Nem része: épületjavítás” pontja ennyiben módosul.
+- **Oktató mód** (Claude döntése): a kampány-motorra épülő, lépésenkénti
+  küldetés (`tutorial`). A kampánylista első sora, mindig elérhető, nem zár és
+  nem old fel semmit; a teljesítése pipát kap. Beállítás: magyar, kicsi Mezőség,
+  1 Könnyű AI, 20 perc fegyverszünet, rögzített mag. A célok **sorban** jönnek
+  (`MissionDef.sequential`): a célpanel a már teljesítetteket és az aktuálisat
+  mutatja, alatta egy rövid magyar tippel (mit és hol kell kattintani, a
+  billentyűvel együtt, a beállított gesztusból). Lépések: 1. gyűjts 100 fát;
+  2. építs házat; 3. gyűjts 100 ételt; 4. legyen 6 falusid; 5. építs laktanyát;
+  6. képezz 3 kardforgatót; 7. javítsd meg a sérült házat (a küldetés egy
+  félig sérült házzal indul); 8. lépj a középkorba. Új célfajták: `gathered`
+  (erőforrás, mennyiség; a `MatchStats` gyűjtött összegéből) és `repaired`
+  (befejezett javítások száma). Az utolsó cél után a küldetés győzelemmel zárul.
+- **Épületjavítás** (Claude döntése): a kijelölt falusi jobb klikkje (vagy
+  parancs-gesztusa) egy saját vagy szövetséges, kész, sérült épületre javítást
+  indít (kalapács-kurzor). Sebesség: falusinként `maxHp / buildTime × REPAIR.speed`
+  életerő másodpercenként, az építési sebesség módosítóival (olasz bónusz,
+  taposókerekes daru). Ár: a teljes életerő visszaállítása az épület árának
+  `REPAIR.costFraction` (0,5) része, erőforrásonként, folyamatosan levonva; ha
+  elfogy, a javítás megáll magyar értesítéssel. Tűz alatt nincs javítás: az
+  épület `REPAIR.underFireDelayMs` (5 s) ideig nem javul, miután sebzést kapott
+  (Claude döntése a záró átnézés után: a fal és a városháza különben ostrom
+  alatt is sérthetetlen lett volna); `REPAIR.speed` 0,5. Félkész épület (az építés),
+  Gaia, ellenséges épület és hajó nem javítható. A javítás pontszámot nem ad.
+  Mentés: új `repairIntent` komponens.
+- **AI javít** (Közepestől; Claude döntése): ha egy kész épülete
+  `AI_MEDIUM.repair.belowHpFraction` alá sérül, és `repair.safeRadius` mezőn belül
+  nincs látott ellenség, legfeljebb `repair.maxVillagers` falusit küld javítani
+  (a városháza az első). A Könnyű AI nem javít. A szárazföldi körmérkőzés
+  sávjai (0.9.1) érvényesek maradnak; ha egy szimuláció magja elmozdul, söprés a
+  ház szokása szerint.
+- **Színtévesztő-barát csapatszínek** (Claude döntése): a beállítások új
+  „Megjelenítés” lapján „Csapatszínek: alapértelmezett / színtévesztő-barát”
+  (Okabe–Ito paletta: narancs, égszínkék, kékeszöld, sárga, kék, cinóber). A
+  szín egyetlen forrása egy `playerColor(id)` függvény az aktív palettából; a
+  meccs indulásakor és mentés betöltésekor érvényesül (a mentett szín csak
+  megjelenés), a futó meccsen a következő indításig nem változik.
+- **Mentés:** `schemaVersion` 12, migrációval (`repairIntent`, az épület utolsó
+  sérülésének ideje, a `tutorial` küldetés-azonosító, a `MatchStats` új mezői:
+  `repairsDone`, `gatheredBy`, `builtBy`), valódi v11 mentéssel.
+- **Tesztek:** a javítás (sebesség, ár, elfogyó nyersanyag, tiltott célok,
+  szövetséges épület, több falusi), a parancs és a kurzor, az új célfajták és a
+  sorrendi célpanel, az oktató küldetés beállítása (érvényes, játszható) és egy
+  fej nélküli szimuláció, hogy a lépései egy Közepes AI-val elérhetők (a javítási
+  lépést a teszt végzi el), a paletta (6 különböző szín, a beállítás mentése), az
+  AI javítás (egységteszt és szimuláció), mentés oda-vissza, v11 → v12 migráció.
+- Nem része: hajójavítás, falusi-automatikus javítás, angol felület, hangalámondás,
+  az oktató mód harci lépése (a fegyverszünet miatt), játék közbeni palettaváltás.
+- Keret (10.): az 1.0.0 keretei változatlanok (új textúra nincs, a kalapács-kurzor
+  SVG).
+- **Állapot (2026-11-28):** kész. Paletta: `playerColor(id)` és
+  `setTeamPalette` (`src/game/Player.ts`); palettaváltáskor a csapatszínű
+  épület-textúrák és a bélyegkép-gyorsítótárak a következő meccs előtt
+  újrafestődnek. Javítás: `src/game/repair.ts`, `RepairSystem`; a falusi
+  egész egységeket fizet előre, a maradék hitel leálláskor elvész (legfeljebb 1
+  egység/nyersanyag túlfizetés — Claude döntése, így nem lehet ingyen javítani);
+  a farmra a jobb klikk aratás marad. AI: `src/ai/RepairPlay.ts` (5 mp-enként,
+  állapot nélkül, a `repairIntent`-ből). Oktató mód: `tutorial` a
+  `SCENARIO_IDS`-ben (a kampánylánc változatlan), új célfajták `gathered`,
+  `built` (újonnan felépített épületek, `MatchStats.builtBy`) és `repaired`;
+  ha a javítási lépésnél nincs sérült saját épület, a lépés teljesül (Claude
+  döntése, hogy ne ragadjon be). `schemaVersion` 12 valódi v11-mentéssel.
+  Körmérkőzés (`BALANCE=1`): Nehéz magyar 34, angol 25, német 25,5, francia
+  25,5, spanyol 26, olasz 30, orosz 31,5, finn 26,5 (/56; a 0.9.1-hez képest
+  angol +0,5, orosz −0,5); Mesteri azonos a 0.9.1-gyel; egyik szimuláció magja
+  sem mozdult; a záró átnézés utáni lassítás (`REPAIR.speed` 0,5, 5 s tűz alatti
+  szünet) után újramérve meccsre ugyanez. Az oktató küldetés szimulációja: egy Közepes AI az emberi helyen
+  kb. 14 perc alatt végigmegy a 8 lépésen (a kardforgatókat és a javítást a
+  teszt rendeli el). Mérve: textúra `distinct6` 173,2 MB (≤ 256), JS-bundle
+  0,78 MB gzip, a teljes tesztcsomag 3433 teszt. Böngésző-smoke (5196, valódi
+  Chrome): kampánylista az oktató sorral, eligazítás, célpanel tippel, három
+  falusi megjavítja a sérült házat (250 → 500 életerő, 9 fa), színtévesztő
+  palettával indított meccs (narancs, égszínkék, kékeszöld), konzolhiba nélkül.
+  Minden feladatot független átnézés követett; javítva: palettaváltáskor régi
+  színű épület-textúrák, ingyenes javítás az egységmaradékkal, a farm jobb
+  klikkje javításra váltott, az oktató módban hiányzó aranytipp és a törölt
+  sérült házzal beragadó lépés; a záró átnézés után a túl gyors javítás (egy
+  falusi gyorsabban javította a falat, mint ahogy egy ágyú rombolta).
+
+### M19 — Királygyilkos és A domb ura
+Ág: `feat/M19-game-modes` (az M18 ágára épül). Változat: kiadatlan (az 1.0.0
+utáni MINOR kiadásba kerül). A sorrendet és az indítást a tulajdonos 2026-11-22-én
+jóváhagyta (az M18 ágáról, kevés új grafikával); a részletek Claude döntései, a
+tulajdonos felülírhatja.
+- **Beállítás:** a `VictoryMode` két új értéke: `regicide` („Királygyilkos”) és
+  `hill` („A domb ura”). A Hódítás mindkettőben él, a Csoda és az idő egyikben
+  sem. A csapatok, a fegyverszünet, a kezdő nyersanyag és a sebesség (M16)
+  mindkettővel működik. A régi módok menete bitre változatlan.
+- **Királygyilkos:**
+  - csak tenger nélküli sablonon: Rét, Vadon, Szigetek (szakadék és híd, víz
+    nélkül) és Erődítmény; máshol a választó tiltott, magyarázattal, és
+    sablonváltáskor a mód az alapértelmezettre áll vissza (mint A domb uránál).
+    Oka a textúra-keret: a király lovag-lapja minden nép lapját az első perctől
+    betölti (népenként kb. 7,4 MB); tengeres térképen a hajólapokkal együtt ez
+    437 MB volna a 400 helyett (tulajdonosi döntés, 2026-11-23: a lovas,
+    koronás király marad, a mód a tengeres térképekről kimarad);
+  - minden játékos egy királlyal (`king`) indul a városházája mellett;
+  - a játékos kiesik, ha nincs élő királya (a szállítóhajón utazó él) vagy
+    nincs városházája (így elbújtatott királlyal nem húzható a végtelenségig);
+  - ha valaki a királya elvesztésével esik ki, a városházái (az épülők is)
+    ugyanabban a lépésben összedőlnek, így utána pontosan úgy viselkedik, mint
+    egy Hódításban kiesett játékos: a serege és a többi épülete megmarad, külön
+    tiltás nincs rá. Az összedőlés senkinek sem ad pontot (tulajdonosi döntés,
+    2026-11-22);
+  - a csapat akkor nyer, ha minden ellenfele kiesett; az ember a saját
+    kiesésével veszít. Új győzelmi ok: `regicide`;
+  - a király nem képezhető, nem harcol, nem téríthető, népességet nem foglal,
+    gyógyítható és hajóra szállhat; számok a `balance.ts`-ben (`KING`);
+  - értesítés, ha az ember királyát sebzés éri (ritkítva), és ha egy király elesik.
+- **A domb ura:**
+  - csak Rét, Vadon és Erődítmény sablonon; máshol a választó tiltott,
+    magyarázattal, és sablonváltáskor a mód az alapértelmezettre áll vissza;
+  - a domb a térkép közepéhez legközelebbi alkalmas 7×7-es terület (legalább 33
+    járható mező, minden kezdőhelyről gyalog elérhető). A térképgenerálást nem
+    változtatja: ugyanaz a mag ugyanazt a térképet adja. A terep lapos marad
+    (3.5), a „domb” csak jelölés. Épület és fal nem rakható rá;
+  - foglaló egység: élő, harcoló szárazföldi egység (falusi nem), ki nem esett
+    játékosé. Ha csak egy csapatnak van rajta ilyen egysége, annak az órája
+    halad; vitatott vagy üres dombon, és fegyverszünet alatt minden óra áll;
+  - az idő összeadódik, nem nullázódik; aki előbb eléri a
+    `HILL.holdMs`-t (8 perc), az a csapat nyer. Új győzelmi ok: `hill`;
+  - a domb helye és az órák nyilvánosak (mint a Csodáé), a ködöt nem oszlatja.
+- **AI (minden szinten, csalás nélkül):**
+  - a királyát otthon tartja, és a látott fenyegetés elől félrehúzza;
+  - a hullám a látótávjában lévő ellenséges királyt támadja elsőként;
+  - A domb urában a hullám célja a domb, és ott marad védeni; ha egy ellenfél
+    órája a felén túl jár, kisebb sereggel is elindul (hangolás az AI
+    konfigurációjában).
+- **Grafika (új egységlap nélkül):** a király a nép lovag-helyének lapját
+  használja (a nép egyedi egységénél azét), fölötte és a minimapen koronával.
+  A domb: talajgyűrű és zászlók a birtokos színében, jel a minimapen, óra-sáv
+  a HUD-on. A fejlődési fa és a képző gombok a királyt nem mutatják.
+- **Mentés:** `schemaVersion` 13, migrációval, valódi v12-es mentéssel; a domb
+  egy tulajdonos nélküli entitás `hill` komponenssel (hely, csapatonkénti idő).
+- **Tesztek:** kiesés, győzelem és okok csapattal és anélkül (rakományban lévő
+  és vele elsüllyedő király is); a domb helye a három sablonon minden méretben,
+  sok magon; órák (üres, vitatott, fegyverszünet, kiesett játékos); építési
+  tilalom; AI-szimulációk: mindkét mód minden szinten elindul, Nehéz szinten 60
+  percen belül eldől; mentés oda-vissza és migráció; a régi módok szimulációi
+  és rajz-rögzítései változatlanok.
+- Nem része: király képessége vagy saját grafikája, várkastély, több vagy
+  mozgó domb, a domb a többi sablonon, Királygyilkos tengeres térképen, a módok kampányban, Csoda- vagy
+  időgyőzelem a két új módban, népegyensúly a két új módban.
+- Keret (10.): az M18 keretei. A domb ura a textúra-memóriát legfeljebb 1 MB-tal
+  növeli. A Királygyilkos a lovag-lapok miatt többet (népenként egy lap), ezért
+  csak szárazföldi sablonon játszható, és ott a 256 MB-on belül marad.
+- **Alapmérés a pályaválasztáshoz (2026-11-22):** sablononként és
+  méret–játékosszám páronként 60 mag. Réten, Vadonban és Erődítményben mindig
+  van alkalmas hely a középtől legfeljebb 4 mezőre. Szigeteken, Véletlen és
+  Beltenger térképen a legtávolabbi és a legközelebbi játékos gyalogtávjának
+  aránya 3–6 játékossal mediánban 1,4–4,7, ezért maradnak ki. A Szigetvilágnak
+  nincs közös szárazföldje.
+- **Állapot (2026-12-06):** kész. Királygyilkos: `src/game/regicide.ts` (élő
+  király, kezdőhely, a városházák összedőlése pont nélkül), a király a nép
+  lovag-helyének lapjával (`src/iso/art/units/sheetType.ts`), korona a feje fölött
+  és a minimapen, értesítések (`KingWatch`); csak Mezőség, Vadon, Szigetek és
+  Erődítmény sablonon (`REGICIDE_TEMPLATES`; a többin a választó tiltott,
+  indoklással, sablonváltáskor visszaáll). A domb ura: `src/game/hill.ts`,
+  `HillSystem`, talajgyűrű és három zászló a zónán kívül (egységet nem takar),
+  óra-sáv a HUD-on (2 perccel a vége előtt kiemelve), jel a minimapen, építési
+  tilalom (`MapData.forbidBuilding`, nem mentett). AI: `KingPlay`, `HillPlay`,
+  `config/aiModes.ts` (`AI_KING`, `AI_HILL`); a király otthon marad, a látott
+  portya elől a városháza felé húzódik, és ha az otthoni sereg kevés, legfeljebb 6
+  falusi védi (a javító falusikat nem veszi el). `schemaVersion` 13 valódi
+  v12-mentéssel. Szimulációk (Nehéz–Nehéz, 64×64, 12 mag): A domb ura mindig
+  eldől 60 percen belül, medián 14,4 (Mezőség), 14,4 (Vadon), 14,1 perc
+  (Erődítmény); Királygyilkos medián 19,7 (Mezőség), 19,4 (Erődítmény), 15,7 perc
+  (Szigetek, 12-ből 10 a király, 2 hódítás), egyik sem 10 perc előtt (a király
+  védelme előtt a nyitó portya 6–6,5 percnél megölte). A régi módok meccsei
+  bitre azonosak (54 meccs hash-e), a körmérkőzés (`BALANCE=1`) mind a 16
+  eredménye azonos az M18-cal. Mérve: textúra `distinct6` 173,6 MB (M18 kódján
+  ugyanazzal a módszerrel 173,4), A domb ura +0 MB; Királygyilkos `distinct6`
+  (Szigetek) csúcs 210,2 MB, `--trade`-del 249,6 MB ≤ 256 MB; `naval6 --ships
+  --trade` 392,8 MB ≤ 400 MB (tengeres térképen Királygyilkos nincs: a mérés ott
+  437,0 MB-ot adott, ezért döntött úgy a tulajdonos, hogy a mód kimarad);
+  JS-bundle 0,78 MB gzip; a teljes tesztcsomag 4023 teszt. Böngésző-smoke (5196,
+  fej nélküli Chrome): mindkét mód beállítása (tiltott és visszaálló választó),
+  indítás, mentés és betöltés, győzelmi és vereség-kártya, egy Nehéz AI elleni
+  meccsen a király a 7., a domb a 13,6. percben veszett el, konzolhiba nélkül.
+  Ismert korlátok (nem javítva): A domb urát 1v1-ben jellemzően a nyitó harc
+  dönti el kb. 14 percnél; 6 játékos mindenki-mindenki ellen a domb 10-ből 8-szor
+  dől el 60 percen belül, a Királygyilkos kb. 6 perc alatt (öt AI portyázik az
+  emberre). Minden feladatot független átnézés követett; javítva: az ideiglenes
+  „kiesett városháza” tiltás helyett a városházák összedőlése (tulajdonosi
+  döntés), az egységeket takaró zászlók, a nyitó portyával eldőlő
+  Királygyilkos, a király-őrök és a javító falusik egymástól elvett falusijai,
+  és a lovag-lapok textúra-többlete tengeres térképen.
+
+### M20 — Kampány II. fejezet és rövid küldetések
+Ág: `feat/M20-campaign-2` (a `main`-ből, az M18, a ködjavítás és az M19
+merge-e után). Változat: kiadatlan (az 1.0.0 utáni MINOR kiadásba kerül). Az
+indítást a tulajdonos 2026-11-23-án jóváhagyta; a scope Claude döntése, a
+tulajdonos felülírhatja. Új célfajta, új térkép és új grafika nincs: a
+küldetések az M14–M19 meglévő funkcióit (hajók, kereskedelem, egyedi épület,
+csapatok, fegyverszünet, Királygyilkos, A domb ura) mutatják be.
+- **II. fejezet** (Claude döntése): a kampánylánc a 3. küldetés után három
+  újjal folytatódik (4–6.), ugyanúgy sorban feloldva, újrajátszhatóan:
+  4. *Új partok* (`new_shores`) — spanyol, közepes Szigetvilág, 1 Közepes AI
+     (francia). Célok: építs kikötőt; képezz 3 halászhajót; képezz 2 gályát;
+     lépj a középkorba.
+  5. *A Hanza útjai* (`hansa_roads`) — német, közepes Mezőség, 3 AI: 1
+     szövetséges és 2 ellenséges Közepes, 20 perc fegyverszünet, 2. korból
+     indulva. Célok: építs piacot; építsd fel a Hanza-kontort (a nép egyedi
+     épülete); képezz 3 kereskedőkocsit; gyűjts 2000 aranyat (a `gathered`
+     cél: bányászat és kereskedelem együtt).
+  6. *A király feje* (`kings_head`) — francia, közepes Vadon, Királygyilkos,
+     2 Nehéz AI (vegyes népek), 2. korból, többlet-nyersanyaggal. Cél: nyerd
+     meg a meccset (királygyilkosság vagy hódítás).
+- **Rövid küldetések** (Claude döntése): egy új, a lánctól független
+  szakasz a kampánylistán; mindegyik mindig elérhető, nem zár és nem old fel
+  semmit, a teljesítése pipát kap (mint az oktató mód). Rövidek (10–20 perc):
+  - *A domb* (`hill_rush`) — orosz, kicsi Erődítmény, A domb ura, 1 Közepes
+    AI, 2. korból. Cél: nyerd meg a meccset.
+  - *Versenyfutás a Csodáért* (`wonder_race`) — finn, kicsi Mezőség, 1
+    Közepes AI, 3. korból, többlet-nyersanyaggal (a Csoda árának kb.
+    kétharmada), fegyverszünet nélkül, „Hódítás vagy Csoda” móddal. Cél: építs fel egy Csodát
+    (az ellenfél Csodája a szokásos Csoda-győzelemmel nyerhet).
+  - *Az utolsó bástya* (`last_stand`) — magyar, kicsi Erődítmény, 2 Nehéz AI,
+    2. korból, többlet-nyersanyaggal. Cél: tarts ki 15 percig.
+- **Kampánylista:** három szakaszcím („I. fejezet”, „II. fejezet”, „Rövid
+  küldetések”); a láncküldetések számozása 1–6 folytatólagos, a rövid
+  küldetések jelvényt kapnak. A „Nyerd meg a meccset” cél szövege a küldetés
+  győzelmi módját nevezi meg (hódítás vagy Csoda / királygyilkosság vagy
+  hódítás / a domb vagy hódítás).
+- **Előrehaladás:** a `isorts.campaign.v1` új, opcionális mezője a teljesített
+  rövid küldetések listája (a régi adat változatlanul olvasható, sérült adatnál
+  alapállapot, mint eddig).
+- **Mentés:** `schemaVersion` 14 (a küldetés-azonosító enum bővül),
+  migrációval, valódi v13-mentéssel. A játéknapló a régi rekordokat
+  változatlanul olvassa.
+- **Tesztek:** minden új küldetés beállítása érvényes (`victoryAllowed`, a
+  szövetségesek száma, a fegyverszünet), a rögzített mag játszható térképet ad
+  (Szigetvilágon kikötőhely és hal); az előrehaladás (lánc 1–6, rövid
+  küldetések, régi adat); a lista szakaszai és számozása; a győzelmi módhoz
+  igazodó célszöveg; mentés oda-vissza új küldetéssel és v13 → v14 migráció;
+  fej nélküli szimulációk AI vezérelte emberi hellyel: a 4. és az 5. küldetés
+  céljai elérhetők, *Az utolsó bástya* 15 percét egy Nehéz AI kitartja, a
+  *Versenyfutás* Csodája felépíthető (ha az AI nem épít, a teszt rendeli el).
+- Nem része: új célfajta, szkriptelt események, szinkronhang, küldetés-
+  szerkesztő, egyedi térkép, III. fejezet, küldetésenkénti nehézségválasztás,
+  csapat-kampány a 5. küldetésen túl.
+- Keret (10.): az M19 keretei (új textúra nincs; a Királygyilkos csak
+  szárazföldi térképen, a Szigetvilág a 400 MB-os vízi kereten belül).
+- **Állapot (2026-12-08):** kész. `src/campaign/missions.ts` (`CHAPTERS`,
+  `SHORT_IDS`, `isShort`, `isChainMission`), az előrehaladás `shortDone` mezője,
+  a lista szakaszai és jelvényei (`campaignSections`, `scenarioBadge`,
+  `scenarioKicker`), a győzelmi módot megnevező és a nép egyedi épületét néven
+  hívó célszöveg, `schemaVersion` 14 valódi v13-mentéssel. Claude döntései a
+  mérések után: az *Új partok* gálya-célja 2 (a Közepes AI hajóhada egyszerre
+  2–3 gályát tart, és harcban veszít belőlük; 4-gyel 40 perc alatt sem
+  teljesült); a *Versenyfutás* többlete 1000/1200/800 (a Csoda árának kb.
+  kétharmada), és fegyverszünet nélkül fut (a záró átnézés szerint 10 perc
+  fegyverszünet alatt a Csoda kockázat nélkül felépíthető volt). Az
+  eligazítások nem írnak be szabályszámot (perc, arany): ezeket a célsorok a
+  konfigurációból mutatják. Szimulációk (AI vezérelte emberi hellyel): *Új
+  partok* (Közepes) kikötő 7,7, 3 halászhajó 11,7, középkor 12,5, 2 gálya kb.
+  20 percnél; *A Hanza útjai* (Közepes, szövetségessel) mind a négy cél 27,8
+  percre; *Az utolsó bástya* 15 percét egy Nehéz AI kitartja; a *Versenyfutás*
+  10. percében az ember áll, a Csodát a teszt helyezi el (a Közepes AI a
+  seregre költ); *A király feje* és *A domb* indulása (király mindenkinek,
+  domb a térképen). A Nehéz AI az emberi helyen *A király fejét* (két Nehéz
+  ellen, 31. perc) és *A dombot* (a Közepes ellen) elveszíti: a
+  megnyerhetőséget, mint a 3. küldetésnél, szimuláció nem ellenőrzi, a
+  tesztjáték dönt. Mentés oda-vissza menet közben (*A Hanza útjai* teljesült
+  céllal, szövetséggel és fegyverszünettel; *A király feje* királyokkal). A
+  teljes tesztcsomag 4054 teszt. Böngésző-smoke (5196, fej nélküli Chrome):
+  a kampánylista három szakasszal és jelvényekkel (teljesített I. fejezet után
+  a 4. elérhető, az 5–6. zárolt, egy rövid küldetés pipával), az *Új partok*
+  eligazítása, *A domb* indítása középkorban, dombbal és célpanellel,
+  konzolhiba nélkül. A záró átnézés blokkoló hibát nem talált.
+
+### M21 — Két új nép: lengyel és oszmán
+Ág: `feat/M21-new-civs` (a `main`-ből, az M20 merge-e után). Változat:
+kiadatlan (az 1.0.0 utáni MINOR kiadásba kerül). Az indítást a tulajdonos
+2026-11-24-én jóváhagyta („Folytasd. Jóváhagyom.”, az M20 utáni „új népek”
+lépésre); a népek kiválasztása és minden részlet Claude döntése, a tulajdonos
+felülírhatja. Az 1.1 („8 nép”) és a 4.2 ennyiben módosul: **10 nép**. A
+meccsenkénti legfeljebb 6 nép (1.1) nem változik.
+- **Miért ez a kettő** (Claude döntése): mindkettő a játék korszakaiban
+  (4.1) meghatározó európai hatalom, a magyar néppel közös történelemmel, és
+  sziluettben új építészetet hoz (a lengyel attikás reneszánsz, az oszmán
+  ólomkupolák és minaretek), amely egyik meglévő néphez sem hasonlít.
+- **Lengyel (`polish`, Lengyel):**
+  - címer: fehér sas vörös mezőben (fehér, vörös, arany; töltet `white_eagle`);
+  - építészet: 1. kor `biskupin` (a biskupini cölöpös erődtelep: sorházak
+    nádtetővel, deszkautcák, faláda-sánc kapuval; jel: hosszú, sorolt nádtetős
+    házsorok — a finn tőzegtetőtől és az orosz meredek deszkatetőtől eltérő);
+    2. kor `krakow_gothic` (krakkói téglagótika fehér kő díszítéssel, meredek
+    tetők, a városháza a Mária-templom két egyenlőtlen tornyával, az egyik
+    koronás sisakkal; jel: egyenlőtlen ikertorony, lépcsős oromzat nélkül — a
+    német `backstein`-től eltérő); 3. kor `polish_attic` (lengyel reneszánsz:
+    a tetőt eltakaró, oromdíszes attika-pártázat, színes, árkádos zamośći
+    házak; jel: lapos hatású, csipkés attika-tetővonal);
+  - Csoda: **Wawel** (dombi vár árkádos reneszánsz udvarral, a székesegyház
+    aranykupolás kápolnájával és óratoronnyal);
+  - falak: `box_rampart` (földdel töltött faláda-sánc) / `barbican_curtain`
+    (téglafal a krakkói barbakán sok kis tornyocskás kerek tornyaival) /
+    `zamosc_bastion` (csillagerőd-készlet téglából, földhányással);
+  - egységek: vörös–fehér–arany; jelek: 1. kor kerek szláv pajzs és
+    kúpos sisak, 2. kor kapaláncsisak (kettle hat) a lándzsáson és a
+    számszeríjászon, 3. kor szárnyas huszár szárnyai (hátsó tárgy) és
+    karabély-sisak;
+  - egyedi egység: **Szárnyas huszár (`winged_hussar`)**, a `cavalry`-t
+    váltja le (3. kor, istálló): rohamozó lovas — nagyobb támadás és
+    sebesség, kisebb páncél, mint a spanyol konkvisztádoré;
+  - népbónusz: falusiak +10 % sebesség (`villagerSpeed`, a talicskával
+    szorzódik);
+  - egyedi épület: **Wieliczkai sóbánya** (aknatorony lóvontatta
+    járgánnyal, sóhordók): percenként aranyat termel (`mint`, mint a
+    spanyol Pénzverde).
+- **Oszmán (`ottoman`, Oszmán):**
+  - címer: fehér félhold és csillag vörös mezőben (vörös, fehér, zöld;
+    töltet `crescent`);
+  - építészet: 1. kor `byzantine` (kis-ázsiai római–bizánci: tégla- és
+    kősávos falak (opus mixtum), alacsony kupolák a csarnokokon, lapos
+    cseréptetők; jel: sávos fal és lapos kupola); 2. kor `seljuk` (szeldzsuk:
+    faragott kő, magas, díszes kapuzat (pistak), kúpos tetejű sírtornyok
+    (kümbet), karavánszeráj-udvar; jel: kúpos kümbet-tetők és kiugró
+    kapuzat); 3. kor `osmanli` (klasszikus oszmán: lépcsőzetes ólomkupolák,
+    a városházán ceruza-minaret, a házak kiugró emeletes (cumba), széles
+    ereszű, alacsony kontytetős favázas házak; jel: széles eresz, ólomkupola,
+    minaret);
+  - Csoda: **Szulejmán-mecset** (lépcsőzetes kupolák, négy ceruza-minaret,
+    árkádos előudvar);
+  - falak: `opus_mixtum` (a theodosiusi falak mintájára: sávos fal szögletes
+    tornyokkal) / `rumeli` (a Rumelihisarı mintájára: kőfal nagy kerek
+    tornyokkal, ólom kúpsüveggel) / `ottoman_bastion` (csillagerőd-készlet
+    faragott kőből);
+  - egységek: vörös–zöld–fehér; jelek: 1. kor ovális pajzs és
+    taréjos sisak, 2. kor turbánnal tekert csúcsos sisak (lovag,
+    lándzsás), 3. kor janicsár-börk (magas fehér nemezsüveg) a muskétáson;
+  - egyedi egység: **Janicsár (`janissary`)**, a `crossbowman`-t váltja le
+    (2. kor, lőtér): elit íjász — több életerő és támadás, a hosszúíjásznál
+    rövidebb lőtáv, aranyba kerül (a nyíl-egység osztályába tartozik);
+  - népbónusz: a laktanya, a lőtér és az istálló 10 %-kal gyorsabban képez
+    (a tervezett 15 % a körmérkőzésen túl erősnek bizonyult, lásd Állapot)
+    (`trainSpeed`, a Sorozással szorzódik);
+  - egyedi épület: **Hamam** (kupolás fürdő üvegszemes kupolákkal): a
+    közelében álló saját egységeket gyógyítja (`sauna`, mint a finn Szauna).
+- **Új mechanika nincs:** minden hatás-fajta (`villagerSpeed`, `trainSpeed`,
+  `mint`, `sauna`) és minden épület- és egységtípus a meglévő; a két új
+  egyedi egység az M8 leváltási szabálya szerint működik (egy alap egység lapját
+  váltja, újat nem ad: a népenkénti egységlapok száma nem nő). A kikötő, a kolostor, a piac és a
+  hajótest a nép stílusának palettájából jön (meglévő közös festők); a király
+  a nép lovag-lapját használja (M19).
+- **Új nép felvétele:** az M5 ellenőrzőlistája szerint (1–6. pont), a népek
+  saját mappáiban (`architecture/<nép>/`, `walls/<nép>/`, `units/<nép>/`),
+  rögzítő tesztekkel; a régi népek rögzítései változatlanok. Az egyedi épület
+  festője a nép architecture-mappájában (mint a `sauna.ts`).
+- **Vegyes népsorsolás** (Claude döntése): a skirmish „Vegyes” sorsolása mind
+  a 10 népből húz, így **ugyanaz a mag más AI-népeket adhat, mint az M20-ban**
+  (a térkép változatlan). A kampány küldetései a régi 8 népes készletből
+  húznak (`CLASSIC_CIVS`), így minden küldetés bitre ugyanaz marad. A betöltött
+  mentés népei a mentésből jönnek, nem a sorsolásból.
+- **UI:** a nép-választó 10 kártyája és az „Ellenfelek népe” 11 lehetősége
+  elfér 1280×720-on és 1400×900-on (a Start gomb látszik); a főmenü
+  jellemző-sora „10 nép”; a nép neve és egysoros leírása, az egyedi egység és
+  az egyedi épület neve és leírása a `hu.ts`-ben.
+- **Mentés:** `schemaVersion` 15, migrációval (a `CivId` és a `UnitType` enum
+  bővül; a régi mentés változatlanul betöltődik), valódi v14-es mentéssel.
+- **Egyensúly:** csak a két új nép számai (`balance.ts`) hangolhatók. Cél: a
+  0.9.1-es szárazföldi körmérkőzés (most 10 néppel: Nehéz magonként és
+  helyenként 9 ellenfél, 4 mag, népenként 72 meccs; Mesteri 2 mag, 36 meccs)
+  sávjai minden népre (Nehéz 40–60 %, Mesteri 35–65 %, egy meccs tűréssel); a
+  vízi körmérkőzésen (`BALANCE=water`) egy nép sem esik 25 % alá vagy 75 %
+  fölé. Az egyenlő költségű párviadal (`unitDuel`) szabályai a két új egyedi
+  egységre is. Ha egy régi nép az új ellenfelek miatt esik ki a sávból, azt
+  jelentjük, a tulajdonos dönt.
+- **Tesztek:** rajz-tesztek (minden épület, kor, Csoda-szakasz, egyedi épület,
+  fal, egység megfesthető, a vásznon belül, nincs takart ablakfény,
+  csapatszín látszik), az egységjel-szabály és a csapatszín-olvashatóság
+  (M5), rögzítő tesztek, a nép-felület tesztje (`civSurface.test.ts`), a
+  modifier-tesztek az új bónuszokra, az egyedi épületek hatása, mentés
+  oda-vissza és v14 → v15 migráció, a kampány küldetéseinek civ-sorsolása
+  változatlan, AI-szimuláció: mindkét új nép AI-ja képzi a saját egyedi
+  egységét és felépíti az egyedi épületét, eljut a 3. korba.
+- Nem része: új mechanika vagy hatás-fajta, népenként második egyedi egység
+  vagy épület, új kampány-küldetés az új népekkel, saját hajó- vagy
+  királygrafika, a régi népek számainak hangolása.
+- Keret (10.): szárazföldön ≤ 256 MB, tengeres térképen ≤ 400 MB textúra a
+  legrosszabb 6 népes esetben (a két új néppel újraszámolt `heavy6` és a
+  Királygyilkos `--trade` mérés is, amely az M19-ben 249,6 MB volt); népenként
+  legfeljebb ~1 s betöltési többlet; JS-bundle < 2 MB gzip. Ha egy mérés
+  túllép, előbb a nép grafikáján csökkentünk (rajzolási részletek, nem
+  felbontás), és jelentjük.
+- **Állapot (2026-12-12):** kész. Lengyel és oszmán nép (`available: true`)
+  saját építészettel (`biskupin`, `krakow_gothic`, `polish_attic`; `byzantine`,
+  `seljuk`, `osmanli`; közös készletek: `kits/leadDome.ts`, `kits/minaret.ts`),
+  Csodával (Wawel, Szulejmán-mecset), falakkal, egységviselettel, egyedi
+  egységgel (szárnyas huszár, janicsár) és egyedi épülettel (sóbánya, hamam);
+  `schemaVersion` 15 valódi v14-mentéssel; a skirmish „Vegyes” sorsolása 10
+  népből húz, a kampány a `CLASSIC_CIVS`-ből (a 10 küldetés sorsolása és a régi
+  népek meccsei bitre azonosak, a záró átnézés ellenőrizte). Hangolás (Claude
+  döntése a mérés után): janicsár életerő 45 → 42, szúróvédelem 1 → 0, ár
+  30 étel / 45 arany → 30 / 50; az oszmán képzési bónusz 15 → **10 %** (15 %-kal
+  az oszmán Nehéz szinten 47/72 volt); a szárnyas huszár és a lengyel bónusz
+  változatlan. Párviadal (22/22): janicsár–számszeríjász +251, a kardforgatótól
+  (−360) és a felderítőtől (−491) kikap; szárnyas huszár–könnyűlovas −28.
+  Körmérkőzés (10 nép):
+
+  | Nép | Nehéz /72 | Mesteri /36 | Beltenger /36 |
+  |---|---|---|---|
+  | magyar | 42 | 13,5 | 22 |
+  | angol | 34 | 17,5 | 23 |
+  | német | 32,5 | 20,5 | 18,5 |
+  | francia | 33 | 20,5 | 17 |
+  | spanyol | 34 | 20 | 17 |
+  | olasz | 39 | 16,5 | 13,5 |
+  | orosz | 40,5 | 18 | 20 |
+  | finn | 34 | 20,5 | 17 |
+  | lengyel | 37,5 | 17 | 10 (28 %) |
+  | oszmán | 33,5 | 16 | 22 |
+
+  Mind sávon belül (Nehéz 27,8–44,2, Mesteri 11,6–24,4, vízen 25–75 %);
+  szélhez közel: a magyar Nehéz 42 és a lengyel vízi 28 %. Döntetlen 6 / 9 / 5;
+  futásidő kb. 15, 10 és 21 perc. Szimuláció (`newCivs.sim.test.ts`): a lengyel
+  AI (2. mag) 19,3 percnél 3. kor, 21,6 percnél sóbánya, 23,2 percnél első
+  szárnyas huszár; az oszmán (5. mag) 12,2 percnél első janicsár, 18,7 percnél
+  3. kor, 21,7 percnél hamam. A keverék-érzékeny szimulációk (Mesteri, Nehéz
+  korverseny) a `classicCivs` segéddel a régi népeken futnak. Mérve (1280×720,
+  swiftshader): `distinct6` 164,8–166,8 MB; Királygyilkos `distinct6 --trade`
+  (Szigetek) a legnehezebb népsorral (magyar, angol, lengyel, francia, orosz,
+  német) **258,0 MB** a 0,65-ös nagyításon, **2 MB-tal a 256 MB-os keret
+  fölött**; ugyanez csak régi népekkel (a lengyel helyett spanyol) 255,5 MB, a
+  népek grafikája a kettőben 220,7, illetve 220,2 MB — a túllépés a terep-
+  gyorsítótár 0,65-ös ingadozása egy már az M21 előtt is a keret szélén álló
+  esetben (az M19 egy könnyebb népsort mért: 249,6 MB). **Tulajdonosi döntés
+  (2026-11-26): elfogadva**, ismert szélső esetként, a keret nem változik.
+  `naval6 --ships --trade` 396,5 MB ≤ 400 MB (M19: 392,8); JS-bundle 0,82 MB gzip
+  (M19: 0,78). Betöltés (kicsi Mezőség, magyar ember és egy AI, friss fej nélküli
+  Chrome GPU-val, 3 futás mediánja): magyar AI-val 0,72 s, finn 0,97, lengyel
+  0,95, oszmán 0,95 s — egy új nép +0,22–0,23 s, mint a régieké. Böngésző-smoke
+  (5196, fej nélküli Chrome): a beállítóképernyő 10 népkártyája 1280×720-on és
+  1400×900-on; lengyelként ház, 3. kor, szárnyas huszár az istállóban (könnyűlovas
+  nem), sóbánya (29 arany/perc); oszmánként janicsár a lőtéren (számszeríjász
+  nem), hamam gyógyít; egy régi mentés importja betölt; `smoke:input` 5/5;
+  konzolhiba nélkül. Ismert grafikai gyengeségek: a lengyel és az oszmán 3. kori
+  bástya főleg anyagában tér el a közös csillagerődtől, az oszmán 1–2. kori
+  műhelyek átszínezett körvonalak, a Rumeli-tornyok a „kerek torony + kúp”
+  családba tartoznak (ezüstös kúppal). A záró átnézés (Ready with fixes, 5 apró
+  megjegyzés) javításai a `947f0ba`-ban; a Királygyilkos-szimuláció pontos
+  egyezésre váró ellenőrzésének törékenysége M21 utánra maradt.
+
+### M22 — Grafikai csiszolás: az új népek saját műhelyei és bástyái
+Ág: `feat/M22-art-polish` (az M21 ágára épül, amíg a PR #24 nincs merge-elve).
+Változat: kiadatlan. A tulajdonos 2026-11-26-án „Folytasd.”-dal a következő
+lépést kérte; a scope Claude döntése (az M21 záró átnézésének ismert grafikai
+gyengeségei, a grafikai minőség az első), a tulajdonos felülírhatja. Csak
+grafika: játékmenet, számok, mentés és AI nem változik.
+- **Saját műhelyek** (Claude döntése): az M21 a lengyel és az oszmán népnek
+  koronként csak néhány saját festőt adott, a többi épületet a közös római,
+  középkori vagy barokk festő rajzolja (az oszmán 1. kori lőtér és
+  kovácsműhely így olasz–spanyolos cseréptetős doboz). A katonai és műhely-
+  épületek (laktanya, lőtér, istálló, kovácsműhely) mindkét nép minden korában
+  saját festőt kapnak, a nép kor-stílusának jeleivel:
+
+  | Kor-stílus | Új festő |
+  |---|---|
+  | `byzantine` (oszmán 1.) | lőtér, kovácsműhely (sávos fal, alacsony kupola, árkád) |
+  | `seljuk` (oszmán 2.) | lőtér, kovácsműhely (faragott kő, kiugró kapuzat, kümbet-kúp) |
+  | `osmanli` (oszmán 3.) | lőtér, istálló, kovácsműhely (széles eresz, ólomkupola) |
+  | `biskupin` (lengyel 1.) | laktanya, lőtér, istálló, kovácsműhely (cölöpös faház, nádtető, deszkautca) |
+  | `krakow_gothic` (lengyel 2.) | kovácsműhely (téglagótika fehér kő díszítéssel) |
+  | `polish_attic` (lengyel 3.) | laktanya, lőtér, istálló, kovácsműhely (attika-pártázat, árkád) |
+
+  A méret (mezőszám) és a `maxHeight` keret a lecserélt festőé, így a
+  textúra-memória nem nő számottevően.
+- **Saját 3. kori bástya** (Claude döntése): a `zamosc_bastion` és az
+  `ottoman_bastion` ma főleg anyagában tér el a közös csillagerődtől. A lengyel
+  bástya fehér kő attika-pártázatot és oromdíszes kaput kap, az oszmán
+  ólomkupolás saroktornyokat (köşk) és félhold-csúcsdíszt; a `rumeli` tornyai
+  gyilokjárós (machikulás) koszorút és magasabb ólomsüveget, hogy ne a „kerek
+  torony + kúp” család legyenek. A csillagerőd-készlet (`walls/kits/starFort.ts`)
+  csak opcionális, alapból kikapcsolt kapcsolót kaphat.
+- **Tesztek:** minden új festő megfesthető, a vásznon belül marad, nincs takart
+  ablakfénye, a csapatszín látszik (a népek meglévő rajz-tesztjei); a lengyel és
+  az oszmán rögzítő hash-ek az új grafikára frissülnek; **minden más nép
+  rögzítése változatlan** (köztük a közös római, középkori, barokk és
+  csillagerőd-festőé).
+- Nem része: új épület- vagy egységtípus, egységviselet, a régi népek grafikája,
+  a lakó- és gazdasági épületek (ház, farm, fa- és bányatábor, piac, kikötő,
+  kolostor, öntöde), a Csodák.
+- Keret (10.): az M21 keretei; a `distinct6` és a Királygyilkos `--trade`
+  legnehezebb esete (M21: 258,0 MB, elfogadott szélső eset) legfeljebb 1 MB-tal
+  nőhet.
+- **Állapot (2026-12-14):** kész. 16 új festő: `ottoman/ottomanWorkshops.ts`
+  (bizánci, szeldzsuk és oszmán lőtér és kovácsműhely, oszmán istálló),
+  `polish/biskupinMil.ts`, `polish/zamoscMil.ts` és a krakkói kovácsműhely
+  (`krakowMil.ts`); közös, népazonosító nélküli kellékek
+  (`architecture/kits/workshopProps.ts`: üllő, íjtartó); saját 3. kori bástya
+  (`zamoscBastion.ts`: fehér kő attika-pártázat vakárkádokkal és oromdíszes
+  őrházzal; `ottomanBastion.ts`: sávos faragott kő, ólomkupolás köşk
+  félholddal), gyilokjárós Rumeli-tornyok; a csillagerőd-készlet egy alapból
+  kikapcsolt `scarpFace` kapcsolót kapott. Minden új festő mérete és
+  `maxHeight`-je a lecseréltével egyezik, ezt a népek rajz-tesztje őrzi. Csak
+  a kicserélt lengyel és oszmán helyek rögzítései változtak; minden más nép
+  rögzítése bitre azonos. Mérve (1280×720, swiftshader, ugyanabban a
+  munkamenetben): Királygyilkos `distinct6 --trade` a legnehezebb népsorral a
+  nem terep-textúrák 220,6 MB (M21: 220,7), a csúcs 248,0 MB (M21 ugyanígy
+  248,2; a korábbi 258,0 a 0,65-ös terep-ingadozás); a teljes tesztcsomag
+  4560 teszt. Böngésző (5196, fej nélküli Chrome): oszmán és lengyel meccs
+  indul, mind a 30 érintett épület–kor–nép festés konzolhiba nélkül. Minden
+  feladatot független átnézés követett; javítva: a 3. kori oszmán istálló és
+  lőtér sziluettje (a kupolák a tetővonal fölé kerültek), minaretnek látszó
+  kovácskémény, a két nép közös kellékei a `kits/`-be, a gyenge biskupini
+  kovácsműhely, a kupolába olvadó oszmán bástyazászló. Ismert korlát: az 1.
+  kori oszmán műhelyeknél a lapos kupolák miatt a szín viszi a jelleg nagyobb
+  részét.
+
+### M23 — Nyitott kérdések lezárása: módnév, táblázat, portyacél, A domb
+Ág: `feat/M23-known-limits` (az M22 ágára épül, amíg a PR #24 és #25 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-11-28-án „Folytasd.”-dal a
+következő lépést kérte; az M19–M20 óta nyitott, kis kérdéseket Claude saját
+döntéssel zárja le, a tulajdonos bármelyiket felülírhatja. Új funkció, új
+grafika és mentési változás nincs (`schemaVersion` 15 marad).
+- **„Mind” győzelmi mód neve** (Claude döntése): a beállításban a felirat
+  „Hódítás, Csoda vagy idő” lesz, mert a hat mód mellett a „Mind” úgy
+  olvasható, mintha a Királygyilkost és A domb urát is tartalmazná. Csak a
+  `hu.ts` szövege változik; a `VictoryMode` értéke (`all`) és a mentések
+  nem.
+- **Játék vége táblázat** (hiba): csapatmeccsen a szövetséges sorában a
+  „Szövetséges” jelvény mellett a népnév levágódik („Spanyol” helyett egy fél
+  „S”). Javítás után a népnév és a jelvény is teljesen olvasható, 6 játékossal
+  és a leghosszabb népnévvel is, 1280×720-as nézetben.
+- **Portyacél mindenki-mindenki ellen** (Claude döntése): Királygyilkosban és
+  A domb urában, szövetségesek nélkül, legalább 2 AI-val minden AI a hozzá
+  legközelebbi, még talpon lévő ellenfelét támadja (az embert vagy egy másik
+  AI-t; a távolság és a holtverseny szabálya a csapatmeccsé, M16), nem mindig
+  az embert. Oka: 6 játékossal öt AI portyázott az emberre, és a Királygyilkos
+  kb. 6 perc alatt eldőlt. A hullám ilyenkor, mint csapatmeccsen, bármely
+  útjába eső ellenséges egységgel megküzd. A Hódítás, a Csoda, az idő és a
+  csapatmeccsek célválasztása bitre változatlan; 1 AI-val a legközelebbi
+  ellenfél úgyis az ember, így a meccs ugyanaz. A kampány küldetései (köztük
+  *A király feje*, két Nehéz AI) a régi szabállyal futnak, mert azzal mértük
+  őket (Claude döntése a záró átnézés után).
+- **„Vitatott” domb** (Claude döntése): a HUD óra-sávja továbbra is kiírja,
+  ha a domb vitatott (ez a játékosnak hasznos: ezért áll minden óra). A minimap
+  dombjele ugyanabban a frissítésben vált vitatottra, mint a HUD (az M19 egyik
+  képén késni látszott); ezt teszt őrzi.
+- ***A domb* nehézsége** (Claude döntése): a rövid küldetésnek egy tapasztalt
+  játékos számára megnyerhetőnek kell lennie. Mérés: Nehéz AI az emberi helyen
+  a küldetés rögzített beállításával, több AI-maggal; ha a felénél kevesebbszer
+  nyer, az emberi hely kezdő többlete (`start.bonus`) nő, amíg legalább a
+  felében nyer. Az ellenfél (1 Közepes AI) és a térkép nem változik.
+- **Teszt-törékenység:** a `src/ai/regicide.headless.test.ts` két futásának
+  pontos egyezése csak a rögzített népsorsolás miatt teljesül (más sorsolással
+  1 arany eltérés). A teszt ugyanazt ellenőrzi, de bejárási sorrendtől
+  függetlenül.
+- **Tesztek:** a módfelirat; a játék vége sor elrendezése (a népnév nem
+  csonkul); a célválasztás (Királygyilkos és A domb ura mindenki-mindenki
+  ellen: legközelebbi talpon lévő ellenfél, a kiesett kihagyva; a régi módok és
+  a csapatmeccs változatlan); szimuláció: 6 játékos Királygyilkosban az AI-k
+  egymást is támadják, és az emberi hely királya tovább él, mint a változás
+  előtt; a minimap és a HUD vitatott-állapota egy lépésben; *A domb* mérése; a
+  régi módok meccsei és a körmérkőzés bitre azonosak.
+- Nem része: új győzelmi mód, a domb szabályainak változása, a Közepes vagy a
+  Nehéz AI általános erősítése, a „Mind” értékének átnevezése a mentésben.
+- Keret (10.): az M22 keretei változatlanok (új textúra nincs).
+- **Állapot (2026-12-15):** kész. A „Mind” felirata „Hódítás, Csoda vagy idő”
+  (`hu.ts`). Játék vége táblázat: a „Szövetséges” jelvény a népnév alá törik, és
+  alacsony ablakban a kártya görgethető (`screens.css`); böngészőben (fej nélküli
+  Chrome, 1280×720-as ablak) 6 játékossal, két szövetségessel egyik népnév sem
+  csonkul, és a gomb görgetéssel elérhető. Portyacél: `freeForAllMode` és
+  `freeForAllTargets` (`src/ai/targetPlayer.ts`), a `chooseEnemyPlayer` így
+  mindenki-mindenki ellen a legközelebbi talpon lévő ellenfelet adja, a hullám
+  az `AIContext.freeForAll` jelzéssel minden útjába eső ellenséggel megküzd; az
+  élő játék (`SystemRunner`, `MatchStart`) és a fej nélküli meccs ugyanígy dönt.
+  Szimuláció (`ffaTargets.sim.test.ts`, 64×64 Mezőség, 6 Nehéz játékos, 7. mag,
+  20 perc, kb. 35 s): a régi szabállyal az emberi hely királya 5,5 percnél
+  elesik, az újjal életben marad; az AI-k egymásra adott támadó parancsai
+  534-ről 12 895 másodpercre nőnek. A régi módok, a csapatmeccsek, az 1 AI-s
+  meccsek és a kampány szimulációi változatlanok. Vitatott domb: a HUD és a
+  minimap ugyanabból a tárolt állapotból rajzol, a váltást egy lépésben teszt
+  őrzi (`HudSync.test.ts`). *A domb*: a Nehéz AI az emberi helyen 16 AI-magból
+  9-szer nyer (mind a dombbal, 20,8–29,0 perc), így a kezdő többlet marad; a
+  `hillRush.sim.test.ts` hat győztes magot rögzít (kb. 23 s). A
+  `regicide.headless.test.ts` sorrendtől független összevetése a 10 népes
+  sorsolással is átmegy (a régi népsoron a pontos egyezés megmaradt jelzőnek).
+  A teljes tesztcsomag 4574 teszt. Böngésző (5196, fej nélküli Chrome): egy 6
+  játékos, 128×128-as Mezőség Királygyilkos (Nehéz, 7. mag, tétlen ember) a
+  8–9,5. percben: az AI-k egymásra adott támadó parancsai 4–10 egység, az
+  emberre 0, mind a hat király él, konzolhiba nélkül. A záró átnézés (Ready with fixes) két fontos
+  megállapítása javítva: a hullám mindenki-mindenki ellen nem harcolt a harmadik
+  játékos seregével, és *A király feje* küldetés is az új szabályt kapta volna.
+  Nyitva hagyva (apróság): a hullám a már kiesett játékos megkezdett épületét
+  még lebontja.
+
+### M24 — Kampány III. fejezet: lengyel és oszmán
+Ág: `feat/M24-campaign-3` (az M23 ágára épül, amíg a PR #24–#26 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-11-28-án „Csinálj meg egy
+új Task-ot”-tal a következő lépést kérte; a scope Claude döntése, a tulajdonos
+felülírhatja. Az M20 „Nem része: III. fejezet” és az M21 „Nem része: új
+kampány-küldetés az új népekkel” pontja ennyiben módosul. Új célfajta, új
+térkép, új grafika és új mechanika nincs: a küldetések az M21 két új népét
+(lengyel, oszmán) és meglévő funkciókat mutatnak be.
+- **III. fejezet** (Claude döntése): a kampánylánc a 6. küldetés után három
+  újjal folytatódik (7–9.), ugyanúgy sorban feloldva, újrajátszhatóan:
+  7. *A sóbánya* (`salt_mine`) — lengyel, közepes Mezőség, 1 Közepes AI
+     (oszmán), 1. korból. Célok: lépj a középkorba; építsd fel a Wieliczkai
+     sóbányát (a nép egyedi épülete); gyűjts 1500 aranyat (a `gathered` cél:
+     a bányászat és a sóbánya termelése együtt).
+  8. *A janicsárok* (`janissaries`) — oszmán, közepes Erődítmény, 2 Közepes AI
+     (vegyes népek), 2. korból, többlet-nyersanyaggal. Célok: építsd fel a
+     Hamamot; képezz 6 janicsárt; lépj a felvilágosodás korába.
+  9. *A szárnyas huszárok* (`winged_hussars`) — lengyel, közepes Vadon, 2 Nehéz
+     AI (oszmán), a felvilágosodásból indulva, többlet-nyersanyaggal. Célok:
+     tarts ki 20 percig (a városháza álljon); képezz 8 szárnyas huszárt.
+- **Népek:** a küldetés emberi és fix AI-népe lehet új nép; a „vegyes”
+  sorsolás a kampányban továbbra is a régi 8 népből húz (`CLASSIC_CIVS`, M21),
+  így az 1–6. küldetés és a rövid küldetések bitre változatlanok.
+- **Kampánylista:** új szakaszcím („III. fejezet”); a láncküldetések számozása
+  1–9 folytatólagos. A lista 1280×720-on görgethető, ha nem fér ki; a
+  „Vissza” gomb elérhető marad.
+- **Előrehaladás:** az `isorts.campaign.v1` teljesített listája az új
+  azonosítókkal bővül; a régi adat változatlanul olvasható (a 6. küldetést
+  teljesítő játékosnak a 7. elérhető lesz).
+- **Mentés:** `schemaVersion` 16 (a küldetés-azonosító enum bővül),
+  migrációval, valódi v15-mentéssel. A játéknapló a régi rekordokat
+  változatlanul olvassa.
+- **Tesztek:** minden új küldetés beállítása érvényes (`victoryAllowed`, a
+  szövetségesek száma), a rögzített mag játszható térképet ad; az
+  előrehaladás (lánc 1–9, régi adat); a lista szakaszai és számozása; a
+  célszövegek (az egyedi épület a nép saját nevén); mentés oda-vissza új
+  küldetéssel és v15 → v16 migráció; fej nélküli szimulációk AI vezérelte
+  emberi hellyel: a 7. küldetés céljai egy Közepes AI-val elérhetők; a 8.
+  küldetésben egy Közepes AI 40 percig talpon marad és eléri a 3. kort, a 9.
+  küldetés 20 percét egy Nehéz AI kitartja; a kezdő készlet fedezi a Hamam és
+  6 janicsár, illetve 8 szárnyas huszár árát (Claude döntése a mérés után: az
+  AI az emberi helyen az első percben a teljes többletet a saját seregére
+  költi, és a két ellenfél portyái elviszik a falusijait, így a Hamamig és 8
+  egyszerre élő huszárig nem jut el; a célokat egy ember a kezdő készletből is
+  teljesítheti, ezt a teszt őrzi); az 1–6. küldetés és a rövid küldetések
+  beállítása változatlan.
+- Nem része: új célfajta, szkriptelt események, szinkronhang, egyedi térkép,
+  új grafika, küldetésenkénti nehézségválasztás, a régi küldetések változása,
+  IV. fejezet.
+- Keret (10.): az M23 keretei (új textúra nincs; mindhárom térkép
+  szárazföldi, a 256 MB-os keret köt).
+- **Állapot (2026-12-16):** kész. `src/campaign/missions.ts` (a `MISSION_IDS`
+  és a `CHAPTERS` harmadik fejezete; magok 7117, 8118, 9119), a szövegek a
+  `hu.ts`-ben (a „teljesítetted a kampányt” zárószöveg a 6. küldetésről a 9.-re
+  került), `schemaVersion` 16 valódi v15-mentéssel. Claude döntése a mérés
+  után: *A janicsárok* többlete 400/600/800 (a 300/400/400-as első változatból
+  a Hamam és 6 janicsár ára nem futotta). Szimulációk (AI vezérelte emberi
+  hellyel): *A sóbánya* (Közepes) középkor 12,3, 1500 arany 19,3, sóbánya 28,1
+  percnél; *A janicsárok* (Közepes) 3. kor 18,4 percnél, 40 percig talpon;
+  *A szárnyas huszárok* 20 percét egy Nehéz AI kitartja; a kezdő készlet a
+  képző épülettel és a házakkal együtt fedezi a Hamamot és 6 janicsárt,
+  illetve 8 huszárt; menet közbeni mentés és visszatöltés mindhárom
+  küldetéssel. Böngésző (5196, fej nélküli Chrome, 1280×720-as ablak): a
+  kampánylista négy szakasszal (a 6. teljesítése után a 7. elérhető, a 8–9.
+  zárolt), a 7. küldetés eligazítása és indítása lengyel néppel, célpanellel,
+  konzolhiba nélkül. Közben talált hiba, javítva: a lista alacsony ablakban
+  nem görgetett, a kártya alja (a 4. küldetéstől lefelé és a „Vissza” gomb)
+  levágódott; a `.campaign-body` rugalmas oszlop lett, így a lista és az
+  eligazítás a kártyán belül görget. A független záró átnézés (Ready with
+  fixes) három apró tesztrését (mentés oda-vissza, a képző épület és a házak
+  ára, a Hamam- és janicsár-cél egységtesztje) pótoltuk. A teljes tesztcsomag
+  4597 teszt.
+
+### M25 — Kezelhetőség II: kontrollcsoportok, gyülekezőpont, tétlen falusi
+Ág: `feat/M25-controls` (az M24 ágára épül, amíg a PR #24–#27 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-11-30-án „Folytasd.”-dal a
+következő lépést kérte; a scope Claude döntése (a játékból hiányzó, minden
+RTS-ben megszokott irányítási alapok), a tulajdonos felülírhatja. Az AI nem
+használja őket, így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok.
+- **Kontrollcsoportok** (Claude döntése): `Ctrl`+`1`…`9` a kijelölt saját
+  egységeket és épületeket az adott csoportba menti (felülírja), `Shift`+szám
+  hozzáadja, a szám előhívja (a kijelölés lecserélődik), és ha ugyanazt a
+  számot `CONTROL_GROUPS.doubleTapMs` időn belül kétszer nyomod, a kamera a
+  csoportra ugrik. A csoport méretének nincs korlátja (a kijelölésnek sincs).
+  A meghalt, áttérített, hajóba szállt (rakomány) vagy lebontott tag kiesik;
+  az üres csoport előhívása nem csinál semmit. A számok nem átállíthatók; ha a
+  játékos egy számot egy parancshoz kötött, az a parancsé marad (a csoport azt a
+  számot nem kapja). A csoportok UI-állapotok: a mentés nem tárolja őket, és
+  betöltéskor üresek (Claude döntése: a mentési séma ettől nem változna, a
+  játékállapotot nem érintik). Csak a fő billentyűsor számai (`Digit1`…`Digit9`);
+  a Mac `Cmd`+szám a böngészőé marad (ha a macOS „Váltás N. asztalra”
+  gyorsbillentyűje be van kapcsolva, a `Ctrl`+szám a rendszeré lehet: a
+  tesztjáték dönt).
+- **Gyülekezőpont** (Claude döntése): a kijelölt saját, kész, egységet képző
+  épület (amelynek képzési sora van: városháza, laktanya, lőtér, istálló,
+  kolostor, öntöde, kikötő, piac) jobb klikkje (vagy parancs-gesztusa) a
+  térképen gyülekezőpontot tesz. Az itt képzett új egység a képzés után a
+  pontra megy; ha a pont egy nyersanyag-lelőhelyen van, és az egység gyűjtheti
+  (falusi: fa, arany, bogyó, farm; halászhajó: hal), gyűjteni kezd. Az épületre
+  magára kattintva a pont törlődik. A pont csak a kijelölt épületnél látszik
+  (zászló a csapatszínben); ha a pont járhatatlan vagy az egység rétegén
+  elérhetetlen, az egység a legközelebbi elérhető mezőig megy (a meglévő
+  útkeresés szabálya). A kereskedőkocsi és -hajó a pontra csak elmegy, útvonalat
+  nem kap. Hang: a meglévő parancs-visszajelzés. Új mentett komponens:
+  `rallyPoint` (`schemaVersion` 17, migrációval, valódi v16-mentéssel).
+- **Tétlen falusi** (Claude döntése): új, átállítható parancs-billentyű
+  („Tétlen falusi”, alapból `.`): minden lenyomás a következő tétlen saját
+  falusit jelöli ki (a Falusiak panel „tétlen” meghatározásával, körben,
+  azonosító szerint) és a kamerát rá igazítja; ha nincs, magyar értesítés. A
+  régi beállítás-blobok az új billentyűt az alapértelmezéssel kapják (a meglévő
+  hiányzó-kulcs szabály).
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja, a fix
+  billentyűk sora a számokat („1–9: csoportok”); az oktató mód és a célpanel
+  változatlan. Minden szöveg a `hu.ts`-ben, a számok (`CONTROL_GROUPS`) a
+  `constants.ts`-ben.
+- **Tesztek:** csoport mentése, hozzáadás, előhívás, dupla nyomás (kamera),
+  kieső tagok, a parancshoz kötött szám kihagyása, gépelés és modális kártya
+  alatt nincs hatás; gyülekezőpont: beállítás, törlés, csak saját kész képző
+  épület, az új egység odamegy, falusi és halászhajó gyűjt, kereskedő csak megy,
+  mentés oda-vissza és v16 → v17 migráció; tétlen falusi: körbejárás, kamera,
+  nincs tétlen; beállítás-blob az új billentyű nélkül; a szimulációk változatlanok.
+- Nem része: parancssor (Shift-es útpontok), támadó mozgás (attack-move),
+  őrjárat, formáció (1.2), csoportok mentése, kijelölés típus szerinti szűrése,
+  az AI gyülekezőpontja.
+- Keret (10.): az M24 keretei (új textúra nincs; a zászló egy kis rajzolt jel).
+- **Állapot (2026-12-18):** kész. Gyülekezőpont: `src/game/rally.ts`
+  (`setRallyPoints`, `sendToRally`, `onTrainerFootprint`), a `TrainingSystem`
+  az új egységet a pontra küldi (gyűjtés a `canWorkNode` szabályával), a
+  zászló a `SelectionSystem` egy rajzolt jele (`RALLY_FLAG` a `visual.ts`-ben),
+  a kurzor a kijelölt képző épület fölött nem mozgás; `schemaVersion` 17
+  valódi v16-mentéssel. Kontrollcsoportok: `src/scenes/game/ControlGroups.ts`
+  (`CONTROL_GROUPS`: 9 csoport, 400 ms dupla nyomás; a világból kikerült tag
+  végleg kiesik, így a kirakodott egység sem tér vissza magától). Tétlen
+  falusi: `src/scenes/game/idleVillager.ts` (a `villagerActivity` tétlen
+  listája). Claude döntései a záró átnézés után: több kijelölt képző épületnél
+  az egyik épületre kattintás mindegyik pontját törli (nem a szomszédjába
+  rakja); a dupla nyomás csak akkor viszi a kamerát, ha közben a kijelölés nem
+  változott. Az AI-kód érintetlen, a szimulációk változatlanul zöldek. A
+  teljes tesztcsomag 4629 teszt. Böngésző (5196, fej nélküli Chrome,
+  1280×720): az oktató küldetésben a városháza jobb klikkel gyülekezőpontot
+  kap, a képzett falusi odamegy; a `Ctrl`+`1` négy falusit ment, az `1`
+  előhívja, a dupla `1` a kamerát rájuk viszi; a `.` egy tétlen falusit jelöl
+  ki; konzolhiba nélkül.
+
+### M26 — Kezelhetőség III: önvédelem, támadó mozgás, útpontok, megállás
+Ág: `feat/M26-orders` (az M25 ágára épül, amíg a PR #24–#28 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-01-én „Folytasd.”-dal a
+következő lépést kérte; a scope Claude döntése (az M25 „Nem része” pontjából a
+parancssor és a támadó mozgás, és egy közben talált hiány), a tulajdonos
+felülírhatja. Az AI nem használja őket, és az önvédelem csak az élő meccs emberi
+játékosára hat, így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok. Az M25 „Nem része: parancssor (Shift-es útpontok), támadó
+mozgás” pontja ennyiben módosul.
+- **Önvédelem (hiány):** ma az ember tétlen katonája nem harcol: ha ellenség
+  lép mellé vagy megtámadja, áll, amíg a játékos parancsot nem ad (csak a
+  tornyok lőnek maguktól). Claude döntése: az ember tétlen, harcoló egysége
+  (van támadása; falusi, király, kereskedő és szállítóhajó nem) `AUTO_ENGAGE.scanMs`
+  időnként keres egy ellenséges **egységet** `max(lőtáv, AUTO_ENGAGE.radius)`
+  mezőn belül, amelyet az ember lát és az egység megtámadhat (szövetséges,
+  fegyverszünet alatti és haldokló nem), és a legközelebbit megtámadja.
+  Épületre magától nem indul (az ostrom a játékos döntése). Tétlen: nincs
+  parancsa (támadás, mozgás, út, gyűjtés, építés, javítás, beszállás, térítés,
+  kereskedelem, útpont, támadó mozgás). Póráz: ha az üldözés közben
+  `AUTO_ENGAGE.leash` mezőnél messzebb kerül onnan, ahol a harcot kezdte,
+  abbahagyja és visszamegy (`AUTO_ENGAGE.leashCooldownMs` ideig nem keres
+  újra). A célpont halála után ott marad, ahol van. A játékos saját támadó
+  parancsának nincs póráza.
+- **Támadó mozgás** (Claude döntése): új, átállítható parancs-billentyű
+  („Támadó mozgás”, alapból `Q`): lenyomása után a következő kijelölő
+  kattintás a térképen a kijelölt saját harcoló egységeket a mezőre küldi
+  úgy, hogy útközben az önvédelem szabályával harcolnak: előbb ellenséges
+  egységet, ha nincs, ellenséges épületet (falat nem, hogy egy fal ne
+  akassza meg a menetet) keresnek; a harc után (vagy a pórázzal) folytatják az
+  utat. A billentyű után a kurzor kard; a parancs-kattintás vagy az Esc
+  visszavonja, és ha nincs kijelölt harcoló egység, nem élesedik. Megérkezés
+  után az egység tétlen (az önvédelem él).
+- **Útpontok** (Claude döntése): `Shift` + parancs (jobb klikk vagy a
+  gesztus) egy üres mezőre (ahol a sima parancs mozgás volna) a mozgó egység
+  útja végére újabb pontot fűz (legfeljebb `WAYPOINTS.max`); az egység sorban
+  végigjárja őket. Álló egységnél az első pont sima mozgás. Bármely más
+  parancs (Shift nélkül, vagy célpontra: ellenség, nyersanyag, épület) a sort
+  törli, és úgy működik, mint eddig. A kijelölt saját egységek pontjai kis
+  jelekkel látszanak a csapatszínben.
+- **Megállás** (Claude döntése): új, átállítható parancs-billentyű
+  („Megállás”, alapból `X`): a kijelölt saját egységek minden parancsa
+  (útpontok, támadó mozgás is) törlődik, és megállnak a mezőjükön.
+- **Mentés:** `schemaVersion` 18, migrációval, valódi v17-mentéssel; új
+  mentett komponensek: `attackMove` (cél mező), `waypoints` (mezők sora),
+  `engage` (a harc kezdőpontja, a pórázhoz). A billentyű élesítése és a
+  póráz utáni szünet UI-, illetve rövid életű állapot, nem mentjük.
+- **UI:** a beállítások Irányítás lapja a két új billentyűt mutatja, a fix
+  billentyűk sora a Shift-es útpontot; a régi beállítás-blobok az új
+  billentyűket az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben, a
+  számok (`AUTO_ENGAGE`, `WAYPOINTS`) a `constants.ts`-ben.
+- **Tesztek:** önvédelem (tétlen katona megtámadja a közeli látott ellenséges
+  egységet; falusi, épület, ködben lévő, szövetséges, fegyverszünet alatti
+  nem; parancs alatt nem; póráz és visszatérés; csak a megadott játékosra hat);
+  támadó mozgás (út, harc útközben, folytatás, épület egység híján, fal nem,
+  megérkezés, elérhetetlen cél nem ragad be); útpontok (hozzáfűzés, sorrend,
+  korlát, más parancs törli); megállás; billentyűk (élesítés, visszavonás,
+  gépelés és modális kártya alatt nincs hatás); mentés oda-vissza és v17 → v18
+  migráció; régi beállítás-blob; a szimulációk változatlanok.
+- Nem része: harci magatartás (agresszív / védekező / helyben álló), őrjárat,
+  formáció (1.2), Shift-es sor más parancsokra (gyűjtés, építés, támadás),
+  támadó mozgás útpontokkal, a falusiak önvédelme, az AI-egységek változása.
+- Keret (10.): az M25 keretei (új textúra nincs; az útpont-jel rajzolt).
+- **Állapot (2026-12-19):** kész. Önvédelem és támadó mozgás:
+  `src/game/engage.ts` (`isFighter`, `isIdle`, `findEngageTarget`) és
+  `src/ecs/systems/EngageSystem.ts` (útpontok, póráz, támadó mozgás,
+  önvédelem; csak az élő meccs `SystemRunner`-e köti be az emberre, így a fej
+  nélküli meccsek és az AI érintetlenek). `AUTO_ENGAGE`: 500 ms, 5 mező, 8 mezős
+  póráz, 2 s szünet, 3 s elakadás. Útpontok: `OrderIssuer.issueOrders(tile,
+  queue)`, legfeljebb 8; billentyűk: `src/scenes/game/orderKeys.ts`
+  (`AttackMoveArm`, `stopUnits`); jelek: `WAYPOINT_MARK` (pötty az útponton,
+  piros kereszt a támadó mozgás célján). `schemaVersion` 18 valódi
+  v17-mentéssel. Claude döntései a záró átnézés után: a magától kezdett harc
+  elmarad, ha a harci rendszer áttörésre (épületre) váltana, és ha az egység
+  `AUTO_ENGAGE.stallMs` ideig sem lép, sem lőtávba nem ér (elérhetetlen cél,
+  például a parttól messze álló gálya: különben örökre beragadna); a póráz
+  utáni szünet a visszaérkezéskor indul (egy csalogató íjász nem húzhatja
+  körbe); az élesített támadó mozgás kattintása harcos nélkül sima kijelölés.
+  Nyitva hagyva (apróság): az útpont-jelek egy közös mélységen rajzolódnak, így
+  egy távoli jel épület elé kerülhet. A teljes tesztcsomag 4656 teszt.
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a tétlen
+  kardforgató megtámadja a két mezőre álló ellenséges kardforgatót; a `Q` után
+  kard-kurzor és értesítés, a kattintás két kardforgatót támadó mozgásra küld,
+  és elindulnak; a felderítő két `Shift`-es útpontot kap, a pöttyök látszanak;
+  az `X` mindent töröl; az élesített `Q` utáni `Esc` nem nyitja meg a szünetet;
+  konzolhiba nélkül.
+
+### M27 — Kezelhetőség IV: harci magatartás és őrjárat
+Ág: `feat/M27-stance-patrol` (a `main`-ből, az M21–M26 merge-e után).
+Változat: kiadatlan. A tulajdonos 2026-12-02-án „Folytasd.”-dal a következő
+lépést kérte; a scope Claude döntése (az M26 „Nem része” pontjából a harci
+magatartás és az őrjárat), a tulajdonos felülírhatja. Az AI nem használja
+őket, és csak az élő meccs emberi játékosára hatnak (az M26 `EngageSystem`-je
+viszi őket), így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok. Az M26 „Nem része: harci magatartás, őrjárat” pontja ennyiben
+módosul.
+- **Harci magatartás** (Claude döntése): minden saját harcoló egységnek
+  (az M26 `isFighter` szabálya) három állása van, és ez csak az önvédelmet
+  (a tétlen egység magától kezdett harcát) szabályozza:
+  - *Agresszív* (alapértelmezett, a mai M26-os viselkedés): `max(lőtáv,
+    AUTO_ENGAGE.radius)` mezőn belül keres, `AUTO_ENGAGE.leash` a póráz;
+  - *Védekező*: `max(lőtáv, AUTO_ENGAGE.defensiveRadius)` mezőn belül keres,
+    a póráz `AUTO_ENGAGE.defensiveLeash` (rövid üldözés, aztán vissza);
+  - *Helyben álló*: csak a saját lőtávján belüli ellenséget támadja, és nem
+    mozdul: ha a cél kilép a lőtávból, a harc elmarad (ha közben mégis
+    elmozdult egy mezőt, visszalép).
+  Az állás a parancsoktól független: a mozgás, a megállás és a mentés megtartja,
+  az új egység agresszív. A játékos saját támadó parancsa, a támadó mozgás és
+  az őrjárat az álláshoz nem igazodik (kifejezett harci parancsok, az agresszív
+  szabállyal). UI: a kijelölés-panelen három gomb, ha a kijelölésben van saját
+  harcoló egység; a kiemelt gomb az első ilyen egység állása, a kattintás minden
+  kijelölt saját harcoló egységre beállítja. Billentyű nincs (Claude döntése: a
+  szabad billentyűk fogynak; később felvehető).
+- **Őrjárat** (Claude döntése): új, átállítható parancs-billentyű
+  („Őrjárat”, alapból `P`): úgy élesedik, mint a támadó mozgás (csak kijelölt
+  saját harcoló egységgel, kard-kurzor, saját értesítés; a parancs-kattintás és
+  az Esc visszavonja), és a következő kijelölő kattintás a kijelölt saját
+  harcoló egységeket a saját mezőjük és a kattintott mező között ingáztatja.
+  Mindkét irányban támadó mozgással mennek (útközben harcolnak, M26). Ha egy
+  szakaszon az egység el sem hagyta a kiindulómezőjét (elérhetetlen végpont),
+  az őrjárat véget ér, hogy ne próbálkozzon a végtelenségig. Bármely más
+  parancs és a megállás törli. A kijelölt egység őrjáratának két végpontja
+  rajzolt jellel látszik.
+- **Mentés:** `schemaVersion` 19, migrációval, valódi v18-mentéssel; új
+  mentett komponensek: `stance` (`defensive` / `standGround`; hiánya:
+  agresszív) és `patrol` (a két végpont). Az élesítés UI-állapot, nem mentjük.
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; a régi
+  beállítás-blobok az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben, a
+  számok (`AUTO_ENGAGE`) a `constants.ts`-ben.
+- **Tesztek:** az állások (keresési sugár, póráz, helyben álló nem mozdul és a
+  lőtávból kilépő célt elengedi, az állás túléli a parancsokat, csak saját
+  harcoló egységre állítható); őrjárat (ingázás, harc útközben és folytatás,
+  elérhetetlen végpont véget vet neki, más parancs és megállás törli); a
+  billentyű (élesítés harcos nélkül nem, visszavonás); mentés oda-vissza és
+  v18 → v19 migráció; régi beállítás-blob; a szimulációk változatlanok.
+- Nem része: formáció (1.2), az AI-egységek állása, állás-billentyűk,
+  többpontos őrjárat, Shift-es sor más parancsokra, a falusiak önvédelme, az
+  útpont-jelek közös rajzmélysége (az M26 nyitott apró hibája).
+- Keret (10.): az M26 keretei (új textúra nincs; a végpont-jel rajzolt).
+- **Állapot (2026-12-21):** kész. Állások: `src/game/engage.ts` (`Stance`,
+  `stanceOf`, `engageReach`, `engageLeash`, `setStance`, `selectionStance`), az
+  `EngageSystem` az önvédelemben az állás sugarát és pórázát használja, a
+  helyben álló harca a lőtávból kilépő célnál szünet nélkül elmarad;
+  `AUTO_ENGAGE`: védekező 2 mezős keresés, 3 mezős póráz. UI: `StanceButtons`
+  a kijelölés-panelen, a `SelectionSystem` a tárolóba írja a kijelölés állását,
+  a `set-stance` parancsot a `GameScene` hajtja végre. Őrjárat:
+  `OrderIssuer.issuePatrol`, a `P` az `AttackMoveArm` „patrol” módját élesíti;
+  végpont-jel: gyűrű a két végen (`WAYPOINT_MARK.patrolRingHalf`).
+  `schemaVersion` 19 valódi v18-mentéssel. Claude döntései a záró átnézés után:
+  a támadó mozgásra és az őrjáratra küldött egység a régi útját is eldobja (nem
+  fejezi be előbb a korábbi menetet); az először látott (frissen kiadott vagy
+  betöltött) őrjárat első szakasza nem vet véget neki (a mentés épp a
+  fordulómezőre eshet), egy elérhetetlen végpont így a második szakaszban
+  zárja le; a térített egység állása agresszívra áll. A teljes tesztcsomag
+  4675 teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb*
+  küldetés): a kijelölés-panel három gombja (Helyben álló kiemelve), a helyben
+  álló kardforgató nem mozdul a két mezőre álló ellenségre, az „Agresszív”
+  gombra rögtön támad; a `P` után kard-kurzor és értesítés, a kattintás
+  őrjáratot ad, az egység 40 másodpercen át ingázik, útközben egy ellenséget
+  üldöz és a pórázzal visszatér; az `X` törli; `smoke:input` 5/5; konzolhiba
+  nélkül.
+
+### M28 — Kezelhetőség V: típus szerinti kijelölés, építési sor, jelek mélysége
+Ág: `feat/M28-selection-buildqueue` (az M27 ágára épül, amíg a PR #30 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-04-én „Folytasd akkor a
+következő feladattal”-lal a következő lépést kérte; a scope Claude döntése (az
+M25 „Nem része: kijelölés típus szerinti szűrése”, az M26–M27 „Nem része:
+Shift-es sor más parancsokra” pontjából az építés, és az M26 nyitott apró
+hibája), a tulajdonos felülírhatja. Az AI nem használja őket, így az
+AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok.
+- **Típus szerinti kijelölés** (Claude döntése): dupla kattintás
+  (`SELECTION.doubleClickMs` időn belül két kijelölő kattintás ugyanarra az
+  entitásra) egy saját egységre a képernyőn látható összes azonos típusú
+  (`unitType`) saját egységet jelöli ki; saját épületre ugyanígy az azonos
+  típusú saját épületeket. `Shift` + dupla kattintás a meglévő kijelöléshez
+  adja őket. Ellenséges, szövetséges vagy Gaia entitásra a dupla kattintás
+  sima kijelölés. A haldokló és a hajóban utazó egység kimarad.
+- **Építési sor** (Claude döntése): építési módban a `Shift` + kattintás
+  lerakja az alapot, és az építési mód aktív marad (újabb alap rakható; a
+  `Shift` nélküli lerakás a mai módon kilép, az Esc és a parancs-kattintás
+  visszavon). A kijelölt saját falusik közül, amelyik nem épít, azonnal az új
+  alapra megy (mint ma); amelyik már épít, a sorába fűzi (legfeljebb
+  `BUILD_QUEUE.max`). Ha a falusi alapja elkészül vagy eltűnik, a sorából a
+  következő, még épülő saját alapra megy (a fal mai láncolása marad, a sor
+  csak utána jön); üres sornál felszabadul, mint ma. Bármely más parancs és a
+  megállás a sort törli. Minden alap ára a lerakáskor vonódik le, mint ma; ha
+  nem futja, az alap nem kerül le, a mód aktív marad. A fal húzása nem kap
+  sort.
+- **Jelek mélysége** (hiba, az M26 nyitott apró hibája): az útpont-, a
+  támadómozgás-cél-, az őrjárat- és a gyülekezőpont-jelek eddig egyetlen,
+  közös mélységen rajzolódtak, így egy távoli jel egy közelebbi épület elé
+  kerülhetett. Javítás után minden jel a saját mezőjének mélységén van.
+- **Mentés:** `schemaVersion` 20, migrációval, valódi v19-mentéssel; új
+  mentett komponens: `buildQueue` (a sorban álló alapok azonosítói). A
+  dupla kattintás figyelése UI-állapot, nem mentjük.
+- **UI:** minden szöveg a `hu.ts`-ben (a fix billentyűk sora a dupla
+  kattintást és a `Shift`-es lerakást), a számok (`SELECTION`, `BUILD_QUEUE`)
+  a `constants.ts`-ben.
+- **Tesztek:** típus szerinti kijelölés (csak saját, csak azonos típus, csak a
+  képernyőn, `Shift` hozzáad, idegen entitásra sima kijelölés, két különböző
+  entitásra nem dupla); építési sor (a nem építő falusi azonnal indul, az
+  építő sorba fűzi, a korlát, sorrend, elkészült és lerombolt alap után a
+  következő, a fal láncolása előbb, más parancs és megállás törli, a mód
+  `Shift`-tel aktív marad, nem futó nyersanyagnál sincs alap); jelek mélysége
+  (két jel két mélységen); mentés oda-vissza és v19 → v20 migráció; a
+  szimulációk változatlanok.
+- Nem része: formáció (1.2), `Shift`-es sor gyűjtésre, támadásra és falra,
+  kijelölés-szűrő gombok a panelen, épület-sor jelölése a térképen, az AI
+  építési sora.
+- Keret (10.): az M27 keretei (új textúra nincs).
+- **Állapot (2026-12-22):** kész. Típus szerinti kijelölés:
+  `src/game/selectByType.ts` (`sameTypeInView`, `DoubleClick`), a
+  `SelectionSystem.selectSameTypeInView` és a `PointerInput` köti be;
+  `SELECTION.doubleClickMs` 350 ms (valós idő, a játéksebességtől független).
+  Építési sor: `BuildPlacement.tryPlaceBuilding(…, queue)` és `queueSite`, a
+  `ConstructionSystem` a kész vagy eltűnt alap után a sor következő, még épülő
+  saját alapjára küldi a falusit (`nextOrRelease`); `BUILD_QUEUE.max` 8. Jelek:
+  `src/ecs/systems/MarkPool.ts`, jelenként egy grafikai objektum a mező
+  mélységén. `schemaVersion` 20 valódi v19-mentéssel. Claude döntései a záró
+  átnézés után: a fal húzása is új parancs, törli a sort; a gyors harmadik
+  kattintás újra a típust jelöli ki (nem bontja vissza egy egységre); a
+  haldokló falusi sora is törlődik; a jel-készlet egy nagy kijelölés után a
+  fölösleges objektumokat visszaadja (legfeljebb 32-t tart meg). A teljes
+  tesztcsomag 4698 teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A
+  domb* küldetés, valódi egéresemények): dupla kattintás egy kardforgatóra a
+  képernyő három kardforgatóját jelöli ki (az íjászt és a képernyőn kívülit
+  nem), lassú második kattintásra egy marad; két `Shift`-es lerakás után az
+  építési mód aktív, mindkét falusi az első házat építi és a másodikat a
+  sorában tartja, az Esc a módot zárja (szünet nélkül), mindkét ház elkészül, a
+  falusik felszabadulnak; a jelek külön mélységeken; `smoke:input` 5/5; a
+  build JS-csomagja 0,83 MB gzip; konzolhiba nélkül.
+
+### M29 — Kezelhetőség VI: támadás-riasztás, jel a minimapen, ugrás a helyszínre
+Ág: `feat/M29-attack-alerts` (az M28 ágára épül, amíg a PR #30 és #31 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-05-én „Folytasd akkor a
+következő feladattal és lépéssel”-lel a következő lépést kérte; a scope Claude
+döntése (egy közben talált hiány: a „támadás ér” jelzés ma csak egy kürtszó,
+nem látszik, hol), a tulajdonos felülírhatja. Csak az élő meccs emberi
+játékosának felületét érinti, így az AI-meccsek, a szimulációk és a
+körmérkőzés bitre változatlanok, a mentési séma nem változik
+(`schemaVersion` 20 marad).
+- **Mi van ma:** ha az ember egysége vagy épülete életerőt veszít a kamera
+  közepétől 10 mezőnél messzebb, a játék legfeljebb 20 másodpercenként egyszer
+  megfújja a riasztó kürtöt (`AudioWatch`). Felirat, helyjelzés és odaugrás
+  nincs, és egy második, távoli támadás 20 másodpercig néma marad.
+- **Riasztás** (Claude döntése): egy új, tiszta modul (`src/game/attackAlerts.ts`)
+  dönt, és a kürt ezentúl innen szól (az `AudioWatch` saját szabálya
+  megszűnik, hogy egy helyen legyen). Riasztás jár, ha az ember egysége vagy
+  épülete életerőt veszít, és a helye a kamera közepétől `ALERTS.distanceTiles`
+  mezőnél messzebb van; de nem jár, ha `ALERTS.zoneTiles` mezőn belül
+  `ALERTS.zoneCooldownMs` időn belül már volt riasztás, és két riasztás között
+  legalább `ALERTS.minGapMs` telik el (így két külön front két riasztást ad, egy
+  csata nem ad sokat). Az idő valós idő, mint eddig: szünet alatt riasztás
+  nem keletkezik, de az óra halad (Claude döntése a záró átnézés után; így
+  egy hosszú szünet után a gyűrű és az ugrólista kiürülhet). Nem riaszt a
+  saját épület törlése, és a király sérülését továbbra is a királyos riasztás
+  (M19) jelzi, nem ez.
+- **Felirat:** magyar értesítés a HUD-on („Támadás éri az egységeidet!” /
+  „Támadás éri egy épületedet!”), a beállított odaugró billentyűvel.
+- **Jel a minimapen:** a riasztás helyén `ALERTS.pingMs` ideig lüktető,
+  piros gyűrű (a köd fölött: a saját egység helye ismert). A rajz számai a
+  `visual.ts`-ben.
+- **Ugrás a helyszínre** (Claude döntése): új, átállítható parancs-billentyű
+  („Ugrás a riasztásra”, alapból `Z`; a szóköz foglalt): a kamera a legutóbbi
+  riasztás helyére ugrik; ismételt nyomásra a korábbiakra (legfeljebb
+  `ALERTS.history`, a legújabbtól visszafelé, körben). A
+  `ALERTS.keepMs`-nél régebbi riasztás kiesik; ha nincs friss riasztás, magyar
+  értesítés. Új riasztás után a következő nyomás újra a legújabbat adja. A
+  kijelölés nem változik. A régi beállítás-blobok az új billentyűt az
+  alapértelmezéssel kapják (a meglévő hiányzó-kulcs szabály).
+- **UI-állapot:** a riasztások listája a UI store-ban van, a mentés nem tárolja
+  (betöltés után üres).
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; minden szöveg
+  a `hu.ts`-ben, a számok (`ALERTS`) a `constants.ts`-ben; a régi
+  `ATTACK_NOTICE_*` hang-konstansok helyére lépnek.
+- **Tesztek:** riasztás (közeli sebzésre nincs; távolira van; ugyanabban a
+  zónában a várakozás alatt nincs, másik zónában a szünet után van; gyógyulás és
+  idegen entitás sebzése nem riaszt; egység- és épület-szöveg); a kürt
+  riasztásonként egyszer szól; ugrás (legújabb, visszafelé körben, elévülés, új
+  riasztás után újra a legújabb, nincs riasztás → értesítés, gépelés és modális
+  kártya alatt nincs hatás); a minimap-gyűrű csak `ALERTS.pingMs`-ig látszik;
+  régi beállítás-blob az új billentyű nélkül; a szimulációk változatlanok.
+- Nem része: riasztás a szövetséges támadására, hang- vagy szövegváltozat
+  egységtípusonként, riasztás a térképen (nem a minimapen), a riasztások
+  mentése, az AI viselkedése, a királyos riasztás (M19, változatlan).
+- Keret (10.): az M28 keretei (új textúra nincs; a gyűrű a minimap vásznára
+  rajzolt).
+- **Állapot (2026-12-23):** kész. `src/game/attackAlerts.ts` (`AttackAlerts`:
+  életerő-különbség képkockánként, zóna- és szünetszabály; `AlertCursor`: az
+  ugrás sorrendje), `src/scenes/game/alertJump.ts` (a `Z` billentyű), a
+  riasztások a UI store-ban (`alerts`, `pushAlert`), a gyűrű a minimap minden
+  képkockájában (`alertPingRing`, `ALERT_PING` a `visual.ts`-ben); `ALERTS`:
+  10 mező, 12 mezős zóna, 20 s zóna-várakozás, 3 s szünet, 4 s gyűrű, 5
+  riasztás, 60 s. A kürt a riasztásé lett, az `AudioWatch` régi szabálya és az
+  `ATTACK_NOTICE_*` konstansok megszűntek. A mentési séma nem változott (20).
+  Claude döntései a független átnézés után: a saját épület törlése
+  (`buildingDeleted`) nem riaszt (előtte a kürt is megszólalt rá); a királyt a
+  királyos riasztás jelzi (nincs dupla értesítés); a zóna-várakozás minden
+  20 s-nál fiatalabb riasztást figyel, nem csak az utolsó ötöt; egy óra
+  (`performance.now()`) a riasztásnak, a gyűrűnek és az ugrásnak. Böngésző
+  (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés, valódi
+  billentyűvel): riasztás nélkül a `Z` „Nincs friss riasztás” értesítést ad;
+  egy 22 mezőre álló saját kardforgató sérülésére megjelenik a „Támadás éri az
+  egységeidet! (Z: odaugrás)” felirat és a piros gyűrű a minimapen; egy
+  második sebzés ugyanott nem ad új riasztást; a `Z` a kamerát a kardforgatóra
+  viszi, a kijelölés változatlan; `smoke:input` 5/5; a build JS-csomagja
+  0,84 MB gzip; konzolhiba nélkül. A teljes tesztcsomag 4715 teszt.
+
+### M30 — Kezelhetőség VII: gyorsbillentyűk a parancspanelen
+Ág: `feat/M30-command-hotkeys` (az M29 ágára épül, amíg a PR #30–#32 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-05-én „Folytasd akkor a
+következő feladattal és lépéssel.”-lel a következő lépést kérte; a scope Claude
+döntése (a parancspanel — építés, képzés, kutatás — ma csak egérrel érhető el,
+minden RTS-ben megszokott a billentyűs elérése), a tulajdonos felülírhatja. Az
+AI nem használja, így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok. Mentési változás nincs (`schemaVersion` 20 marad).
+- **Gyorsbillentyűk** (Claude döntése): a parancspanel gombjai sorrendben egy
+  rögzített billentyűsort kapnak (`COMMAND_HOTKEYS` a `constants.ts`-ben:
+  `E`, `R`, `F`, `G`, `C`, `B`, `U`, `I`, `O`, `J`, `K`, `L`, `N`, `M`; a
+  mozgató `WASD`, a parancs-billentyűk és a `Y`/`Z` kimarad, mert QWERTZ és
+  QWERTY billentyűzeten felcserélődik). A billentyű lenyomása pontosan azt
+  teszi, mint a gomb kattintása (építés: lerakás indul; képzés: egy egység a
+  sorba; kutatás: indul), ugyanazokkal a tiltásokkal és magyar
+  értesítésekkel (kor, nyersanyag, népesség, foglalt épület). A falusi 16
+  építési gombjából az utolsó kettő (öntöde, Csoda) billentyű nélkül marad.
+- **Helyhez kötött** (Claude döntése): egy gomb billentyűje a helyéből jön,
+  nem csúszik: ha a játékos egy sorbeli billentyűt egy parancshoz kötött (például
+  `E`-t), az a parancsé marad, és az a gomb billentyű nélkül marad (a többi nem
+  változik). A felirat a billentyű betűje (a választott betűk QWERTY és QWERTZ
+  billentyűzeten azonosak).
+- **Mikor él:** csak ha a panel parancsokat mutat (saját falusi vagy saját, kész
+  képző/kutató épület a kijelölés), és ugyanúgy nem, mint a parancs-billentyűk:
+  gépelés közben, `Ctrl`/`Cmd`/`Alt` mellett, modális kártya alatt, szünetben.
+  A lenyomva tartott billentyű ismétlése nem számít (nem tölti tele a sort). A
+  `Shift` nem változtat rajta. Lerakás közben egy másik építési billentyű az
+  épületet cseréli (mint a kattintás).
+- **UI:** minden gomb sarkában kis billentyű-jel, a gomb súgójában is; a
+  beállítások Irányítás lapjának fix billentyű-sora megnevezi („E, R, F…:
+  parancspanel”). Minden szöveg a `hu.ts`-ben.
+- **Tesztek:** a billentyűsor kiosztása (sorrend, a parancshoz kötött betű
+  kihagyása csúszás nélkül, 14-nél több gomb); a lenyomás a gomb parancsát
+  futtatja, tiltásnál értesítés, üres panelnél és rossz billentyűnél semmi;
+  gépelés, módosító, modális kártya, ismétlés és szünet alatt nincs hatás; a
+  felirat a gombon; a szimulációk változatlanok.
+- Nem része: egyenként átállítható panel-billentyűk, AoE-szerű rácskiosztás,
+  `Shift`+billentyűs ötös képzés, billentyű a kijelölés-panel gombjaira (törlés,
+  állás, kirakodás, piac), billentyűzet-kiosztás felismerése (a felirat a betű).
+- Keret (10.): az M29 keretei (új textúra nincs).
+- **Állapot (2026-12-24):** kész. `src/ui/commandHotkeys.ts`
+  (`commandHotkeys`: helyhez kötött kiosztás, a parancshoz kötött betű helye
+  üres marad; `hotkeyLabel`), `src/scenes/game/commandHotkeys.ts`
+  (`wireCommandHotkeys`, a parancs-billentyűk közös őrén: `onKeyCodes` a
+  `KeyActions.ts`-ben), a `CommandPanel.pressHotkey` ugyanazt a tiltás-utat
+  futtatja, mint a kattintás; a billentyű-jel a gomb sarkában és a súgóban.
+  Claude döntései a független átnézés után: lenyomott egérgomb mellett
+  (húzott kijelölés, falhúzás) a billentyű nem hat, mert egy kattintás sem
+  szakíthatná félbe; a semmit nem csináló billentyűt (üres panel, a 14. gomb
+  után, ismétlés) a játék nem veszi el a böngészőtől; a parancshoz kötött
+  sorbeli betű a parancsé (a panel figyelője nem nyúl hozzá). A
+  `CommandPanel` DOM-része (a gomb és a jel) nem egységtesztelt (a
+  tesztkörnyezetben nincs DOM), ezt a böngészős próba fedi. Az AI-kód
+  érintetlen, a szimulációk változatlanul zöldek; a mentési séma 20 marad.
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés, valódi
+  billentyűvel): kijelölt falusinál a 16 gombból 14 kap jelet (E…M); az `E`
+  a ház, az `R` a farm lerakását indítja, a `Ctrl`+`F` nem hat, az `Esc` a
+  lerakást bontja és nem nyitja meg a szünetet; a kijelölt városházán az `E`
+  egy falusit tesz a sorba; a `Megállás` `E`-re kötése után a városháza első
+  gombja jel nélkül marad, és az `E` nem képez; kijelölés nélkül az `E` nem
+  hat; `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba
+  nélkül. A teljes tesztcsomag 4726 teszt.
+
+### M31 — Kezelhetőség VIII: játéksebesség meccs közben
+Ág: `feat/M31-match-speed` (a `main`-ből, az M27–M30 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-12-én a merge és az átnézés után „haladjunk
+tovább”-bal a következő lépést kérte; a scope Claude döntése (az M16 „Nem
+része: sebesség váltása meccs közben” pontja), a tulajdonos felülírhatja. Az
+AI nem használja, a fej nélküli meccsek a beállítás sebességével futnak, így az
+AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok. Az M16 „Nem
+része: sebesség váltása meccs közben” pontja ennyiben módosul.
+- **Sebességváltás** (Claude döntése): új, átállítható parancs-billentyű
+  („Sebesség”, alapból `,`): minden lenyomás a következő sebességre lép a
+  beállítás sorrendjében (`GAME_SPEEDS`: 1× → 1,5× → 2× → 1×). Ugyanezt teszi a
+  HUD órája mellé kerülő sebesség-jelvényre kattintás; a jelvény mindig a
+  pillanatnyi sebességet mutatja. Minden váltás után magyar értesítés
+  („Sebesség: 1,5×”). A lenyomva tartott billentyű ismétlése nem számít; a
+  parancs-billentyűk közös őre érvényes (gépelés, módosító, modális kártya,
+  szünet alatt nincs hatás).
+- **Hatás:** a játékidő, mint az M16-ban (minden rendszer, AI, napszak,
+  automatikus mentés); a kamera valós időben marad. A kampányban is működik
+  (a küldetés 1×-ről indul, mint eddig).
+- **Mentés** (Claude döntése): a mentés a pillanatnyi sebességet tárolja (a
+  `GameSetupConfig` `speed` mezője, amely ma is mentett), így a betöltött meccs
+  azon a sebességen folytatódik; a séma nem változik (`schemaVersion` 20
+  marad). A játéknapló a meccs **induló** sebességét rögzíti (a beállítást,
+  ahogy indult).
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; a régi
+  beállítás-blobok az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben.
+- **Tesztek:** a következő sebesség (körbe, ismeretlen értékből 1×); a
+  billentyű és a jelvény ugyanazt a parancsot adja; ismétlés és őr alatt nincs
+  hatás; a mentés a váltott sebességet viszi; régi beállítás-blob; a
+  szimulációk változatlanok.
+- Nem része: szabadon állítható sebesség, lassítás 1× alá, szünet a
+  sebességsoron, AI-sebesség, sebességváltás a beállítóképernyőn túl a
+  főmenüben.
+- Keret (10.): az M30 keretei (új textúra nincs).
+- **Állapot (2026-12-25):** kész. `nextSpeed` (`src/scenes/game/gameClock.ts`),
+  a `speed` billentyű (`src/scenes/game/speedKey.ts`, a parancs-billentyűk
+  közös őrén) és a HUD sebesség-jelvénye ugyanazt a `cycle-speed` parancsot
+  adja; a `GameScene` a beállítás másolatát cseréli (`setup.speed`), így a
+  mentés és az automatikus mentés a pillanatnyi sebességet viszi, a
+  játéknapló (`MatchRecorder`) az indulót tartja. A jelvény 1× fölött
+  borostyán. Claude döntése a független átnézés után: a már eldőlt meccsen és
+  elvesztett grafikus kontextusnál a váltás nem hat. A mentési séma 20 marad,
+  az AI-kód érintetlen, a szimulációk változatlanul zöldek; a teljes
+  tesztcsomag 4733 teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A
+  domb* küldetés, valódi billentyűvel): a `,` és a jelvény 1× → 1,5× → 2× → 1×
+  léptet, értesítéssel; 1,5×-nél a játékidő 1,49-szer gyorsabb a valós
+  időnél; a mentés (`captureMatch`) a váltott sebességet viszi; a lenyomva
+  tartott billentyű és a `Ctrl`+`,` nem hat, a szünet menü alatt sem;
+  `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
@@ -634,7 +2886,13 @@ bontjuk, minden fázis végén játszható (vagy legalább futó) build.
 Browser RTS nehéz. Tartsuk be:
 
 - **Max entitás szám** egyszerre: 500 (tesztelve: ~200 már kényelmes,
-  300 felett érdemes profilozni)
+  300 felett érdemes profilozni); a 128×128-as, 5–6 játékosos térképen 650
+  (M15: 600 körül a szimuláció 16 ms-os lépésenként 3–3,4 ms)
+- **Textúra-memória** (csak textúrák, WebGL framebufferek nélkül, 1280×720-as
+  nézet, `scripts/perf/texmem.mjs`): szárazföldi térképen ≤ 256 MB, tengeres
+  térképen (ahol hajó építhető) ≤ 400 MB (tulajdonosi döntés, 2026-11-13).
+  Elvesztett WebGL-kontextusnál a meccs elmentődik és folytatható (1.0
+  előkészítés).
 - **Rajzolt csempe** egyszerre: csak a kamera által látható (viewport
   culling kötelező)
 - **Pathfinding hívás** max: 5 / frame (queue-ba tesszük a többit)
@@ -661,7 +2919,8 @@ Kötelező tesztek:
 
 MVP-ben elegendő a manuális "smoke test": új játék → villager épít
 házat → egység képződik → megtámad másikat → meghal. Ha ez OK, a fő
-hurok él.
+hurok él. A 0.9.1-től a bemenet (kijelölés, parancs) gépi smoke-ja:
+`npm run smoke:input` (futó fejlesztői szerver mellett, `scripts/smoke/`).
 
 ### 11.3 Playtesting
 
@@ -724,4 +2983,4 @@ verification).
 
 ---
 
-*Utolsó frissítés: 2026-04-21. Zoli projekt, `IsoRTS` munkacím.*
+*Utolsó frissítés: 2026-11-15. Zoli projekt — Saecula, v0.9.2.*

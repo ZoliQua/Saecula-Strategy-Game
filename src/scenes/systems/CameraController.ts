@@ -1,18 +1,28 @@
 import Phaser from 'phaser';
 import {
+  ARROW_PAN_CODES,
   CAMERA_EDGE_MARGIN,
   CAMERA_SPEED,
   MAX_ZOOM,
   MIN_ZOOM,
+  WHEEL_ZOOM_STEP,
 } from '../../config/constants';
+import { tileToScreen, type TileCoord } from '../../iso/coordinates';
+import { settingsStore } from '../../ui/settings';
+import { KeyState } from './KeyState';
+import { wheelIntent, wheelPan, wheelZoomFactor, type WheelLike } from './wheelIntent';
 
 export interface CameraControllerOptions {
   readonly edgeScroll?: boolean;
+  /** Where key events are heard (default: window); tests pass a fake. */
+  readonly keyTarget?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
 }
 
 /**
- * Handles WASD / arrow-key panning, screen-edge pan, and mouse-wheel
- * zoom. The camera is clamped by Phaser's camera bounds (set by the
+ * Handles key panning (the remappable pan keys from the settings store,
+ * read every update, plus the fixed arrows), screen-edge pan, and the
+ * wheel: a trackpad swipe pans, a pinch or a mouse wheel zooms around the
+ * pointer (wheelIntent, with the settings' scroll mode). The camera is clamped by Phaser's camera bounds (set by the
  * owning scene), so no extra clamp logic is needed here.
  */
 export class CameraController {
@@ -20,34 +30,13 @@ export class CameraController {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private readonly edgeScroll: boolean;
   private pointerInside = false;
-  private readonly keys: {
-    up: Phaser.Input.Keyboard.Key;
-    down: Phaser.Input.Keyboard.Key;
-    left: Phaser.Input.Keyboard.Key;
-    right: Phaser.Input.Keyboard.Key;
-    arrowUp: Phaser.Input.Keyboard.Key;
-    arrowDown: Phaser.Input.Keyboard.Key;
-    arrowLeft: Phaser.Input.Keyboard.Key;
-    arrowRight: Phaser.Input.Keyboard.Key;
-  };
+  private readonly keyState: KeyState;
 
   constructor(scene: Phaser.Scene, options: CameraControllerOptions = {}) {
     this.scene = scene;
     this.camera = scene.cameras.main;
     this.edgeScroll = options.edgeScroll ?? true;
-
-    const kb = scene.input.keyboard;
-    if (!kb) throw new Error('Keyboard plugin not available');
-    this.keys = {
-      up: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      down: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      left: kb.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-      arrowUp: kb.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
-      arrowDown: kb.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
-      arrowLeft: kb.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
-      arrowRight: kb.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
-    };
+    this.keyState = new KeyState(options.keyTarget);
 
     scene.input.on(
       Phaser.Input.Events.POINTER_WHEEL,
@@ -59,6 +48,8 @@ export class CameraController {
     canvas.addEventListener('mouseenter', this.onEnter);
     canvas.addEventListener('mouseleave', this.onLeave);
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.onMove, this);
+    // Every way out of the scene (quit, a load's restart, a failed start's return to the menu) shuts it down,
+    // so the window key listeners and canvas / input handlers go with it.
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
   }
 
@@ -81,10 +72,13 @@ export class CameraController {
     let dx = 0;
     let dy = 0;
 
-    if (this.keys.up.isDown || this.keys.arrowUp.isDown) dy -= step;
-    if (this.keys.down.isDown || this.keys.arrowDown.isDown) dy += step;
-    if (this.keys.left.isDown || this.keys.arrowLeft.isDown) dx -= step;
-    if (this.keys.right.isDown || this.keys.arrowRight.isDown) dx += step;
+    const keys = settingsStore.getState().keys;
+    const held = (action: keyof typeof ARROW_PAN_CODES): boolean =>
+      this.keyState.isDown(keys[action].code) || this.keyState.isDown(ARROW_PAN_CODES[action]);
+    if (held('panUp')) dy -= step;
+    if (held('panDown')) dy += step;
+    if (held('panLeft')) dx -= step;
+    if (held('panRight')) dx += step;
 
     if (this.edgeScroll && this.pointerInside) {
       const p = this.scene.input.activePointer;
@@ -102,34 +96,47 @@ export class CameraController {
     }
   }
 
-  private onWheel(
-    _pointer: Phaser.Input.Pointer,
-    _over: unknown[],
-    _dx: number,
-    dy: number,
-  ): void {
-    const worldPoint = this.camera.getWorldPoint(
-      this.scene.input.activePointer.x,
-      this.scene.input.activePointer.y,
-    );
-    const factor = dy > 0 ? 1 / 1.1 : 1.1;
-    const newZoom = Phaser.Math.Clamp(
-      this.camera.zoom * factor,
-      MIN_ZOOM,
-      MAX_ZOOM,
-    );
+  private readonly onWheel = (pointer: Phaser.Input.Pointer, _over: unknown[], dx: number, dy: number): void => {
+    const native = pointer.event as Partial<WheelLike> | undefined;
+    const e: WheelLike = {
+      deltaX: native?.deltaX ?? dx,
+      deltaY: native?.deltaY ?? dy,
+      deltaMode: native?.deltaMode ?? 0,
+      ctrlKey: native?.ctrlKey ?? false,
+    };
+    if (wheelIntent(e, settingsStore.getState().controls.scrollMode) === 'pan') {
+      const pan = wheelPan(e, this.camera.zoom);
+      this.camera.scrollX += pan.dx;
+      this.camera.scrollY += pan.dy;
+      return;
+    }
+    this.zoomAround(this.scene.input.activePointer.x, this.scene.input.activePointer.y, wheelZoomFactor(e));
+  };
+
+  /** Centres the view on `tile` (fractional tiles allowed: a footprint's middle). */
+  centerOnTile(tile: TileCoord): void {
+    const { sx, sy } = tileToScreen(tile);
+    this.camera.centerOn(sx, sy);
+  }
+
+  /** One wheel notch of zoom around the screen centre: `dir` 1 in, -1 out (within MIN_ZOOM..MAX_ZOOM). */
+  zoomStep(dir: 1 | -1): void {
+    this.zoomAround(this.camera.width / 2, this.camera.height / 2, dir === 1 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP);
+  }
+
+  /** Multiplies the zoom by `factor` (within MIN_ZOOM..MAX_ZOOM), keeping the world point under screen (x, y) in place. */
+  private zoomAround(x: number, y: number, factor: number): void {
+    const before = this.camera.getWorldPoint(x, y);
+    const newZoom = Phaser.Math.Clamp(this.camera.zoom * factor, MIN_ZOOM, MAX_ZOOM);
     if (newZoom === this.camera.zoom) return;
     this.camera.setZoom(newZoom);
-
-    const afterPoint = this.camera.getWorldPoint(
-      this.scene.input.activePointer.x,
-      this.scene.input.activePointer.y,
-    );
-    this.camera.scrollX += worldPoint.x - afterPoint.x;
-    this.camera.scrollY += worldPoint.y - afterPoint.y;
+    const after = this.camera.getWorldPoint(x, y);
+    this.camera.scrollX += before.x - after.x;
+    this.camera.scrollY += before.y - after.y;
   }
 
   destroy(): void {
+    this.keyState.destroy();
     this.scene.input.off(
       Phaser.Input.Events.POINTER_WHEEL,
       this.onWheel,
