@@ -11,6 +11,7 @@ import { uiStore } from '../../ui/store';
 import type { BuildPlacement } from './BuildPlacement';
 import { clickKind, type ClickKind } from './commandGesture';
 import type { OrderIssuer } from './OrderIssuer';
+import { DoubleClick } from '../../game/selectByType';
 import { hasOwnFighter, type AttackMoveArm } from './orderKeys';
 
 const DRAG_THRESHOLD_PX = 8;
@@ -27,6 +28,7 @@ export class PointerInput {
   private dragStart: DragStart | null = null;
   private dragRect: Phaser.GameObjects.Rectangle | null = null;
   private hoverTile: TileCoord | null = null;
+  private readonly doubleClick = new DoubleClick();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -143,7 +145,8 @@ export class PointerInput {
       }
       if (kind === 'select' && tile) {
         if (this.placement.isLineType(placement)) this.placement.beginWallLine(tile);
-        else this.placement.tryPlaceBuilding(tile, placement);
+        // Shift keeps the build tool and queues the site for busy builders (M28).
+        else this.placement.tryPlaceBuilding(tile, placement, pointer.event?.shiftKey ?? false);
       }
       return;
     }
@@ -165,6 +168,7 @@ export class PointerInput {
       // possible). We still clear the tile outline here.
       this.tileMap.setSelectedTile(tile);
     } else if (kind === 'command' && tile) {
+      this.doubleClick.reset();
       // Shift queues a waypoint (M26).
       this.orders.issueOrders(tile, pointer.event?.shiftKey ?? false);
     }
@@ -198,6 +202,7 @@ export class PointerInput {
     this.clearDragRect();
     const before = new Set<Entity>(this.selection.getAllSelected());
     if (didDrag) {
+      this.doubleClick.reset();
       const world = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
       const additive = pointer.event?.shiftKey ?? false;
       this.selection.selectUnitsInWorldRect(
@@ -209,10 +214,15 @@ export class PointerInput {
         additive,
       );
     } else {
-      // Simple click → select the tile under the cursor.
+      // Simple click → select the tile under the cursor; a second one on the same entity selects its type on screen (M28).
       const tile = this.pick(pointer);
-      if (tile) this.selection.selectAtTile(tile.tx, tile.ty);
-      else this.selection.clearSelection();
+      const picked = tile ? this.selection.selectAtTile(tile.tx, tile.ty) : null;
+      if (!tile) this.selection.clearSelection();
+      const firstBefore = this.doubleClick.click(picked, this.scene.time.now, [...before]);
+      if (picked && firstBefore) {
+        const keep = pointer.event?.shiftKey ? firstBefore : [];
+        this.selection.selectSameTypeInView(picked as Entity, this.scene.cameras.main.worldView, this.humanId, keep);
+      }
     }
     this.playSelectSound(before);
   }

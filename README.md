@@ -132,6 +132,8 @@ npm run dev        # → http://localhost:5173
 | Stop | `X` |
 | Patrol | `P`, then click on the far end |
 | Combat stance | Buttons on the selection panel |
+| Select all of a type on screen | Double click an own unit or building (`Shift`: add) |
+| Queue buildings | `Shift` + click while placing; the build tool stays |
 | Pause menu | `Esc` |
 
 All of these except `Esc`, the arrow keys, the group digits and `Shift` for waypoints can be changed under
@@ -180,6 +182,7 @@ each version contains.
 | M25 | Control groups, rally points, idle villager key | 🔧 unreleased |
 | M26 | Self-defence, attack-move, waypoints, stop | 🔧 unreleased |
 | M27 | Combat stances, patrol | 🔧 unreleased |
+| M28 | Select by type, build queue | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

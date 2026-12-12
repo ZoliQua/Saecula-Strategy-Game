@@ -852,7 +852,7 @@ export const hu = {
     pressKey: 'Nyomj meg egy billentyűt… (Esc: mégse)',
     reserved: 'Ez a billentyű foglalt (Esc, nyilak, módosítók)',
     swapped: (a: string) => `Csere: a(z) „${a}” megkapta a korábbi billentyűt`,
-    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont (fix)',
+    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont · dupla katt: azonos típus · Shift+lerakás: építési sor (fix)',
     /** The fixed second key of a command (shown beside its keycap, never remappable). */
     secondaryKeys: { deleteBuilding: '⌫' } as Partial<Record<string, string>>,
     secondaryTip: 'Fix második billentyű (MacBook: delete)',

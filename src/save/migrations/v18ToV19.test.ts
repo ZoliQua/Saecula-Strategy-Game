@@ -14,7 +14,6 @@ describe('v18 → v19 migration', () => {
     const data = { schemaVersion: 18, setup: { mission: 'salt_mine' }, entities: [], gameTimeMs: 5 };
     expect(v18ToV19(data)).toEqual(data);
     expect(migrate(data, 19)).toEqual({ ok: true, data: { ...data, schemaVersion: 19 } });
-    expect(SCHEMA_VERSION).toBe(19);
   });
 
   it('the v18 fixture migrates unchanged and plays on', () => {

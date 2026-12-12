@@ -131,6 +131,8 @@ npm run dev        # → http://localhost:5173
 | Megállás | `X` |
 | Őrjárat | `P`, majd kattintás a túlsó végpontra |
 | Harci magatartás | Gombok a kijelölés-panelen |
+| Azonos típus kijelölése a képernyőn | Dupla klikk egy saját egységre vagy épületre (`Shift`: hozzáadás) |
+| Építési sor | `Shift` + kattintás lerakáskor; az építési mód aktív marad |
 | Szünet menü | `Esc` |
 
 Az `Esc`, a nyilak, a csoportszámok és az útpontos `Shift` kivételével mindez átállítható a
@@ -179,6 +181,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M25 | Kontrollcsoportok, gyülekezőpont, tétlen falusi billentyű | 🔧 kiadatlan |
 | M26 | Önvédelem, támadó mozgás, útpontok, megállás | 🔧 kiadatlan |
 | M27 | Harci magatartás, őrjárat | 🔧 kiadatlan |
+| M28 | Típus szerinti kijelölés, építési sor | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.
