@@ -22,7 +22,7 @@ export class HUDScene extends Phaser.Scene {
 
   create(): void {
     this.hud = new Hud(this.textures);
-    wireCommandHotkeys(this, (code) => this.hud?.pressHotkey(code) ?? false, {
+    wireCommandHotkeys(this, (code, shift) => this.hud?.pressHotkey(code, shift) ?? false, {
       pointerDown: () => this.input?.activePointer?.isDown === true,
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {

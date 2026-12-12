@@ -363,6 +363,13 @@ export const hu = {
     },
     populationFull: 'Elérted a népesség-limitet — építs házat!',
     queueFull: 'A kiképzési sor megtelt',
+    /** M32: a Shift-batch that stopped part-way. */
+    notEnoughResources: 'Nincs elég nyersanyag',
+    batchPartial: (n: number, why: string) => `${n} egység került a sorba — ${why.charAt(0).toLowerCase()}${why.slice(1)}`,
+    /** M32: the train button's tooltip line for Shift. */
+    batchTip: (n: number) => `Shift: ${n} egység`,
+    /** M32: the queue items' tooltip. */
+    queueItemTip: (unit: string) => `${unit} · kattintás: visszavonás, Shift+kattintás: az egész sor`,
     researching: 'Kutatás',
     ageRequired: 'szükséges',
     trainingBusy: 'A városháza éppen kiképez — várd meg vagy töröld a sort',
@@ -866,7 +873,7 @@ export const hu = {
     pressKey: 'Nyomj meg egy billentyűt… (Esc: mégse)',
     reserved: 'Ez a billentyű foglalt (Esc, nyilak, módosítók)',
     swapped: (a: string) => `Csere: a(z) „${a}” megkapta a korábbi billentyűt`,
-    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont · dupla katt: azonos típus · Shift+lerakás: építési sor · E, R, F…: parancspanel (fix)',
+    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont · dupla katt: azonos típus · Shift+lerakás: építési sor · E, R, F…: parancspanel (fix; Shift: 5 egység képzése) · Shift+katt a soron: az egész sor visszavonása',
     /** The fixed second key of a command (shown beside its keycap, never remappable). */
     secondaryKeys: { deleteBuilding: '⌫' } as Partial<Record<string, string>>,
     secondaryTip: 'Fix második billentyű (MacBook: delete)',

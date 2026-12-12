@@ -93,3 +93,39 @@ export function cancelQueuedUnit(trainer: Pick<Entity, 'trainingQueue'>, index: 
   wallet.set({ food: have.food + cost.food, wood: have.wood + cost.wood, gold: have.gold + cost.gold });
   return true;
 }
+
+/** What a batch of training orders came to (M32). */
+export interface QueueUnitsResult {
+  /** Units queued (0…count). */
+  readonly queued: number;
+  /** Why it stopped short of `count`, if it did. */
+  readonly reason?: QueueUnitResult['reason'];
+}
+
+/**
+ * Queues up to `count` units of `type` one by one, exactly as `count`
+ * single orders would (M32): the first refusal (full queue, stock,
+ * population…) stops it, and what was queued before stays.
+ */
+export function queueUnits(
+  trainer: Entity,
+  type: UnitType,
+  owner: { readonly age: AgeId; readonly civ: CivId },
+  count: number,
+  account: TrainAccount = uiTrainAccount(),
+): QueueUnitsResult {
+  let queued = 0;
+  while (queued < count) {
+    const r = queueUnit(trainer, type, owner, account);
+    if (!r.ok) return { queued, reason: r.reason };
+    queued++;
+  }
+  return { queued };
+}
+
+/** Cancels a building's whole training queue, refunding every entry (M32). Returns the number cancelled. */
+export function cancelAllQueued(trainer: Pick<Entity, 'trainingQueue'>, wallet: Wallet): number {
+  let n = 0;
+  while (cancelQueuedUnit(trainer, (trainer.trainingQueue?.entries.length ?? 0) - 1, wallet)) n++;
+  return n;
+}

@@ -8,6 +8,7 @@ type Listener = (e: unknown) => void;
 
 function setup(opts: { modal?: boolean; active?: boolean; down?: () => boolean; panel?: (code: string) => boolean; store?: ReturnType<typeof createSettingsStore> } = {}) {
   const pressed: string[] = [];
+  const shifts: boolean[] = [];
   const listeners = new Set<Listener>();
   const events = new EventEmitter();
   const target = {
@@ -15,7 +16,7 @@ function setup(opts: { modal?: boolean; active?: boolean; down?: () => boolean; 
     removeEventListener: (_t: string, fn: Listener) => void listeners.delete(fn),
   };
   const host: KeyActionHost = { sys: { isActive: () => opts.active !== false }, events: { once: (e, fn) => void events.once(e, fn) } };
-  const off = wireCommandHotkeys(host, (code) => (pressed.push(code), opts.panel?.(code) ?? true), {
+  const off = wireCommandHotkeys(host, (code, shift) => (pressed.push(code), shifts.push(shift), opts.panel?.(code) ?? true), {
     target,
     store: opts.store ?? createSettingsStore(null),
     modalOpen: () => opts.modal === true,
@@ -27,7 +28,7 @@ function setup(opts: { modal?: boolean; active?: boolean; down?: () => boolean; 
     for (const fn of [...listeners]) fn(ev);
     return prevented;
   };
-  return { pressed, press, off, events, listeners };
+  return { pressed, shifts, press, off, events, listeners };
 }
 
 describe('command hotkey wiring (M30)', () => {
@@ -39,7 +40,15 @@ describe('command hotkey wiring (M30)', () => {
     expect(t.pressed).toEqual(['KeyE']);
   });
 
-  it('Shift changes nothing; Ctrl, Cmd, Alt, typing, a handled key and repeats are skipped', () => {
+  it('Shift rides along to the panel (M32 batch training)', () => {
+    const t = setup();
+    t.press('KeyE');
+    t.press('KeyE', { shiftKey: true });
+    expect(t.pressed).toEqual(['KeyE', 'KeyE']);
+    expect(t.shifts).toEqual([false, true]);
+  });
+
+  it('Shift is no block (it rides along); Ctrl, Cmd, Alt, typing, a handled key and repeats are skipped', () => {
     const t = setup();
     t.press('KeyR', { shiftKey: true });
     t.press('KeyR', { ctrlKey: true });

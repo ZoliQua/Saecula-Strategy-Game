@@ -192,8 +192,8 @@ export class Hud {
   }
 
   /** A command panel hotkey (M30); false when no shown button holds it. */
-  pressHotkey(code: string): boolean {
-    return this.commands.pressHotkey(code);
+  pressHotkey(code: string, shift = false): boolean {
+    return this.commands.pressHotkey(code, shift);
   }
 
   update(deltaMs: number): void {

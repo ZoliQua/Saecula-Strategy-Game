@@ -12,7 +12,8 @@ import { browserSaveStore } from '../save/browserStore';
 import type { MatchState } from '../save/serializer';
 import { SaveStorage, type SlotId } from '../save/storage';
 import { createVictoryChecker, type VictoryChecker } from '../game/VictoryChecker';
-import { cancelQueuedUnit, queueUnit } from '../ecs/queueUnit';
+import { cancelAllQueued, cancelQueuedUnit, queueUnits } from '../ecs/queueUnit';
+import { batchNotice } from './game/trainBatch';
 import { cancelResearch, startResearch, uiWallet } from '../ecs/research';
 import { gameEvents } from '../game/events';
 import { tradeAtMarket } from '../game/market';
@@ -298,7 +299,9 @@ export class GameScene extends Phaser.Scene {
       if (cmd.type === 'queue-unit') {
         const trainer = find(cmd.trainerId);
         if (trainer && human && trainer.owner?.playerId === human.id) {
-          queueUnit(trainer, cmd.unitType, human);
+          const count = cmd.count ?? 1;
+          const notice = batchNotice(count, queueUnits(trainer, cmd.unitType, human, count));
+          if (notice) showHudNotice(notice.message, notice.tone);
         }
       } else if (cmd.type === 'unload-transport') {
         // Unload here: the cargo goes ashore on the land beside the transport (M14).
@@ -323,6 +326,9 @@ export class GameScene extends Phaser.Scene {
       } else if (cmd.type === 'cancel-queue') {
         const trainer = find(cmd.trainerId);
         if (trainer && trainer.owner?.playerId === human?.id) cancelQueuedUnit(trainer, cmd.index, uiWallet());
+      } else if (cmd.type === 'cancel-queue-all') {
+        const trainer = find(cmd.trainerId);
+        if (trainer && trainer.owner?.playerId === human?.id) cancelAllQueued(trainer, uiWallet());
       } else if (cmd.type === 'research') {
         const building = find(cmd.buildingId);
         if (building && human && building.owner?.playerId === human.id) {

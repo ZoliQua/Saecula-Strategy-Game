@@ -18,6 +18,7 @@ import { uiStore, type UiStore } from '../store';
 import { buildingThumbnail, unitThumbnail } from '../thumbnails';
 import { commandHotkeys, hotkeyLabel } from '../commandHotkeys';
 import { settingsStore } from '../settings';
+import { TRAIN_BATCH } from '../../config/constants';
 
 const AGE_NAME: Record<AgeId, string> = {
   1: hu.ages.roman,
@@ -60,6 +61,8 @@ interface Command {
   /** Extra reason the command can't run right now (building busy, ...). */
   readonly busy?: (state: UiStore) => string | null;
   readonly run: () => void;
+  /** M32: what Shift + click / Shift + hotkey runs instead (batch training); absent: Shift changes nothing. */
+  readonly batch?: () => void;
 }
 
 /** First resource the player is short of, if any. */
@@ -183,6 +186,7 @@ export class CommandPanel {
           ? hu.hud.researchBusy
           : null,
       run: () => dispatchCommand({ type: 'queue-unit', trainerId, unitType }),
+      batch: () => dispatchCommand({ type: 'queue-unit', trainerId, unitType, count: TRAIN_BATCH.size }),
     };
   }
 
@@ -227,21 +231,23 @@ export class CommandPanel {
    * click would (a blocked one toasts why). False when no button shown
    * holds it.
    */
-  pressHotkey(code: string): boolean {
+  pressHotkey(code: string, shift = false): boolean {
     const i = this.hotkeys.indexOf(code);
     const c = i < 0 ? undefined : this.commands[i];
     if (!c) return false;
-    this.activate(c);
+    this.activate(c, shift);
     return true;
   }
 
-  private activate(c: Command): void {
+  /** Runs `c` (its batch with Shift, M32), or toasts why it can't run. */
+  private activate(c: Command, shift: boolean): void {
     const reason = this.blocker(uiStore.getState(), c);
     if (reason) {
       this.toast(reason, 'error');
       return;
     }
-    c.run();
+    if (shift && c.batch) c.batch();
+    else c.run();
   }
 
   private button(c: Command, hotkey: string | null): HTMLButtonElement {
@@ -258,11 +264,12 @@ export class CommandPanel {
         { class: 'tip' },
         el('div', { class: 'tip-name' }, c.name, hotkey ? el('span', { class: 'tip-key' }, hu.hud.hotkey(hotkeyLabel(hotkey))) : null),
         el('div', { class: 'tip-role' }, c.role),
+        c.batch ? el('div', { class: 'tip-batch' }, hu.hud.batchTip(TRAIN_BATCH.size)) : null,
         el('div', { class: 'costs' }, ...costs, c.time ? el('span', { class: 'cost time' }, `${c.time} ${hu.hud.seconds}`) : null),
         el('div', { class: 'tip-lock' }),
       ),
     );
-    btn.addEventListener('click', () => this.activate(c));
+    btn.addEventListener('click', (e) => this.activate(c, e.shiftKey));
     return btn;
   }
 
