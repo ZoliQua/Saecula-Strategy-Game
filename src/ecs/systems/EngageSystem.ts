@@ -51,6 +51,8 @@ export class EngageSystem {
       this.walkWaypoints(e);
       this.endReturn(e);
       this.holdLeash(e);
+      // A patrol with no leg under way (only a crafted save holds one) starts its leg toward b.
+      if (e.patrol && !e.attackMove && !e.attackIntent) this.world.addComponent(e, 'attackMove', { target: { tx: e.patrol.b.tx, ty: e.patrol.b.ty } });
       if (e.attackMove) this.attackMove(e);
       else if (isFighter(e) && isIdle(e) && this.mayScan(e)) {
         const foe = findEngageTarget(this.world, e, this.options, false, engageReach(e, stanceOf(e)));

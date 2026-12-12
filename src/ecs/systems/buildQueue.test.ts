@@ -9,7 +9,7 @@ import type { Entity } from '../components';
 import { clearUnitOrders } from '../orders';
 import { ConstructionSystem } from './ConstructionSystem';
 import type { SelectionSystem } from './SelectionSystem';
-import { BuildPlacement, queueSite } from '../../scenes/game/BuildPlacement';
+import { BuildPlacement, buildQueuesFull, queueSite } from '../../scenes/game/BuildPlacement';
 import { WallLinePlacement } from '../../scenes/game/WallLinePlacement';
 import { BUILD_QUEUE } from '../../config/constants';
 import { resetUiStore, uiStore } from '../../ui/store';
@@ -102,6 +102,23 @@ describe('build queue (M28): a builder takes its next queued site', () => {
   });
 });
 
+describe('build queue (M28): handing over', () => {
+  it('a builder mid-step starts the walk to its next site from a clean step', () => {
+    const map = new MapData(30, 30, TERRAIN.grass);
+    const world = createEcsWorld();
+    const a = site(world, map, 3, 3);
+    const b = site(world, map, 10, 3);
+    const v = createVillager(world, { tile: { tx: 2, ty: 3 } });
+    world.addComponent(v, 'buildCommand', { targetId: a.id! });
+    world.addComponent(v, 'buildQueue', [b.id!]);
+    v.movable!.progress = 0.6;
+    world.remove(a);
+    new ConstructionSystem(world, map).update(16);
+    expect(v.buildCommand).toEqual({ targetId: b.id });
+    expect(v.movable!.progress).toBe(0);
+  });
+});
+
 describe('Shift placement (M28)', () => {
   function setup() {
     resetUiStore();
@@ -163,5 +180,28 @@ describe('Shift placement (M28)', () => {
     expect(placement.tryPlaceBuilding({ tx: 8, ty: 8 }, 'house', true)).toBe(false);
     expect(houses()).toHaveLength(0);
     expect(uiStore.getState().placementBuilding).toBe('house');
+  });
+
+  it('refuses, and charges nothing, when every selected builder is busy with a full queue', () => {
+    const { world, busy, idle, placement, houses } = setup();
+    world.removeComponent(idle, 'gatherIntent');
+    for (const v of [busy, idle]) {
+      if (!v.buildCommand) world.addComponent(v, 'buildCommand', { targetId: 4000 });
+      world.addComponent(v, 'buildQueue', Array.from({ length: BUILD_QUEUE.max }, (_, i) => 1000 + i));
+    }
+    uiStore.getState().setPlacementBuilding('house');
+    const before = { ...uiStore.getState().resources };
+    expect(placement.tryPlaceBuilding({ tx: 8, ty: 8 }, 'house', true)).toBe(false);
+    expect(houses()).toHaveLength(0);
+    expect(uiStore.getState().resources).toEqual(before);
+    expect(uiStore.getState().placementBuilding).toBe('house');
+  });
+
+  it('buildQueuesFull: one builder with room is enough, and no builders at all is not full', () => {
+    const { world, busy, idle } = setup();
+    world.addComponent(busy, 'buildQueue', Array.from({ length: BUILD_QUEUE.max }, (_, i) => 1000 + i));
+    expect(buildQueuesFull([busy], 1)).toBe(true);
+    expect(buildQueuesFull([busy, idle], 1)).toBe(false);
+    expect(buildQueuesFull([], 1)).toBe(false);
   });
 });

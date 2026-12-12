@@ -353,6 +353,15 @@ describe('patrol (M27)', () => {
     return { t, me };
   };
 
+  it('a patrol without a leg under way (a crafted save) starts its leg toward b', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 5, 5);
+    t.world.addComponent(me, 'patrol', { a: { tx: 5, ty: 5 }, b: { tx: 15, ty: 5 } });
+    t.tick(1);
+    expect(me.attackMove).toEqual({ target: { tx: 15, ty: 5 } });
+    expect(me.moveIntent).toEqual({ target: { tx: 15, ty: 5 } });
+  });
+
   it('goes back and forth between its two ends', () => {
     const { t, me } = patrolling();
     t.tick(1);
