@@ -59,7 +59,7 @@ describe('keymap', () => {
 
   it('the defaults are valid across the whole action set', () => {
     expect(validBindings(DEFAULT_KEYS)).toBe(true);
-    expect(KEY_ACTIONS).toEqual(['panUp', 'panDown', 'panLeft', 'panRight', 'home', 'scorePanel', 'villagerPanel', 'techTree', 'deleteBuilding', 'idleVillager', 'attackMove', 'stop']);
+    expect(KEY_ACTIONS).toEqual(['panUp', 'panDown', 'panLeft', 'panRight', 'home', 'scorePanel', 'villagerPanel', 'techTree', 'deleteBuilding', 'idleVillager', 'attackMove', 'stop', 'patrol']);
     expect(DEFAULT_KEYS.idleVillager).toEqual({ code: 'Period', label: '.' });
     expect(DEFAULT_KEYS.attackMove).toEqual({ code: 'KeyQ', label: 'Q' });
     expect(DEFAULT_KEYS.stop).toEqual({ code: 'KeyX', label: 'X' });
@@ -88,12 +88,12 @@ describe('keymap', () => {
 
   it('Tab is reserved for every action but its default holder', () => {
     expect(rebind(DEFAULT_KEYS, 'home', { code: 'Tab', label: 'Tab' })).toEqual({ ok: false, reason: 'reserved' });
-    const moved = rebind(DEFAULT_KEYS, 'scorePanel', { code: 'KeyP', label: 'P' });
+    const moved = rebind(DEFAULT_KEYS, 'scorePanel', { code: 'KeyJ', label: 'J' });
     expect(moved.ok).toBe(true);
     if (!moved.ok) return;
     const back = rebind(moved.keys, 'scorePanel', { code: 'Tab', label: 'Tab' });
     expect(back.ok && back.keys.scorePanel.code).toBe('Tab');
-    expect(validBindings({ ...DEFAULT_KEYS, home: { code: 'Tab', label: 'Tab' }, scorePanel: { code: 'KeyP', label: 'P' } })).toBe(false);
+    expect(validBindings({ ...DEFAULT_KEYS, home: { code: 'Tab', label: 'Tab' }, scorePanel: { code: 'KeyJ', label: 'J' } })).toBe(false);
   });
 
   it('Backspace (the fixed second delete key) is reserved for every action', () => {

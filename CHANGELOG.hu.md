@@ -12,6 +12,16 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Harci magatartás:** a kijelölés-panel a harcoló egységeidhez három
+  gombot mutat. Az *Agresszív* (alapértelmezett) úgy védekezik és üldöz, mint
+  eddig; a *Védekező* csak a nagyon közel jövő ellenségre támad, és hamar
+  abbahagyja az üldözést; a *Helyben álló* nem mozdul, csak a saját lőtávján
+  belül támad. Az állás az új parancsok után is megmarad, és a mentésbe kerül.
+- **Őrjárat:** a `P` (átállítható), majd egy kattintás a térképen a kijelölt
+  harcosokat a helyük és a kattintott mező között ingáztatja; útközben úgy
+  harcolnak, mint a támadó mozgásnál. Bármely más parancs vagy az `X` véget
+  vet neki; a kijelölt egységek őrjáratának végpontjait gyűrűk mutatják. A
+  mentés 19-es sémára lép; minden régebbi mentés betölthető.
 - **Önvédelem:** a tétlen katonáid mostantól visszavágnak. A tétlen, harcoló
   egység (falusi nem) megtámadja a néhány mezőn belül látott legközelebbi
   ellenséges egységet, a túl messzire vezető üldözést abbahagyja, és

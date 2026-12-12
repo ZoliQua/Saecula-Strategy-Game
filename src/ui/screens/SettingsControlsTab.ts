@@ -23,6 +23,7 @@ const ACTION_GLYPHS: Readonly<Record<KeyAction, string>> = {
   idleVillager: svg('<circle cx="10" cy="7.5" r="3"/><path d="M4 19.5c0-3.6 2.7-6 6-6 1.2 0 2.3.3 3.2.9"/><path d="M16 14h4l-4 5h4"/>'),
   attackMove: svg('<path d="M5 19 15.5 8.5M13 6l5-1-1 5M7.5 13.5l3 3M5.5 16.5 3.5 18.5"/><path d="M17 15h3M17 18.5h3"/>'),
   stop: svg('<path d="M8.5 4h7L20 8.5v7L15.5 20h-7L4 15.5v-7Z"/><path d="M9 12h6"/>'),
+  patrol: svg('<path d="M4 9h13M14 5.5 17.5 9 14 12.5"/><path d="M20 15H7M10 11.5 6.5 15l3.5 3.5"/>'),
 };
 const ICONS = {
   pointer: svg('<path d="M6 3.5 18 13l-5.3.8 3 6.2-2.4 1.1-3-6.2L6 18.4Z"/>', 16),

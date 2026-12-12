@@ -130,6 +130,8 @@ npm run dev        # → http://localhost:5173
 | Attack-move | `Q`, then click on the map |
 | Waypoint | `Shift` + right click on empty ground |
 | Stop | `X` |
+| Patrol | `P`, then click on the far end |
+| Combat stance | Buttons on the selection panel |
 | Pause menu | `Esc` |
 
 All of these except `Esc`, the arrow keys, the group digits and `Shift` for waypoints can be changed under
@@ -177,6 +179,7 @@ each version contains.
 | M24 | Campaign chapter 3 with the Polish and the Ottomans | 🔧 unreleased |
 | M25 | Control groups, rally points, idle villager key | 🔧 unreleased |
 | M26 | Self-defence, attack-move, waypoints, stop | 🔧 unreleased |
+| M27 | Combat stances, patrol | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

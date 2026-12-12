@@ -9,7 +9,7 @@ export function headingOf(entity: Entity): TileCoord | undefined {
 
 /**
  * Drops whatever a unit was doing (gather target, gather / attack / move
- * intents, build command, a repair (M18), a monk's conversion, boarding and unloading, a trade route, M26's attack-move, waypoints and self-picked fight) so a new order is obeyed. Used by the human's
+ * intents, build command, a repair (M18), a monk's conversion, boarding and unloading, a trade route, M26's attack-move, waypoints and self-picked fight, M27's patrol; never the stance) so a new order is obeyed. Used by the human's
  * right-click orders and by the AI alike.
  */
 export function clearUnitOrders(world: EcsWorld, entity: Entity): void {
@@ -29,4 +29,5 @@ export function clearUnitOrders(world: EcsWorld, entity: Entity): void {
   if (entity.attackMove) world.removeComponent(entity, 'attackMove');
   if (entity.waypoints) world.removeComponent(entity, 'waypoints');
   if (entity.engage) world.removeComponent(entity, 'engage');
+  if (entity.patrol) world.removeComponent(entity, 'patrol');
 }

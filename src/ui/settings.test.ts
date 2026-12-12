@@ -231,6 +231,19 @@ describe('settings: stored key maps (fix round 1)', () => {
     expect(validBindings(t.keys)).toBe(true);
   });
 
+  it('an M26 blob without patrol keeps its keys and gives patrol its default (M27)', () => {
+    const { patrol: _p, ...m26Keys } = DEFAULT_KEYS;
+    void _p;
+    const s = loadSettings(memory(JSON.stringify({ keys: m26Keys })));
+    expect(s.keys.patrol).toEqual({ code: 'KeyP', label: 'P' });
+    expect(validBindings(s.keys)).toBe(true);
+    const onP = { ...m26Keys, home: { code: 'KeyP', label: 'P' } };
+    const t = loadSettings(memory(JSON.stringify({ keys: onP })));
+    expect(t.keys.home.code).toBe('KeyP');
+    expect(t.keys.patrol).toEqual(DEFAULT_KEYS.home);
+    expect(validBindings(t.keys)).toBe(true);
+  });
+
   it('a partial blob whose given codes take several defaults still fills every action', () => {
     const s = loadSettings(memory(JSON.stringify({ keys: { panUp: { code: 'KeyH', label: 'H' }, panDown: { code: 'KeyT', label: 'T' } } })));
     expect(validBindings(s.keys)).toBe(true);

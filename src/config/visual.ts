@@ -248,6 +248,8 @@ export const WAYPOINT_MARK = {
   /** The attack-move goal: a cross of this half-size, in red. */
   crossHalf: 5,
   crossColor: 0xd0402a,
+  /** A patrol's ends (M27): an iso ring of this half-width in the owner's colour. */
+  patrolRingHalf: 7,
   /** Above the tile's ground and decor, under units standing in front. */
   depthAboveTile: 0.6,
 } as const;

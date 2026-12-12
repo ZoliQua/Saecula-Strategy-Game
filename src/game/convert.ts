@@ -61,6 +61,8 @@ export function convertUnit(world: EcsWorld, target: Entity, toPlayerId: number,
   if (!target.owner || !target.unit) return;
   const fromPlayerId = target.owner.playerId;
   clearUnitOrders(world, target);
+  // A converted unit starts aggressive for its new owner (M27).
+  if (target.stance) world.removeComponent(target, 'stance');
   // A converted trader (M17) has no route (cleared above) and no home: its old owner's market is no start.
   if (target.tradeHome) world.removeComponent(target, 'tradeHome');
   if (target.movable) {

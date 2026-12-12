@@ -1,3 +1,4 @@
+import type { Stance } from '../game/engage';
 import type { VillagerActivity } from '../stats/villagerActivity';
 import type { MarketResource } from '../game/market';
 import type { TechId, UnitType } from '../types';
@@ -25,6 +26,8 @@ export type GameCommand =
   | { type: 'select-villagers'; activity: VillagerActivity }
   /** Put a transport's cargo ashore where it is (M14). */
   | { type: 'unload-transport'; unitId: number }
+  /** Set the stance of the human's selected own fighters (M27). */
+  | { type: 'set-stance'; stance: Stance }
   /** Buy or sell one lot of food or wood at the human's market (M17). */
   | { type: 'market-buy' | 'market-sell'; marketId: number; resource: MarketResource };
 

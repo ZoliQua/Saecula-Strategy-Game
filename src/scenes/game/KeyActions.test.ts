@@ -30,9 +30,9 @@ describe('onKeyAction', () => {
     onKeyAction(h, 'scorePanel', (e) => got.push(e.repeat), { target, store });
     expect(press({ code: 'Tab' }).prevented).toBe(true);
     expect(press({ code: 'KeyQ' }).prevented).toBe(false);
-    store.getState().rebind('scorePanel', { code: 'KeyP', label: 'P' });
+    store.getState().rebind('scorePanel', { code: 'KeyJ', label: 'J' });
     press({ code: 'Tab' });
-    press({ code: 'KeyP', repeat: true });
+    press({ code: 'KeyJ', repeat: true });
     expect(got).toEqual([false, true]);
   });
 
