@@ -2820,6 +2820,32 @@ változatlanok. Mentési változás nincs (`schemaVersion` 20 marad).
   hat; `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba
   nélkül. A teljes tesztcsomag 4726 teszt.
 
+### M27–M30 merge utáni átnézés (2026-12-12)
+Ág: `fix/post-m30-review` (a `main`-ből, a PR #30–#33 merge-e után). A
+tulajdonos kérte: merge, majd hiba- és biztonsági ellenőrzés, a talált hibák
+javítása. A független, a négy milestone-t együtt néző átnézés blokkoló hibát
+és biztonsági hibát nem talált; három apróság javítva (Claude döntései):
+- **Építési sor tele:** ha a `Shift`-es lerakáskor minden kijelölt saját
+  falusi épít, és mindegyik sora tele van (`BUILD_QUEUE.max`), a lerakás
+  elmarad, nyersanyag nem fogy, és magyar értesítés szól („Az építési sor
+  megtelt”). Eddig az alap felkerült és fizetett volt, de senki nem építette.
+  Ha legalább egy falusinak van helye, a lerakás a régi szabály szerint megy.
+- **Őrjárat folyamatban lévő szakasz nélkül:** egy (kézzel szerkesztett)
+  mentésben `patrol` lehet `attackMove` nélkül; ilyenkor az egység eddig sem
+  őrjáratozott, sem magát nem védte. Most a `b` vég felé indítja a szakaszt. A
+  játék maga ilyen állapotot nem ír; a mentési séma 20 marad.
+- **Lépés-maradék a következő építési helyre induláskor:** a falusi a
+  következő sorbeli helyre tiszta lépéssel indul (`movable.progress` 0).
+- Biztonság: minden `innerHTML`/`html:` hely állandó ikont ír be, mentésből
+  vagy beállításból jövő szöveget nem; minden tárolt adat zod-dal és
+  `try`/`catch`-csel olvasódik; az import 16 MB-os korlátja él. A függőség-
+  ellenőrzés (`npm audit`) futásidejű tétele a `zod` (nagy, korlátos
+  gyűjteményeknél memóriát fogyaszthat; javítva csak a 4.x főverzióban): a
+  játékban csak a játékos által választott, legfeljebb 16 MB-os fájl jut el
+  hozzá, a kockázat a saját lap összeomlása. A frissítés (zod 3 → 4) és a
+  fejlesztői eszközök (vite, vitest, eslint) frissítése telepítést kér: a
+  tulajdonos dönt.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

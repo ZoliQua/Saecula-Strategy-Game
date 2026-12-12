@@ -17,6 +17,8 @@ import { uiStore } from '../../ui/store';
 import { WallLinePlacement } from './WallLinePlacement';
 import { isShoreSite } from '../../game/shore';
 import { isBuilder } from '../../ecs/workers';
+import { showHudNotice } from '../../ui/HUD';
+import { hu } from '../../i18n/hu';
 
 /** Appends a site to a building villager's queue (M28), up to `BUILD_QUEUE.max`; a full queue leaves it out. */
 export function queueSite(world: EcsWorld, villager: Entity, siteId: number): boolean {
@@ -29,6 +31,15 @@ export function queueSite(world: EcsWorld, villager: Entity, siteId: number): bo
   if (queue.length >= BUILD_QUEUE.max || queue.includes(siteId)) return false;
   queue.push(siteId);
   return true;
+}
+
+/**
+ * True when a Shift placement (M28) would find no builder: there are selected
+ * own builders and every one is busy with a full build queue.
+ */
+export function buildQueuesFull(selected: readonly Entity[], playerId: number): boolean {
+  const builders = selected.filter((v) => isBuilder(v) && v.owner?.playerId === playerId);
+  return builders.length > 0 && builders.every((v) => v.buildCommand !== undefined && (v.buildQueue?.length ?? 0) >= BUILD_QUEUE.max);
 }
 
 /** Building placement: translucent ghost under the cursor and site creation. */
@@ -106,6 +117,11 @@ export class BuildPlacement {
       state.resources.wood < spec.cost.wood ||
       state.resources.gold < spec.cost.gold
     ) {
+      return false;
+    }
+    // Never charge for a site nobody would build.
+    if (queue && buildQueuesFull(this.selection.getAllSelected(), this.playerId)) {
+      showHudNotice(hu.hud.buildQueueFull);
       return false;
     }
     state.setResources({

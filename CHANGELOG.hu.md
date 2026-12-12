@@ -200,6 +200,12 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Javítva
 
+- **Shift-es lerakás tele építési sorral:** ha minden kijelölt falusi épp
+  épít, és mindegyik sora tele van, az alap már nem kerül fel és nem fogyaszt
+  nyersanyagot úgy, hogy senki sem építené; értesítés jelzi, hogy a sor megtelt.
+- **Őrjárat szerkesztett mentésből:** a folyamatban lévő szakasz nélkül mentett
+  őrjárat elindul, az egység nem marad mozdulatlan.
+- A következő sorbeli építési helyre induló falusi tiszta lépéssel indul.
 - **Kampánylista:** alacsony ablakban (1280×720) a lista a kártyán belül
   görget, így minden küldetés és a „Vissza” gomb elérhető marad.
 - **Játék vége táblázat:** csapatmeccsen a „Szövetséges” jelvény már nem

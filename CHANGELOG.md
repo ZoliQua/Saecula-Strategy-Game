@@ -196,6 +196,14 @@ raises the patch version.
 
 ### Fixed
 
+- **Shift build placement with every queue full:** when every selected
+  villager is already building and its build queue is full, the site is no
+  longer laid and paid for with nobody to build it; a notice says the queue
+  is full.
+- **Patrol from an edited save:** a patrol saved without its current leg now
+  starts walking instead of leaving the unit frozen.
+- A villager moving on to its next queued site starts its walk from a clean
+  step.
 - **Campaign list:** on a short window (1280×720) the list scrolls inside its
   card, so every mission and the back button stay reachable.
 - **Game-over table:** in a team match the "Szövetséges" (ally) chip no longer
