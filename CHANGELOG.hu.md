@@ -23,6 +23,11 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 - **Jelek a térképen:** az útpont-, támadó mozgás-, őrjárat- és
   gyülekezőpont-jelek a saját mezőjük mélységén rajzolódnak, így egy távoli
   jel már nem kerül egy közelebbi épület elé.
+- **Gyorsbillentyűk a parancspanelen:** minden építés-, képzés- és
+  kutatásgomb sarkában egy billentyű látszik (`E`, `R`, `F`, `G`, `C`, `B`, `U`,
+  `I`, `O`, `J`, `K`, `L`, `N`, `M`, a gomb helye szerint). A lenyomása pontosan
+  azt teszi, mint a kattintás, ugyanazokkal a figyelmeztetésekkel. A parancshoz
+  kötött billentyű a parancsé marad.
 - **Támadás-riasztás:** ha egy egységedet vagy épületedet a kamerától távol
   támadás éri, értesítés jelzi, megszólal a riasztó kürt, és a minimapen a
   helyszínen piros gyűrű lüktet. Két külön front két riasztást ad; egy csata

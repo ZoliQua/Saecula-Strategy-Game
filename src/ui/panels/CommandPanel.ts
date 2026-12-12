@@ -16,6 +16,8 @@ import { dispatchCommand } from '../events';
 import { icons } from '../icons';
 import { uiStore, type UiStore } from '../store';
 import { buildingThumbnail, unitThumbnail } from '../thumbnails';
+import { commandHotkeys, hotkeyLabel } from '../commandHotkeys';
+import { settingsStore } from '../settings';
 
 const AGE_NAME: Record<AgeId, string> = {
   1: hu.ages.roman,
@@ -76,6 +78,8 @@ export class CommandPanel {
   private signature = '';
   private commands: Command[] = [];
   private buttons: HTMLButtonElement[] = [];
+  /** Each button's hotkey code (M30), null for none. */
+  private hotkeys: (string | null)[] = [];
 
   constructor(
     private readonly textures: Phaser.Textures.TextureManager,
@@ -87,12 +91,16 @@ export class CommandPanel {
   }
 
   render(state: UiStore): void {
-    const { title, commands, signature } = this.commandsFor(state);
+    const { title, commands, signature: base } = this.commandsFor(state);
+    const bound = new Set(Object.values(settingsStore.getState().keys).map((k) => k.code));
+    const hotkeys = commandHotkeys(commands.length, bound);
+    const signature = `${base}|${hotkeys.join(',')}`;
     if (signature !== this.signature) {
       this.signature = signature;
       this.commands = commands;
+      this.hotkeys = hotkeys;
       this.title.textContent = title;
-      this.buttons = commands.map((c) => this.button(c));
+      this.buttons = commands.map((c, i) => this.button(c, hotkeys[i] ?? null));
       this.grid.replaceChildren(
         ...(this.buttons.length > 0 ? this.buttons : [el('div', { class: 'cmd-empty' }, '—')]),
       );
@@ -214,7 +222,29 @@ export class CommandPanel {
     return null;
   }
 
-  private button(c: Command): HTMLButtonElement {
+  /**
+   * A hotkey press (M30): runs the button holding `code` exactly as its
+   * click would (a blocked one toasts why). False when no button shown
+   * holds it.
+   */
+  pressHotkey(code: string): boolean {
+    const i = this.hotkeys.indexOf(code);
+    const c = i < 0 ? undefined : this.commands[i];
+    if (!c) return false;
+    this.activate(c);
+    return true;
+  }
+
+  private activate(c: Command): void {
+    const reason = this.blocker(uiStore.getState(), c);
+    if (reason) {
+      this.toast(reason, 'error');
+      return;
+    }
+    c.run();
+  }
+
+  private button(c: Command, hotkey: string | null): HTMLButtonElement {
     const costs = (['food', 'wood', 'gold'] as const)
       .filter((r) => c.cost[r] > 0)
       .map((r) => el('span', { class: 'cost', 'data-res': r }, el('span', { html: icons[r] }), String(c.cost[r])));
@@ -222,23 +252,17 @@ export class CommandPanel {
       'button',
       { class: 'cmd', type: 'button', 'aria-label': c.name },
       el('img', { src: c.image, alt: '' }),
+      hotkey ? el('span', { class: 'cmd-key', 'aria-hidden': 'true' }, hotkeyLabel(hotkey)) : null,
       el(
         'span',
         { class: 'tip' },
-        el('div', { class: 'tip-name' }, c.name),
+        el('div', { class: 'tip-name' }, c.name, hotkey ? el('span', { class: 'tip-key' }, hu.hud.hotkey(hotkeyLabel(hotkey))) : null),
         el('div', { class: 'tip-role' }, c.role),
         el('div', { class: 'costs' }, ...costs, c.time ? el('span', { class: 'cost time' }, `${c.time} ${hu.hud.seconds}`) : null),
         el('div', { class: 'tip-lock' }),
       ),
     );
-    btn.addEventListener('click', () => {
-      const reason = this.blocker(uiStore.getState(), c);
-      if (reason) {
-        this.toast(reason, 'error');
-        return;
-      }
-      c.run();
-    });
+    btn.addEventListener('click', () => this.activate(c));
     return btn;
   }
 
