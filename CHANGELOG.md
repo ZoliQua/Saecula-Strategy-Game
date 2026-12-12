@@ -12,6 +12,10 @@ raises the patch version.
 
 ### Added
 
+- **Match speed during play:** the `,` key (rebindable) or a click on the new
+  speed chip beside the clock steps the match speed 1× → 1.5× → 2× → 1×, with
+  a notice. A save keeps the current speed; the match log keeps the speed the
+  match started at.
 - **Select by type:** a double click on one of your units selects every unit
   of that type on screen; on one of your buildings, every building of that
   type. With `Shift` they are added to the current selection.

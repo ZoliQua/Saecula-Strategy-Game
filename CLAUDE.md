@@ -2846,6 +2846,56 @@ javítása. A független, a négy milestone-t együtt néző átnézés blokkol�
   fejlesztői eszközök (vite, vitest, eslint) frissítése telepítést kér: a
   tulajdonos dönt.
 
+### M31 — Kezelhetőség VIII: játéksebesség meccs közben
+Ág: `feat/M31-match-speed` (a `main`-ből, az M27–M30 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-12-én a merge és az átnézés után „haladjunk
+tovább”-bal a következő lépést kérte; a scope Claude döntése (az M16 „Nem
+része: sebesség váltása meccs közben” pontja), a tulajdonos felülírhatja. Az
+AI nem használja, a fej nélküli meccsek a beállítás sebességével futnak, így az
+AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok. Az M16 „Nem
+része: sebesség váltása meccs közben” pontja ennyiben módosul.
+- **Sebességváltás** (Claude döntése): új, átállítható parancs-billentyű
+  („Sebesség”, alapból `,`): minden lenyomás a következő sebességre lép a
+  beállítás sorrendjében (`GAME_SPEEDS`: 1× → 1,5× → 2× → 1×). Ugyanezt teszi a
+  HUD órája mellé kerülő sebesség-jelvényre kattintás; a jelvény mindig a
+  pillanatnyi sebességet mutatja. Minden váltás után magyar értesítés
+  („Sebesség: 1,5×”). A lenyomva tartott billentyű ismétlése nem számít; a
+  parancs-billentyűk közös őre érvényes (gépelés, módosító, modális kártya,
+  szünet alatt nincs hatás).
+- **Hatás:** a játékidő, mint az M16-ban (minden rendszer, AI, napszak,
+  automatikus mentés); a kamera valós időben marad. A kampányban is működik
+  (a küldetés 1×-ről indul, mint eddig).
+- **Mentés** (Claude döntése): a mentés a pillanatnyi sebességet tárolja (a
+  `GameSetupConfig` `speed` mezője, amely ma is mentett), így a betöltött meccs
+  azon a sebességen folytatódik; a séma nem változik (`schemaVersion` 20
+  marad). A játéknapló a meccs **induló** sebességét rögzíti (a beállítást,
+  ahogy indult).
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; a régi
+  beállítás-blobok az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben.
+- **Tesztek:** a következő sebesség (körbe, ismeretlen értékből 1×); a
+  billentyű és a jelvény ugyanazt a parancsot adja; ismétlés és őr alatt nincs
+  hatás; a mentés a váltott sebességet viszi; régi beállítás-blob; a
+  szimulációk változatlanok.
+- Nem része: szabadon állítható sebesség, lassítás 1× alá, szünet a
+  sebességsoron, AI-sebesség, sebességváltás a beállítóképernyőn túl a
+  főmenüben.
+- Keret (10.): az M30 keretei (új textúra nincs).
+- **Állapot (2026-12-25):** kész. `nextSpeed` (`src/scenes/game/gameClock.ts`),
+  a `speed` billentyű (`src/scenes/game/speedKey.ts`, a parancs-billentyűk
+  közös őrén) és a HUD sebesség-jelvénye ugyanazt a `cycle-speed` parancsot
+  adja; a `GameScene` a beállítás másolatát cseréli (`setup.speed`), így a
+  mentés és az automatikus mentés a pillanatnyi sebességet viszi, a
+  játéknapló (`MatchRecorder`) az indulót tartja. A jelvény 1× fölött
+  borostyán. Claude döntése a független átnézés után: a már eldőlt meccsen és
+  elvesztett grafikus kontextusnál a váltás nem hat. A mentési séma 20 marad,
+  az AI-kód érintetlen, a szimulációk változatlanul zöldek; a teljes
+  tesztcsomag 4733 teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A
+  domb* küldetés, valódi billentyűvel): a `,` és a jelvény 1× → 1,5× → 2× → 1×
+  léptet, értesítéssel; 1,5×-nél a játékidő 1,49-szer gyorsabb a valós
+  időnél; a mentés (`captureMatch`) a váltott sebességet viszi; a lenyomva
+  tartott billentyű és a `Ctrl`+`,` nem hat, a szünet menü alatt sem;
+  `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

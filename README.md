@@ -135,6 +135,7 @@ npm run dev        # → http://localhost:5173
 | Select all of a type on screen | Double click an own unit or building (`Shift`: add) |
 | Queue buildings | `Shift` + click while placing; the build tool stays |
 | Jump to the latest attack alert | `Z` (again: the earlier ones) |
+| Next match speed (1× → 1.5× → 2×) | `,` or click the speed chip by the clock |
 | Command panel button (build, train, research) | `E` `R` `F` `G` `C` `B` `U` `I` `O` `J` `K` `L` `N` `M` (by position) |
 | Pause menu | `Esc` |
 
@@ -187,6 +188,7 @@ each version contains.
 | M28 | Select by type, build queue | 🔧 unreleased |
 | M29 | Attack alerts, minimap ring, jump to alert | 🔧 unreleased |
 | M30 | Command panel hotkeys | 🔧 unreleased |
+| M31 | Match speed during play | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

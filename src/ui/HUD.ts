@@ -68,6 +68,8 @@ export class Hud {
   /** Removes the page-zoom guard (a pinch over a HUD card must not zoom the browser page). */
   private readonly unguardZoom: () => void;
   private readonly ageChip: HTMLElement;
+  /** M31: the match speed, a button that steps it. */
+  private readonly speedChip: HTMLButtonElement;
   private readonly clock: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly toasts: HTMLElement;
@@ -88,6 +90,16 @@ export class Hud {
     this.commands = new CommandPanel(textures, (m, tone) => this.toast(m, tone));
     this.ageChip = el('span', { class: 'age-chip' });
     this.clock = el('span', {}, '0:00');
+    this.speedChip = el('button', { class: 'speed-chip', type: 'button' }, hu.setup.speedLabel(1));
+    const speedTip = (): string => hu.hud.speedTip(settingsStore.getState().keys.speed.label);
+    this.speedChip.title = speedTip();
+    this.speedChip.addEventListener('mouseenter', () => (this.speedChip.title = speedTip()));
+    this.speedChip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // A focused button would keep a focus ring and take Space / Enter meant for the game.
+      this.speedChip.blur();
+      dispatchCommand({ type: 'cycle-speed' });
+    });
     this.hint = el('div', { class: 'glass hint' });
     this.toasts = el('div', { class: 'toasts' });
     this.minimapSlot = el('div');
@@ -104,7 +116,7 @@ export class Hud {
         hudButton('home-btn', icons.home, () => dispatchCommand({ type: 'camera-home' }), () => hu.hud.homeTip(settingsStore.getState().keys.home.label), hu.hud.home),
       ),
       this.resources.root,
-      el('div', { class: 'glass clock anim-in' }, el('span', { html: icons.clock }), this.clock),
+      el('div', { class: 'glass clock anim-in' }, el('span', { html: icons.clock }), this.clock, this.speedChip),
     );
     const minimapCard = el(
       'div',
@@ -211,6 +223,9 @@ export class Hud {
     this.side.render(state);
     this.ageChip.textContent = AGE_NAME[state.currentAge];
     this.clock.textContent = formatClock(state.gameTimeMs);
+    const speedText = hu.setup.speedLabel(state.gameSpeed);
+    if (this.speedChip.textContent !== speedText) this.speedChip.textContent = speedText;
+    this.speedChip.classList.toggle('fast', state.gameSpeed > 1);
     if (state.placementBuilding) {
       const base = state.placementBuilding === 'wall' ? hu.hud.wallPlacementHint : hu.hud.placementHint;
       const line = state.wallPreview ? ` · ${hu.hud.wallLineHint(state.wallPreview.segments, state.wallPreview.wood)}` : '';

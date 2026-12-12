@@ -25,6 +25,7 @@ const ACTION_GLYPHS: Readonly<Record<KeyAction, string>> = {
   stop: svg('<path d="M8.5 4h7L20 8.5v7L15.5 20h-7L4 15.5v-7Z"/><path d="M9 12h6"/>'),
   patrol: svg('<path d="M4 9h13M14 5.5 17.5 9 14 12.5"/><path d="M20 15H7M10 11.5 6.5 15l3.5 3.5"/>'),
   alertJump: svg('<path d="M12 4 21 19.5H3Z"/><path d="M12 10v4.5M12 17h.01"/>'),
+  speed: svg('<path d="M4 6.5 11 12l-7 5.5Z"/><path d="M12 6.5 19 12l-7 5.5Z"/>'),
 };
 const ICONS = {
   pointer: svg('<path d="M6 3.5 18 13l-5.3.8 3 6.2-2.4 1.1-3-6.2L6 18.4Z"/>', 16),
