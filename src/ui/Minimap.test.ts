@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createUnit } from '../ecs/archetypes/createUnit';
 import { createEcsWorld } from '../ecs/world';
 import { killEntity } from '../game/kill';
-import { minimapCrowns, minimapHillMark, minimapShows } from './Minimap';
-import { HILL_MARK } from '../config/visual';
+import { alertPingRing, minimapCrowns, minimapHillMark, minimapShows } from './Minimap';
+import { ALERTS } from '../config/constants';
+import { ALERT_PING, HILL_MARK } from '../config/visual';
 
 describe('minimapShows (M16)', () => {
   const friendly = (id: number) => id === 1 || id === 2;
@@ -53,5 +54,18 @@ describe('minimapHillMark (M19)', () => {
     const mark = minimapHillMark(0.001);
     expect(mark.halfW).toBe(HILL_MARK.minimap.minHalfWidth);
     expect(mark.halfH).toBe(HILL_MARK.minimap.minHalfWidth / 2);
+  });
+});
+
+describe('alertPingRing (M29)', () => {
+  it('grows and fades once a period, and is gone from ALERTS.pingMs on', () => {
+    expect(alertPingRing(-1)).toBeNull();
+    expect(alertPingRing(0)).toEqual({ radius: ALERT_PING.minRadius, alpha: 1 });
+    const mid = alertPingRing(ALERT_PING.periodMs / 2)!;
+    expect(mid.radius).toBeCloseTo((ALERT_PING.minRadius + ALERT_PING.maxRadius) / 2);
+    expect(mid.alpha).toBeCloseTo(0.5);
+    expect(alertPingRing(ALERT_PING.periodMs)).toEqual({ radius: ALERT_PING.minRadius, alpha: 1 });
+    expect(alertPingRing(ALERTS.pingMs - 1)).not.toBeNull();
+    expect(alertPingRing(ALERTS.pingMs)).toBeNull();
   });
 });

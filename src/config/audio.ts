@@ -56,10 +56,6 @@ export const SFX_GAIN_VARIATION = 0.05;
 
 /** Hp loss within this many tiles of the camera centre counts as combat near the camera (combat music). */
 export const COMBAT_MUSIC_RADIUS = 8;
-/** A human unit or building hit farther than this from the camera raises the "under attack" notice. */
-export const ATTACK_NOTICE_DISTANCE_TILES = 10;
-/** At most one "under attack" notice per this many ms (real time). */
-export const ATTACK_NOTICE_INTERVAL_MS = 20_000;
 /** At most one damage sound per building per this many ms. */
 export const BUILDING_DAMAGE_INTERVAL_MS = 2000;
 /** At most one gather sound per gatherer per this many ms. */

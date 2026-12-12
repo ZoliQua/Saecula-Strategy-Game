@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import { TILE_HEIGHT, TILE_WIDTH } from '../config/constants';
-import { CROWN, HILL_MARK } from '../config/visual';
+import { ALERTS, TILE_HEIGHT, TILE_WIDTH } from '../config/constants';
+import { ALERT_PING, CROWN, HILL_MARK } from '../config/visual';
 import { HILL } from '../config/balance';
 import type { EcsWorld } from '../ecs/world';
 import { playerColor } from '../game/Player';
@@ -43,6 +43,17 @@ export function minimapCrowns(world: EcsWorld, friendly: (ownerId: number) => bo
     if (minimapShows(king.owner.playerId, friendly, () => visible(king.position))) tiles.push(king.position);
   }
   return tiles;
+}
+
+/**
+ * An attack alert's ring (M29) `ageMs` after it was raised, in CSS px: it
+ * grows and fades once every ALERT_PING.periodMs; null before it starts and
+ * from ALERTS.pingMs on.
+ */
+export function alertPingRing(ageMs: number): { radius: number; alpha: number } | null {
+  if (ageMs < 0 || ageMs >= ALERTS.pingMs) return null;
+  const t = (ageMs % ALERT_PING.periodMs) / ALERT_PING.periodMs;
+  return { radius: ALERT_PING.minRadius + (ALERT_PING.maxRadius - ALERT_PING.minRadius) * t, alpha: 1 - t };
 }
 
 /** The hill's diamond on a minimap `scale` (CSS px per world px): its zone, never too small to find (M19). */
@@ -144,6 +155,8 @@ export class Minimap {
     ctx.strokeStyle = 'rgba(255,207,143,.95)';
     ctx.lineWidth = 1.5 * this.dpr;
     ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    // Every frame (not in the 500 ms base): the rings pulse smoothly.
+    this.drawAlertPings(ctx);
   }
 
   private rebuild(): void {
@@ -203,6 +216,24 @@ export class Minimap {
     for (const { tx, ty } of minimapCrowns(this.world, this.friendly, (at) => !fog || fog.isVisible(at.tx, at.ty))) {
       const [cx, cy] = this.toMini((tx - ty) * hw, (tx + ty) * hh);
       drawCrown(ctx, cx, cy - CROWN.minimapRise * this.dpr, CROWN.minimapWidth * this.dpr, CROWN.minimapHeight * this.dpr, this.dpr);
+    }
+  }
+
+  /** The attack alerts' rings (M29), over everything (the view frame too): the human's own places, so over the fog. */
+  private drawAlertPings(ctx: CanvasRenderingContext2D): void {
+    const now = performance.now();
+    for (const alert of uiStore.getState().alerts) {
+      const ring = alertPingRing(now - alert.atMs);
+      if (!ring) continue;
+      const { sx, sy } = tileToScreen(alert.at);
+      const [cx, cy] = this.toMini(sx, sy);
+      ctx.save();
+      ctx.strokeStyle = css(ALERT_PING.color, ring.alpha);
+      ctx.lineWidth = ALERT_PING.line * this.dpr;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ring.radius * this.dpr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

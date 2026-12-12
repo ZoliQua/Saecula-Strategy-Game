@@ -282,6 +282,11 @@ export const hu = {
   hud: {
     /** The idle villager key (M25) found none. */
     noIdleVillager: 'Nincs tétlen falusi',
+    /** An attack alert (M29) far from the camera; `key` is the jump key's label. */
+    attackedUnits: (key: string) => `Támadás éri az egységeidet! (${key}: odaugrás)`,
+    attackedBuilding: (key: string) => `Támadás éri egy épületedet! (${key}: odaugrás)`,
+    /** The alert jump key (M29) found no recent alert. */
+    noRecentAlert: 'Nincs friss riasztás',
     /** The attack-move key (M26) armed: the next click on the map sends the fighters. */
     attackMoveArmed: 'Támadó mozgás: kattints a térképen a célra (jobb klikk vagy Esc: mégse)',
     /** The patrol key (M27) armed: the next click on the map sets the far end. */
@@ -834,6 +839,7 @@ export const hu = {
       attackMove: 'Támadó mozgás',
       stop: 'Megállás',
       patrol: 'Őrjárat',
+      alertJump: 'Ugrás a riasztásra',
     },
     keyGroups: { camera: 'Kamera', commands: 'Parancsok' },
     /** The command gesture: which modifier turns a left click into a command. */

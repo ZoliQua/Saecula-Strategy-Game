@@ -244,6 +244,19 @@ describe('settings: stored key maps (fix round 1)', () => {
     expect(validBindings(t.keys)).toBe(true);
   });
 
+  it('an M28 blob without alertJump keeps its keys and gives alertJump its default (M29)', () => {
+    const { alertJump: _j, ...m28Keys } = DEFAULT_KEYS;
+    void _j;
+    const s = loadSettings(memory(JSON.stringify({ keys: m28Keys })));
+    expect(s.keys.alertJump).toEqual({ code: 'KeyZ', label: 'Z' });
+    expect(validBindings(s.keys)).toBe(true);
+    const onZ = { ...m28Keys, home: { code: 'KeyZ', label: 'Z' } };
+    const t = loadSettings(memory(JSON.stringify({ keys: onZ })));
+    expect(t.keys.home.code).toBe('KeyZ');
+    expect(t.keys.alertJump).toEqual(DEFAULT_KEYS.home);
+    expect(validBindings(t.keys)).toBe(true);
+  });
+
   it('a partial blob whose given codes take several defaults still fills every action', () => {
     const s = loadSettings(memory(JSON.stringify({ keys: { panUp: { code: 'KeyH', label: 'H' }, panDown: { code: 'KeyT', label: 'T' } } })));
     expect(validBindings(s.keys)).toBe(true);

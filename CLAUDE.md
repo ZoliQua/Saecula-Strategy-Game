@@ -2681,6 +2681,82 @@ AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok.
   falusik felszabadulnak; a jelek külön mélységeken; `smoke:input` 5/5; a
   build JS-csomagja 0,83 MB gzip; konzolhiba nélkül.
 
+### M29 — Kezelhetőség VI: támadás-riasztás, jel a minimapen, ugrás a helyszínre
+Ág: `feat/M29-attack-alerts` (az M28 ágára épül, amíg a PR #30 és #31 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-05-én „Folytasd akkor a
+következő feladattal és lépéssel”-lel a következő lépést kérte; a scope Claude
+döntése (egy közben talált hiány: a „támadás ér” jelzés ma csak egy kürtszó,
+nem látszik, hol), a tulajdonos felülírhatja. Csak az élő meccs emberi
+játékosának felületét érinti, így az AI-meccsek, a szimulációk és a
+körmérkőzés bitre változatlanok, a mentési séma nem változik
+(`schemaVersion` 20 marad).
+- **Mi van ma:** ha az ember egysége vagy épülete életerőt veszít a kamera
+  közepétől 10 mezőnél messzebb, a játék legfeljebb 20 másodpercenként egyszer
+  megfújja a riasztó kürtöt (`AudioWatch`). Felirat, helyjelzés és odaugrás
+  nincs, és egy második, távoli támadás 20 másodpercig néma marad.
+- **Riasztás** (Claude döntése): egy új, tiszta modul (`src/game/attackAlerts.ts`)
+  dönt, és a kürt ezentúl innen szól (az `AudioWatch` saját szabálya
+  megszűnik, hogy egy helyen legyen). Riasztás jár, ha az ember egysége vagy
+  épülete életerőt veszít, és a helye a kamera közepétől `ALERTS.distanceTiles`
+  mezőnél messzebb van; de nem jár, ha `ALERTS.zoneTiles` mezőn belül
+  `ALERTS.zoneCooldownMs` időn belül már volt riasztás, és két riasztás között
+  legalább `ALERTS.minGapMs` telik el (így két külön front két riasztást ad, egy
+  csata nem ad sokat). Az idő valós idő, mint eddig: szünet alatt riasztás
+  nem keletkezik, de az óra halad (Claude döntése a záró átnézés után; így
+  egy hosszú szünet után a gyűrű és az ugrólista kiürülhet). Nem riaszt a
+  saját épület törlése, és a király sérülését továbbra is a királyos riasztás
+  (M19) jelzi, nem ez.
+- **Felirat:** magyar értesítés a HUD-on („Támadás éri az egységeidet!” /
+  „Támadás éri egy épületedet!”), a beállított odaugró billentyűvel.
+- **Jel a minimapen:** a riasztás helyén `ALERTS.pingMs` ideig lüktető,
+  piros gyűrű (a köd fölött: a saját egység helye ismert). A rajz számai a
+  `visual.ts`-ben.
+- **Ugrás a helyszínre** (Claude döntése): új, átállítható parancs-billentyű
+  („Ugrás a riasztásra”, alapból `Z`; a szóköz foglalt): a kamera a legutóbbi
+  riasztás helyére ugrik; ismételt nyomásra a korábbiakra (legfeljebb
+  `ALERTS.history`, a legújabbtól visszafelé, körben). A
+  `ALERTS.keepMs`-nél régebbi riasztás kiesik; ha nincs friss riasztás, magyar
+  értesítés. Új riasztás után a következő nyomás újra a legújabbat adja. A
+  kijelölés nem változik. A régi beállítás-blobok az új billentyűt az
+  alapértelmezéssel kapják (a meglévő hiányzó-kulcs szabály).
+- **UI-állapot:** a riasztások listája a UI store-ban van, a mentés nem tárolja
+  (betöltés után üres).
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; minden szöveg
+  a `hu.ts`-ben, a számok (`ALERTS`) a `constants.ts`-ben; a régi
+  `ATTACK_NOTICE_*` hang-konstansok helyére lépnek.
+- **Tesztek:** riasztás (közeli sebzésre nincs; távolira van; ugyanabban a
+  zónában a várakozás alatt nincs, másik zónában a szünet után van; gyógyulás és
+  idegen entitás sebzése nem riaszt; egység- és épület-szöveg); a kürt
+  riasztásonként egyszer szól; ugrás (legújabb, visszafelé körben, elévülés, új
+  riasztás után újra a legújabb, nincs riasztás → értesítés, gépelés és modális
+  kártya alatt nincs hatás); a minimap-gyűrű csak `ALERTS.pingMs`-ig látszik;
+  régi beállítás-blob az új billentyű nélkül; a szimulációk változatlanok.
+- Nem része: riasztás a szövetséges támadására, hang- vagy szövegváltozat
+  egységtípusonként, riasztás a térképen (nem a minimapen), a riasztások
+  mentése, az AI viselkedése, a királyos riasztás (M19, változatlan).
+- Keret (10.): az M28 keretei (új textúra nincs; a gyűrű a minimap vásznára
+  rajzolt).
+- **Állapot (2026-12-23):** kész. `src/game/attackAlerts.ts` (`AttackAlerts`:
+  életerő-különbség képkockánként, zóna- és szünetszabály; `AlertCursor`: az
+  ugrás sorrendje), `src/scenes/game/alertJump.ts` (a `Z` billentyű), a
+  riasztások a UI store-ban (`alerts`, `pushAlert`), a gyűrű a minimap minden
+  képkockájában (`alertPingRing`, `ALERT_PING` a `visual.ts`-ben); `ALERTS`:
+  10 mező, 12 mezős zóna, 20 s zóna-várakozás, 3 s szünet, 4 s gyűrű, 5
+  riasztás, 60 s. A kürt a riasztásé lett, az `AudioWatch` régi szabálya és az
+  `ATTACK_NOTICE_*` konstansok megszűntek. A mentési séma nem változott (20).
+  Claude döntései a független átnézés után: a saját épület törlése
+  (`buildingDeleted`) nem riaszt (előtte a kürt is megszólalt rá); a királyt a
+  királyos riasztás jelzi (nincs dupla értesítés); a zóna-várakozás minden
+  20 s-nál fiatalabb riasztást figyel, nem csak az utolsó ötöt; egy óra
+  (`performance.now()`) a riasztásnak, a gyűrűnek és az ugrásnak. Böngésző
+  (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés, valódi
+  billentyűvel): riasztás nélkül a `Z` „Nincs friss riasztás” értesítést ad;
+  egy 22 mezőre álló saját kardforgató sérülésére megjelenik a „Támadás éri az
+  egységeidet! (Z: odaugrás)” felirat és a piros gyűrű a minimapen; egy
+  második sebzés ugyanott nem ad új riasztást; a `Z` a kamerát a kardforgatóra
+  viszi, a kijelölés változatlan; `smoke:input` 5/5; a build JS-csomagja
+  0,84 MB gzip; konzolhiba nélkül. A teljes tesztcsomag 4715 teszt.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

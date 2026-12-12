@@ -23,6 +23,11 @@ raises the patch version.
 - **Map marks:** waypoint, attack-move, patrol and rally marks now each draw
   at their own tile's depth, so a far mark no longer shows in front of a
   nearer building.
+- **Attack alerts:** when one of your units or buildings is hit away from the
+  camera, a notice says so, the alert horn sounds and a red ring pulses on the
+  minimap at the spot. Two fronts give two alerts; one fight does not repeat
+  itself. Press `Z` (rebindable: "Ugrás a riasztásra") to centre the camera on
+  the latest alert, and again for the earlier ones.
 - **Combat stances:** the selection panel shows three stance buttons for your
   fighting units. *Aggressive* (the default) fights back and chases as
   before; *Defensive* answers only enemies that come very close and gives up

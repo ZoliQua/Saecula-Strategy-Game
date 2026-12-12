@@ -1,4 +1,6 @@
+import type { AttackAlert } from '../game/attackAlerts';
 import type { Stance } from '../game/engage';
+import { ALERTS } from '../config/constants';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { START_RESOURCES } from '../config/balance';
 import { DEFAULT_CIV } from '../config/civs';
@@ -150,6 +152,8 @@ export interface UiState {
   timeLimit: TimeLimitInfo | null;
   /** King of the Hill (M19; HudSync once a second): the state and every clock; null in other modes. */
   hill: HillClocksInfo | null;
+  /** Attack alerts (M29), oldest first, at most ALERTS.history; `atMs` is performance.now() time. Not saved. */
+  alerts: readonly AttackAlert[];
   /** Treaty time left (M16; HudSync once a second): null with no treaty, 0 once it is over. */
   treatyLeftMs: number | null;
   /** A campaign mission's objectives (null outside the campaign). */
@@ -182,6 +186,8 @@ export interface UiActions {
   setWonders: (wonders: readonly WonderClockInfo[]) => void;
   setTimeLimit: (info: TimeLimitInfo | null) => void;
   setHill: (info: HillClocksInfo | null) => void;
+  /** Adds an attack alert (M29), dropping the oldest past ALERTS.history. */
+  pushAlert: (alert: AttackAlert) => void;
   setTreatyLeft: (ms: number | null) => void;
   setObjectives: (objectives: UiStore['objectives']) => void;
   /** Arms the delete of building `id` with the refund `refundPct` locked (null disarms). */
@@ -213,6 +219,7 @@ const INITIAL: UiState = {
   wonders: [],
   timeLimit: null,
   hill: null,
+  alerts: [],
   treatyLeftMs: null,
   objectives: null,
   deleteArmedId: null,
@@ -248,6 +255,7 @@ export function createUiStore(): StoreApi<UiStore> {
     setWonders: (wonders) => set({ wonders }),
     setTimeLimit: (timeLimit) => set({ timeLimit }),
     setHill: (hill) => set({ hill }),
+    pushAlert: (alert) => set((state) => ({ alerts: [...state.alerts, alert].slice(-ALERTS.history) })),
     setTreatyLeft: (treatyLeftMs) => set({ treatyLeftMs }),
     setObjectives: (objectives) => set({ objectives }),
     setDeleteArmed: (id, refundPct = 0) => set({ deleteArmedId: id, deleteArmedPct: id === null ? 0 : refundPct }),
@@ -280,6 +288,7 @@ export function resetUiStore(store: StoreApi<UiStore> = uiStore, resources: Read
     wonders: [],
     timeLimit: null,
     hill: null,
+    alerts: [],
     treatyLeftMs: null,
     objectives: null,
     deleteArmedId: null,

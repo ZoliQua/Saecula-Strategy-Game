@@ -6,10 +6,10 @@ import { hu } from '../i18n/hu';
  * KeyState) and the command keys (pressed, heard through `onKeyAction`).
  */
 export type PanAction = 'panUp' | 'panDown' | 'panLeft' | 'panRight';
-export type CommandAction = 'home' | 'scorePanel' | 'villagerPanel' | 'techTree' | 'deleteBuilding' | 'idleVillager' | 'attackMove' | 'stop' | 'patrol';
+export type CommandAction = 'home' | 'scorePanel' | 'villagerPanel' | 'techTree' | 'deleteBuilding' | 'idleVillager' | 'attackMove' | 'stop' | 'patrol' | 'alertJump';
 export type KeyAction = PanAction | CommandAction;
 export const PAN_ACTIONS: readonly PanAction[] = ['panUp', 'panDown', 'panLeft', 'panRight'];
-export const COMMAND_ACTIONS: readonly CommandAction[] = ['home', 'scorePanel', 'villagerPanel', 'techTree', 'deleteBuilding', 'idleVillager', 'attackMove', 'stop', 'patrol'];
+export const COMMAND_ACTIONS: readonly CommandAction[] = ['home', 'scorePanel', 'villagerPanel', 'techTree', 'deleteBuilding', 'idleVillager', 'attackMove', 'stop', 'patrol', 'alertJump'];
 export const KEY_ACTIONS: readonly KeyAction[] = [...PAN_ACTIONS, ...COMMAND_ACTIONS];
 
 /** How the settings card groups the key list ("Kamera", "Parancsok"). */

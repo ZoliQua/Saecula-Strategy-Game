@@ -48,7 +48,11 @@ import type { EcsWorld } from '../../ecs/world';
 import { AGE_UP_FX } from '../../config/visual';
 import { areAllies, isFriendly } from '../../game/diplomacy';
 import { tradeRouteView } from '../../game/trade';
+import { AttackAlerts } from '../../game/attackAlerts';
 import { KingWatch } from '../../game/kingWatch';
+import { hu } from '../../i18n/hu';
+import { settingsStore } from '../../ui/settings';
+import { uiStore } from '../../ui/store';
 import { gameEvents } from '../../game/events';
 import type { Difficulty } from '../../game/GameSetupConfig';
 import type { PlayerManager } from '../../game/PlayerManager';
@@ -155,6 +159,8 @@ export class SystemRunner {
   private readonly hillMarker: HillMarkerSystem;
   /** Game sounds from the ECS; `combatNear()` feeds the combat music. */
   readonly audioWatch: AudioWatch;
+  /** The human's "under attack" alerts (M29): notice, horn, minimap ring, jump list. */
+  private readonly attackAlerts: AttackAlerts;
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private aiPlayers: AIPlayer[] = [];
   /** Every player's fog by id: the human's (1) and each AI's. */
@@ -290,6 +296,12 @@ export class SystemRunner {
     });
     this.camera = scene.cameras.main;
     this.audioWatch = new AudioWatch(world, audio(), this.humanId, () => this.cameraTile());
+    this.attackAlerts = new AttackAlerts(world, this.humanId, () => this.cameraTile(), (alert) => {
+      const key = settingsStore.getState().keys.alertJump.label;
+      showHudNotice(alert.building ? hu.hud.attackedBuilding(key) : hu.hud.attackedUnits(key));
+      audio().playSFX('notification_attacked');
+      uiStore.getState().pushAlert(alert);
+    });
     audio().setMusicScene('game', options.seed);
     this.updateListener();
     // Game start: the menu / preload art of civs not in this match goes now (design decision 7).
@@ -384,6 +396,8 @@ export class SystemRunner {
     this.combatFx.update();
     this.updateListener();
     this.audioWatch.update(time);
+    // performance.now(): the clock the minimap ring and the jump key read.
+    this.attackAlerts.update(performance.now());
     audio().feedMusic(this.humanAge(), this.audioWatch.combatNear(), this.audioWatch.movingUnits());
   }
 
@@ -402,6 +416,7 @@ export class SystemRunner {
   destroy(): void {
     this.detachStats();
     this.audioWatch.destroy();
+    this.attackAlerts.destroy();
     // The match is over: the listener's fog and camera closure go with it.
     audio().clearListener();
     this.unsubscribeAge();
