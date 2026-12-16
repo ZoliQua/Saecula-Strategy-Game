@@ -2305,6 +2305,53 @@ grafika és mentési változás nincs (`schemaVersion` 15 marad).
   Nyitva hagyva (apróság): a hullám a már kiesett játékos megkezdett épületét
   még lebontja.
 
+### M24 — Kampány III. fejezet: lengyel és oszmán
+Ág: `feat/M24-campaign-3` (az M23 ágára épül, amíg a PR #24–#26 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-11-28-án „Csinálj meg egy
+új Task-ot”-tal a következő lépést kérte; a scope Claude döntése, a tulajdonos
+felülírhatja. Az M20 „Nem része: III. fejezet” és az M21 „Nem része: új
+kampány-küldetés az új népekkel” pontja ennyiben módosul. Új célfajta, új
+térkép, új grafika és új mechanika nincs: a küldetések az M21 két új népét
+(lengyel, oszmán) és meglévő funkciókat mutatnak be.
+- **III. fejezet** (Claude döntése): a kampánylánc a 6. küldetés után három
+  újjal folytatódik (7–9.), ugyanúgy sorban feloldva, újrajátszhatóan:
+  7. *A sóbánya* (`salt_mine`) — lengyel, közepes Mezőség, 1 Közepes AI
+     (oszmán), 1. korból. Célok: lépj a középkorba; építsd fel a Wieliczkai
+     sóbányát (a nép egyedi épülete); gyűjts 1500 aranyat (a `gathered` cél:
+     a bányászat és a sóbánya termelése együtt).
+  8. *A janicsárok* (`janissaries`) — oszmán, közepes Erődítmény, 2 Közepes AI
+     (vegyes népek), 2. korból, többlet-nyersanyaggal. Célok: építsd fel a
+     Hamamot; képezz 6 janicsárt; lépj a felvilágosodás korába.
+  9. *A szárnyas huszárok* (`winged_hussars`) — lengyel, közepes Vadon, 2 Nehéz
+     AI (oszmán), a felvilágosodásból indulva, többlet-nyersanyaggal. Célok:
+     tarts ki 20 percig (a városháza álljon); képezz 8 szárnyas huszárt.
+- **Népek:** a küldetés emberi és fix AI-népe lehet új nép; a „vegyes”
+  sorsolás a kampányban továbbra is a régi 8 népből húz (`CLASSIC_CIVS`, M21),
+  így az 1–6. küldetés és a rövid küldetések bitre változatlanok.
+- **Kampánylista:** új szakaszcím („III. fejezet”); a láncküldetések számozása
+  1–9 folytatólagos. A lista 1280×720-on görgethető, ha nem fér ki; a
+  „Vissza” gomb elérhető marad.
+- **Előrehaladás:** az `isorts.campaign.v1` teljesített listája az új
+  azonosítókkal bővül; a régi adat változatlanul olvasható (a 6. küldetést
+  teljesítő játékosnak a 7. elérhető lesz).
+- **Mentés:** `schemaVersion` 16 (a küldetés-azonosító enum bővül),
+  migrációval, valódi v15-mentéssel. A játéknapló a régi rekordokat
+  változatlanul olvassa.
+- **Tesztek:** minden új küldetés beállítása érvényes (`victoryAllowed`, a
+  szövetségesek száma), a rögzített mag játszható térképet ad; az
+  előrehaladás (lánc 1–9, régi adat); a lista szakaszai és számozása; a
+  célszövegek (az egyedi épület a nép saját nevén); mentés oda-vissza új
+  küldetéssel és v15 → v16 migráció; fej nélküli szimulációk AI vezérelte
+  emberi hellyel: a 7. és a 8. küldetés céljai egy Közepes AI-val elérhetők, a
+  9. küldetés 20 percét egy Nehéz AI kitartja (a huszárokat, ha az AI nem
+  képez eleget, a teszt rendeli el); az 1–6. küldetés és a rövid küldetések
+  beállítása változatlan.
+- Nem része: új célfajta, szkriptelt események, szinkronhang, egyedi térkép,
+  új grafika, küldetésenkénti nehézségválasztás, a régi küldetések változása,
+  IV. fejezet.
+- Keret (10.): az M23 keretei (új textúra nincs; mindhárom térkép
+  szárazföldi, a 256 MB-os keret köt).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
