@@ -3,14 +3,15 @@ import { MODE_DEFAULTS } from '../game/matchModes';
 import type { AgeId, Resources } from '../types';
 import type { Objective } from './objectives';
 
-/** The campaign's missions, in play order: chapter 1 (M13), then chapter 2 (M20). */
-export const MISSION_IDS = ['first_monastery', 'border_guards', 'age_of_wonders', 'new_shores', 'hansa_roads', 'kings_head'] as const;
+/** The campaign's missions, in play order: chapter 1 (M13), chapter 2 (M20), then chapter 3 (M24). */
+export const MISSION_IDS = ['first_monastery', 'border_guards', 'age_of_wonders', 'new_shores', 'hansa_roads', 'kings_head', 'salt_mine', 'janissaries', 'winged_hussars'] as const;
 export type MissionId = (typeof MISSION_IDS)[number];
 
-/** The campaign's chapters (M20), each a run of MISSION_IDS in order. */
+/** The campaign's chapters (M20, M24), each a run of MISSION_IDS in order. */
 export const CHAPTERS: readonly (readonly MissionId[])[] = [
   ['first_monastery', 'border_guards', 'age_of_wonders'],
   ['new_shores', 'hansa_roads', 'kings_head'],
+  ['salt_mine', 'janissaries', 'winged_hussars'],
 ];
 
 /** The short scenarios (M20): outside the chain, always available, never lock or unlock anything. */
@@ -56,7 +57,7 @@ const MIN = 60_000;
 const TUTORIAL_SEED = 1801;
 
 /**
- * The tutorial, the six chain missions (CLAUDE.md §9 M13, M20) and the short scenarios (M20). Texts (title, briefing, closing)
+ * The tutorial, the nine chain missions (CLAUDE.md §9 M13, M20, M24) and the short scenarios (M20). Texts (title, briefing, closing)
  * live in hu.ts under campaign.missions.
  */
 export const MISSIONS: Readonly<Record<ScenarioId, MissionDef>> = {
@@ -128,6 +129,35 @@ export const MISSIONS: Readonly<Record<ScenarioId, MissionDef>> = {
     setup: { template: 'wilderness', mapSize: 'medium', aiCount: 2, difficulty: 'hard', civ: 'french', aiCivs: 'mixed', seed: 6606, victory: 'regicide', ...MODE_DEFAULTS },
     start: { age: 2, bonus: { food: 600, wood: 600, gold: 400 } },
     objectives: [{ kind: 'winMatch' }],
+  },
+  salt_mine: {
+    id: 'salt_mine',
+    setup: { template: 'meadow', mapSize: 'medium', aiCount: 1, difficulty: 'medium', civ: 'polish', aiCivs: 'ottoman', seed: 7117, victory: 'conquest', ...MODE_DEFAULTS },
+    start: {},
+    objectives: [
+      { kind: 'reachAge', age: 2 },
+      { kind: 'ownBuildings', building: 'landmark', count: 1 },
+      { kind: 'gathered', resource: 'gold', amount: 1500 },
+    ],
+  },
+  janissaries: {
+    id: 'janissaries',
+    setup: { template: 'fortress', mapSize: 'medium', aiCount: 2, difficulty: 'medium', civ: 'ottoman', aiCivs: 'mixed', seed: 8118, victory: 'conquest', ...MODE_DEFAULTS },
+    start: { age: 2, bonus: { food: 400, wood: 600, gold: 800 } },
+    objectives: [
+      { kind: 'ownBuildings', building: 'landmark', count: 1 },
+      { kind: 'ownUnits', unit: 'janissary', count: 6 },
+      { kind: 'reachAge', age: 3 },
+    ],
+  },
+  winged_hussars: {
+    id: 'winged_hussars',
+    setup: { template: 'wilderness', mapSize: 'medium', aiCount: 2, difficulty: 'hard', civ: 'polish', aiCivs: 'ottoman', seed: 9119, victory: 'conquest', ...MODE_DEFAULTS },
+    start: { age: 3, bonus: { food: 800, wood: 800, gold: 600 } },
+    objectives: [
+      { kind: 'survive', ms: 20 * MIN },
+      { kind: 'ownUnits', unit: 'winged_hussar', count: 8 },
+    ],
   },
   hill_rush: {
     id: 'hill_rush',

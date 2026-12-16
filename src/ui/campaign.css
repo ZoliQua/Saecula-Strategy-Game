@@ -1,5 +1,8 @@
 /* ---------- campaign card (M13) ---------- */
 .campaign-card { width: min(620px, 100%); }
+/* M24: the body is a flex column, so a long list (three chapters) or briefing scrolls inside the card and the back button stays in view */
+.campaign-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.campaign-briefing { min-height: 0; overflow: auto; }
 .campaign-intro { margin: 14px 2px 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); text-align: center; }
 .campaign-row { grid-template-columns: 42px minmax(0, 1fr) auto; }
 .campaign-status {

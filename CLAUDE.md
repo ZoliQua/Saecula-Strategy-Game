@@ -2342,9 +2342,14 @@ térkép, új grafika és új mechanika nincs: a küldetések az M21 két új n�
   előrehaladás (lánc 1–9, régi adat); a lista szakaszai és számozása; a
   célszövegek (az egyedi épület a nép saját nevén); mentés oda-vissza új
   küldetéssel és v15 → v16 migráció; fej nélküli szimulációk AI vezérelte
-  emberi hellyel: a 7. és a 8. küldetés céljai egy Közepes AI-val elérhetők, a
-  9. küldetés 20 percét egy Nehéz AI kitartja (a huszárokat, ha az AI nem
-  képez eleget, a teszt rendeli el); az 1–6. küldetés és a rövid küldetések
+  emberi hellyel: a 7. küldetés céljai egy Közepes AI-val elérhetők; a 8.
+  küldetésben egy Közepes AI 40 percig talpon marad és eléri a 3. kort, a 9.
+  küldetés 20 percét egy Nehéz AI kitartja; a kezdő készlet fedezi a Hamam és
+  6 janicsár, illetve 8 szárnyas huszár árát (Claude döntése a mérés után: az
+  AI az emberi helyen az első percben a teljes többletet a saját seregére
+  költi, és a két ellenfél portyái elviszik a falusijait, így a Hamamig és 8
+  egyszerre élő huszárig nem jut el; a célokat egy ember a kezdő készletből is
+  teljesítheti, ezt a teszt őrzi); az 1–6. küldetés és a rövid küldetések
   beállítása változatlan.
 - Nem része: új célfajta, szkriptelt események, szinkronhang, egyedi térkép,
   új grafika, küldetésenkénti nehézségválasztás, a régi küldetések változása,

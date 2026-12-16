@@ -60,9 +60,10 @@ import {
  *   ownerless hill entity its component (hill: each team's time, the holder, contested).
  * v14 (M20): the setup's mission enum gains the chapter-2 missions and the short scenarios.
  * v15 (M21): the civ enum gains polish and ottoman, the unit-type enum winged_hussar and janissary.
+ * v16 (M24): the setup's mission enum gains the chapter-3 missions.
  */
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 const nonNeg = num.nonnegative();
 /** Record keys are player or team ids in decimal. */
