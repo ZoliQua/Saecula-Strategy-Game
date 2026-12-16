@@ -2869,7 +2869,9 @@ része: sebesség váltása meccs közben” pontja ennyiben módosul.
   `GameSetupConfig` `speed` mezője, amely ma is mentett), így a betöltött meccs
   azon a sebességen folytatódik; a séma nem változik (`schemaVersion` 20
   marad). A játéknapló a meccs **induló** sebességét rögzíti (a beállítást,
-  ahogy indult).
+  ahogy indult); betöltött mentésnél azt, amelyen a meccs betöltődött (az
+  eredeti induló sebességet a mentés nem tárolja; a M32 utáni átnézés
+  megállapítása, Claude döntése: a séma ezért nem változik).
 - **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; a régi
   beállítás-blobok az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben.
 - **Tesztek:** a következő sebesség (körbe, ismeretlen értékből 1×); a
