@@ -12,6 +12,10 @@ raises the patch version.
 
 ### Added
 
+- **Controls overview:** a new **Irányítás** (Controls) card in the pause menu
+  lists every key and mouse gesture in five groups (camera, selection, orders,
+  building and training, panels), with your current bindings and command
+  gesture.
 - **Batch training:** `Shift` + click on a train button (or `Shift` + its
   hotkey) queues five units, as five clicks would; if the queue, stock or
   population runs out part-way, a notice says how many went in and why.

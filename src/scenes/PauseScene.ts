@@ -7,8 +7,11 @@ import { createPauseBackdrop, PauseMenu } from '../ui/screens/PauseMenu';
 import { SaveSlots } from '../ui/screens/SaveSlots';
 import { SettingsScreen } from '../ui/screens/SettingsScreen';
 import { slotRows } from '../ui/screens/slotRows';
+import { KeyGuide } from '../ui/screens/KeyGuide';
+import { keyGuide } from '../ui/screens/keyGuideModel';
 import { TechTree } from '../ui/screens/TechTree';
 import { techTreeModel } from '../ui/screens/techTreeModel';
+import { settingsStore } from '../ui/settings';
 import { uiStore } from '../ui/store';
 import { buildingThumbnail, unitThumbnail } from '../ui/thumbnails';
 import type { SaveOutcome } from './game/MatchSave';
@@ -41,6 +44,7 @@ export class PauseScene extends Phaser.Scene {
   private slots: SaveSlots | null = null;
   private settings: SettingsScreen | null = null;
   private tree: TechTree | null = null;
+  private guide: KeyGuide | null = null;
   private leaving = false;
   private pause!: PauseData;
 
@@ -75,6 +79,8 @@ export class PauseScene extends Phaser.Scene {
     this.settings = null;
     this.tree?.destroy();
     this.tree = null;
+    this.guide?.destroy();
+    this.guide = null;
   }
 
   private showMenu(): void {
@@ -84,6 +90,7 @@ export class PauseScene extends Phaser.Scene {
       onSave: () => this.showSlots('save'),
       onLoad: () => this.showSlots('load'),
       onTechTree: () => this.showTechTree(),
+      onKeyGuide: () => this.showKeyGuide(),
       onSettings: () => this.showSettings(),
       onQuit: () => this.quit(),
     });
@@ -110,6 +117,13 @@ export class PauseScene extends Phaser.Scene {
       unit: (type: UnitType) => unitThumbnail(type, ui.civ),
     };
     this.tree = new TechTree(model, pictures, () => this.showMenu());
+  }
+
+  /** The controls overview (M33) from the current settings; back (or Esc) returns to the pause card. */
+  private showKeyGuide(): void {
+    this.clearCard();
+    const { keys, controls } = settingsStore.getState();
+    this.guide = new KeyGuide(keyGuide(keys, controls), () => this.showMenu());
   }
 
   /** The slot list; it shows placeholders until the slots have been read. */

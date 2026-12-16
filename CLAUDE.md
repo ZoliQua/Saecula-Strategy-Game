@@ -2950,6 +2950,63 @@ marad).
   JS-csomagja 0,84 MB gzip; konzolhiba nélkül. A független átnézés fontos
   hibát nem talált.
 
+### M33 — Kezelhetőség X: az irányítás áttekintése a szünet menüben
+Ág: `feat/M33-key-guide` (a `main`-ből, a PR #34–#36 merge-e után).
+Változat: kiadatlan. A tulajdonos 2026-12-15-én „Nézd meg és ellenőrizd le
+nincs-e hiba az eddigiekben… Majd folytasd a következő lépéssel”-lel a
+következő lépést kérte; a scope Claude döntése (az M25–M32 óta a billentyűk és
+egérmozdulatok száma nagyot nőtt, a beállítások egyetlen hosszú „fix
+billentyűk” sorban sorolja őket, és játék közben sehol sem nézhetők meg), a
+tulajdonos felülírhatja. Csak felület: az AI, a szimulációk, a körmérkőzés és
+a mentési séma (`schemaVersion` 20) változatlan.
+- **Irányítás kártya** (Claude döntése): a szünet menü új gombja
+  („Irányítás”, a „Fejlődési fa” és a „Beállítások” között) egy kártyát nyit,
+  amely csoportokba rendezve mutat minden billentyűt és egérmozdulatot: *Kamera*
+  (a mozgató billentyűk, a nyilak, a görgetés a beállított módja szerint, a
+  csippentés, a haza- és a riasztásra ugró billentyű), *Kijelölés* (kattintás,
+  húzás, dupla kattintás, `Shift`-es dupla kattintás, a kontrollcsoportok, a
+  tétlen falusi), *Parancsok* (a jobb klikk és a beállított parancs-gesztus, a
+  `Shift`-es útpont, a támadó mozgás, az őrjárat, a megállás, az épület
+  törlése), *Építés és képzés* (a parancspanel billentyűi, a `Shift`-es ötös
+  képzés, a `Shift`-es építési sor, a sor visszavonása), *Panelek és játék* (a
+  pontszám- és a falusi-panel, a fejlődési fa, a játéksebesség, a szünet).
+- **A mostani beállításból** (Claude döntése): a kártya a játékos aktuális
+  billentyűit és parancs-gesztusát mutatja (átkötés után az újat; „Nincs”
+  gesztusnál csak a jobb klikket); a parancspanel sora a parancshoz kötött
+  betűt kihagyja (az M30 szabálya). Minden átállítható parancs pontosan egyszer
+  szerepel. A tartalom egy tiszta modellből jön (`keyGuideModel.ts`), a kártya
+  csak megjeleníti.
+- **Kezelés:** a „Vissza” gomb és az Esc a szünet menübe visz (mint a
+  fejlődési fánál); a kártya 1280×720-on görgethető, ha nem fér ki. Billentyűvel
+  nem nyitható (Claude döntése: szabad betű nem maradt; az F1 a böngészőé).
+- **UI:** minden szöveg a `hu.ts`-ben; a beállítások hosszú fix
+  billentyű-sora változatlan marad.
+- **Tesztek:** a modell (a csoportok sorrendje; minden átállítható parancs
+  egyszer; átkötés után az új billentyű; a gesztus három értéke és a „Nincs”; a
+  görgetési mód; a parancspanel sorából kimarad a parancshoz kötött betű; minden
+  felirat nem üres); a szimulációk változatlanok. A kártya DOM-részét a
+  böngészős próba fedi.
+- Nem része: billentyű a kártyához, a kártya a főmenüből vagy a beállításokból,
+  nyomtatható lap, billentyű-átkötés a kártyán, angol felület.
+- Keret (10.): az M32 keretei (új textúra nincs).
+- **Állapot (2026-12-27):** kész. `src/ui/screens/keyGuideModel.ts`
+  (`keyGuide`: öt csoport, 34 sor; a parancspanel sora ugyanúgy hagyja ki a
+  bármelyik művelethez kötött betűt, mint a `CommandPanel`; a csoportszámok a
+  `CONTROL_GROUPS`-ból, az ötös képzés a `TRAIN_BATCH`-ből), a kártya
+  `src/ui/screens/KeyGuide.ts` és `src/ui/keyguide.css` (a nyilak és a lapozó
+  billentyűk görgetnek), a szünet menü „Irányítás” gombja és a `PauseScene`
+  bekötése. Claude döntései a független átnézés után: a dupla kattintás sora az
+  épületeket is megnevezi, a parancspanel sora „helyük szerint” (a máshoz kötött
+  betű gombja jel nélkül marad), a csoportok sora megmondja, hogy a parancshoz
+  kötött szám a parancsé, és a kártyára felkerült a képernyőszéli
+  kamera-mozgatás, a kis térképre kattintás és a fal húzása. Az AI-kód és a
+  mentési séma (20) érintetlen; a teljes tesztcsomag 4757 teszt. Böngésző
+  (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a szünet menüben az
+  „Irányítás” gomb a „Fejlődési fa” után, a kártya öt csoporttal és 34 sorral, a
+  `,` a sebesség, a parancs sora „Jobb klikk / Ctrl+klikk”; a kártya teste
+  görget (PageDown), az Esc a szünet menübe visz; `smoke:input` 5/5; a build
+  JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
