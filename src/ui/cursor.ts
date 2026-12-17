@@ -24,7 +24,7 @@ export interface CursorUnit {
 export interface CursorContext {
   /** A building is being placed. */
   readonly placing: boolean;
-  /** The selected own units (selected buildings never change the cursor). */
+  /** The selected own units (a selected building changes the cursor only through `rally`). */
   readonly units: readonly CursorUnit[];
   /** The hovered tile's target under OrderIssuer's rule (resolveOrderTarget). */
   readonly target: {
@@ -38,6 +38,8 @@ export interface CursorContext {
   readonly passable: boolean | null;
   /** Whether the hovered tile is walkable land (a loaded transport unloads there, M14). */
   readonly land?: boolean;
+  /** An own finished trainer is selected (M25): with no unit selected, a command sets its rally point. */
+  readonly rally?: boolean;
 }
 
 const GATHER: Readonly<Record<ResourceType, CursorKind>> = { wood: 'gatherWood', gold: 'gatherGold', food: 'gatherFood' };
@@ -51,10 +53,11 @@ const GATHER: Readonly<Record<ResourceType, CursorKind>> = { wood: 'gatherWood',
  * villagers; an own transport → board for land units (M14); walkable land
  * → unload for a loaded transport (M14). Otherwise the units would just move there: forbidden on
  * an impassable tile, else move. No own unit, placement mode or off the
- * map: the default cursor.
+ * map: the default cursor. A selected own trainer and no unit (M25): move, the rally point's cursor.
  */
 export function cursorFor(ctx: CursorContext): CursorKind {
-  if (ctx.placing || ctx.units.length === 0 || ctx.passable === null) return 'default';
+  if (ctx.placing || ctx.passable === null) return 'default';
+  if (ctx.units.length === 0) return ctx.rally ? 'move' : 'default';
   const gatherers = ctx.units.some((u) => u.gathers);
   const builders = ctx.units.some((u) => u.builds ?? u.gathers);
   const { kind, resource } = ctx.target;

@@ -8,6 +8,8 @@ import { infoKey, isLastTownCenter, selectionRingColor, toSelectedInfo, type Rou
 import type { Entity } from '../components';
 import type { EcsWorld } from '../world';
 import { BUILDING_DEPTH_OFFSET, buildingOutlineDepth } from './renderPlacement';
+import { RALLY_FLAG } from '../../config/visual';
+import { playerColor } from '../../game/Player';
 
 /**
  * Manages a single-entity selection for the human player (M0 scope —
@@ -19,6 +21,8 @@ export class SelectionSystem {
   private readonly scene: Phaser.Scene;
   private readonly world: EcsWorld;
   private indicators: Phaser.GameObjects.Graphics[] = [];
+  /** The selected trainers' rally flags (M25), created on first use. */
+  private rallyFlags: Phaser.GameObjects.Graphics | null = null;
   private lastInfoKey: string | null = null;
   /** Depth an occluded unit's ring is raised to, so it shows over what hides the unit (see UnitXRay). */
   private raisedDepth: (entity: Entity) => number | undefined = () => undefined;
@@ -166,6 +170,7 @@ export class SelectionSystem {
   update(): void {
     const selected = this.getAllSelected();
     this.ensureIndicators(selected.length);
+    this.drawRallyFlags(selected);
     if (selected.length === 0) {
       if (this.lastInfoKey !== null) {
         uiStore.getState().setSelectedEntity(null, 0);
@@ -187,6 +192,35 @@ export class SelectionSystem {
       uiStore.getState().setSelectedEntity(info, selected.length);
       this.lastInfoKey = key;
     }
+  }
+
+  /** A small flag in the owner's colour on each selected building's rally point (M25); hidden when none. */
+  private drawRallyFlags(selected: readonly Entity[]): void {
+    const points = selected.filter((e) => e.building && e.rallyPoint && !e.dying);
+    if (points.length === 0) {
+      this.rallyFlags?.setVisible(false);
+      return;
+    }
+    const g = (this.rallyFlags ??= this.scene.add.graphics());
+    g.clear();
+    const F = RALLY_FLAG;
+    let depth = -Infinity;
+    for (const b of points) {
+      const p = b.rallyPoint!;
+      const { sx, sy } = tileToScreen(p);
+      const color = playerColor(b.owner?.playerId ?? 0);
+      g.lineStyle(1.5, color, 0.9);
+      g.strokeEllipse(sx, sy, F.footWidth, F.footHeight);
+      g.lineStyle(2, F.ink, 1);
+      g.lineBetween(sx, sy, sx, sy - F.poleHeight);
+      g.fillStyle(color, 1);
+      g.fillTriangle(sx + 1, sy - F.poleHeight, sx + 1 + F.clothWidth, sy - F.poleHeight + F.clothHeight / 2, sx + 1, sy - F.poleHeight + F.clothHeight);
+      g.lineStyle(1, F.ink, 0.8);
+      g.strokeTriangle(sx + 1, sy - F.poleHeight, sx + 1 + F.clothWidth, sy - F.poleHeight + F.clothHeight / 2, sx + 1, sy - F.poleHeight + F.clothHeight);
+      depth = Math.max(depth, tileDepth(p) + F.depthAboveTile);
+    }
+    g.setDepth(depth);
+    g.setVisible(true);
   }
 
   private ensureIndicators(count: number): void {

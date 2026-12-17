@@ -237,6 +237,22 @@ export const CROWN = {
 } as const;
 
 /**
+ * A selected trainer's rally point (M25): a small drawn flag in the owner's
+ * colour on the tile (no texture). Sizes in world px.
+ */
+export const RALLY_FLAG = {
+  ink: 0x2b1608,
+  poleHeight: 22,
+  clothWidth: 12,
+  clothHeight: 8,
+  /** The ground mark round the pole's foot. */
+  footWidth: 14,
+  footHeight: 7,
+  /** Above the tile's ground and decor, under units standing in front. */
+  depthAboveTile: 0.6,
+} as const;
+
+/**
  * The hill of King of the Hill (M19): a ring on the ground, four standards
  * and the minimap mark. Sizes in world px unless noted (the ring's radius
  * and dashes in tiles). The states differ in shape, not only in colour:
