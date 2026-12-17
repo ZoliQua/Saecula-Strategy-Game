@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDING_BALANCE, START_RESOURCES, UNIT_BALANCE } from '../config/balance';
+import { createBuilding } from '../ecs/archetypes/building';
+import { createUnit } from '../ecs/archetypes/createUnit';
+import { createEcsWorld } from '../ecs/world';
 import { victoryAllowed, withSetup } from '../game/GameSetupConfig';
+import { MapData } from '../map/MapData';
 import { GameSetupConfigSchema } from '../save/schema';
 import { scenarioKicker } from '../ui/screens/campaignRows';
 import type { Resources } from '../types';
 import { CHAPTERS, MISSIONS, missionSetup, nextMission, type ScenarioId } from './missions';
 import { missionText, scenarioObjectiveText } from './objectiveText';
+import { ObjectiveTracker } from './ObjectiveTracker';
 import { CAMPAIGN_KEY, CampaignProgress, type ProgressStorage } from './progress';
 
 function memory(initial: Record<string, string> = {}): ProgressStorage {
@@ -52,11 +57,28 @@ describe('M24 chapter 3', () => {
     expect(pick('winged_hussars')).toEqual(['polish', 'ottoman', 'wilderness', 'medium', 2, 'hard', 'conquest', 3]);
   });
 
-  it('the start stock pays for the Hamam and 6 janissaries, and for 8 winged hussars', () => {
+  it('the start stock pays for the Hamam and 6 janissaries, and for 8 winged hussars, with their trainer and houses', () => {
     const times = (c: Resources, n: number): Resources => ({ food: c.food * n, wood: c.wood * n, gold: c.gold * n });
-    const plus = (a: Resources, b: Resources): Resources => ({ food: a.food + b.food, wood: a.wood + b.wood, gold: a.gold + b.gold });
-    expect(covers(startStock('janissaries'), plus(BUILDING_BALANCE.landmark.cost, times(UNIT_BALANCE.janissary.cost, 6)))).toBe(true);
-    expect(covers(startStock('winged_hussars'), times(UNIT_BALANCE.winged_hussar.cost, 8))).toBe(true);
+    const plus = (...rs: Resources[]): Resources => rs.reduce((a, b) => ({ food: a.food + b.food, wood: a.wood + b.wood, gold: a.gold + b.gold }));
+    // Houses for the new units' population, counted as if the start cap had no room (conservative).
+    const houses = (units: number): Resources => times(BUILDING_BALANCE.house.cost, Math.ceil(units / BUILDING_BALANCE.house.popBonus));
+    expect(covers(startStock('janissaries'), plus(BUILDING_BALANCE.landmark.cost, BUILDING_BALANCE.archery_range.cost, times(UNIT_BALANCE.janissary.cost, 6), houses(6)))).toBe(true);
+    expect(covers(startStock('winged_hussars'), plus(BUILDING_BALANCE.stable.cost, times(UNIT_BALANCE.winged_hussar.cost, 8), houses(8)))).toBe(true);
+  });
+
+  it('a finished landmark (the Hamam) and 6 janissaries, and 8 winged hussars, meet their objectives', () => {
+    const map = new MapData(30, 30);
+    const w = createEcsWorld();
+    const ctx = { entities: w.entities, humanId: 1, humanAge: 2 as const, humanDefeated: false, timeMs: 0, gatheredBy: { food: 0, wood: 0, gold: 0 }, repairsDone: 0, builtBy: {} };
+    const jan = new ObjectiveTracker(MISSIONS.janissaries.objectives);
+    createBuilding(w, { type: 'landmark', origin: { tx: 2, ty: 2 }, playerId: 1, mapData: map });
+    for (let i = 0; i < 6; i++) createUnit(w, { type: 'janissary', tile: { tx: 10 + i, ty: 10 }, playerId: 1 });
+    jan.update(ctx);
+    expect(jan.done.slice().sort()).toEqual([0, 1]);
+    const wh = new ObjectiveTracker(MISSIONS.winged_hussars.objectives);
+    for (let i = 0; i < 8; i++) createUnit(w, { type: 'winged_hussar', tile: { tx: 10 + i, ty: 14 }, playerId: 1 });
+    wh.update({ ...ctx, humanAge: 3 });
+    expect(wh.done).toEqual([1]);
   });
 
   it('objective lines name the nation’s own landmark and units', () => {

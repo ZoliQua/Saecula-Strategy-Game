@@ -2356,6 +2356,27 @@ térkép, új grafika és új mechanika nincs: a küldetések az M21 két új n�
   IV. fejezet.
 - Keret (10.): az M23 keretei (új textúra nincs; mindhárom térkép
   szárazföldi, a 256 MB-os keret köt).
+- **Állapot (2026-12-16):** kész. `src/campaign/missions.ts` (a `MISSION_IDS`
+  és a `CHAPTERS` harmadik fejezete; magok 7117, 8118, 9119), a szövegek a
+  `hu.ts`-ben (a „teljesítetted a kampányt” zárószöveg a 6. küldetésről a 9.-re
+  került), `schemaVersion` 16 valódi v15-mentéssel. Claude döntése a mérés
+  után: *A janicsárok* többlete 400/600/800 (a 300/400/400-as első változatból
+  a Hamam és 6 janicsár ára nem futotta). Szimulációk (AI vezérelte emberi
+  hellyel): *A sóbánya* (Közepes) középkor 12,3, 1500 arany 19,3, sóbánya 28,1
+  percnél; *A janicsárok* (Közepes) 3. kor 18,4 percnél, 40 percig talpon;
+  *A szárnyas huszárok* 20 percét egy Nehéz AI kitartja; a kezdő készlet a
+  képző épülettel és a házakkal együtt fedezi a Hamamot és 6 janicsárt,
+  illetve 8 huszárt; menet közbeni mentés és visszatöltés mindhárom
+  küldetéssel. Böngésző (5196, fej nélküli Chrome, 1280×720-as ablak): a
+  kampánylista négy szakasszal (a 6. teljesítése után a 7. elérhető, a 8–9.
+  zárolt), a 7. küldetés eligazítása és indítása lengyel néppel, célpanellel,
+  konzolhiba nélkül. Közben talált hiba, javítva: a lista alacsony ablakban
+  nem görgetett, a kártya alja (a 4. küldetéstől lefelé és a „Vissza” gomb)
+  levágódott; a `.campaign-body` rugalmas oszlop lett, így a lista és az
+  eligazítás a kártyán belül görget. A független záró átnézés (Ready with
+  fixes) három apró tesztrését (mentés oda-vissza, a képző épület és a házak
+  ára, a Hamam- és janicsár-cél egységtesztje) pótoltuk. A teljes tesztcsomag
+  4597 teszt.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
