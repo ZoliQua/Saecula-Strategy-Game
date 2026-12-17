@@ -49,11 +49,11 @@ describe('self-defence (M26)', () => {
     expect(targetOf(archer)).toBe(reach >= AUTO_ENGAGE.radius + 1 ? foe.id : undefined);
   });
 
-  it('never wakes villagers, busy units, nor for buildings, allies, the treaty or what fog hides', () => {
+  it('never wakes busy units, nor for buildings, allies, the treaty or what fog hides; villagers only up close', () => {
     const allies: TeamLookup = { teamOf: (id) => (id === 3 ? 1 : id) };
     const t = setup({ teams: allies });
     const villager = t.unit('villager', 5, 5);
-    t.unit('swordsman', 6, 5, 2);
+    t.unit('swordsman', 5 + AUTO_ENGAGE.villagerRadius + 1, 5, 2);
     const walking = t.unit('swordsman', 20, 5);
     t.world.addComponent(walking, 'moveIntent', { target: { tx: 30, ty: 5 } });
     t.unit('swordsman', 21, 5, 2);
@@ -419,5 +419,73 @@ describe('patrol (M27)', () => {
     clearUnitOrders(t.world, me);
     expect(me.patrol).toBeUndefined();
     expect(me.attackMove).toBeUndefined();
+  });
+});
+
+describe("villagers' self-defence (M35)", () => {
+  it('an idle villager attacks an enemy unit within villagerRadius, remembering where it began', () => {
+    const t = setup();
+    const v = t.unit('villager', 10, 10);
+    const foe = t.unit('swordsman', 10 + AUTO_ENGAGE.villagerRadius, 10, 2);
+    t.tick();
+    expect(targetOf(v)).toBe(foe.id);
+    expect(v.engage).toEqual({ anchor: { tx: 10, ty: 10 } });
+  });
+
+  it('a working villager, a building, an ally, the treaty and the fog leave it alone', () => {
+    const allies: TeamLookup = { teamOf: (id) => (id === 3 ? 1 : id) };
+    const t = setup({ teams: allies });
+    const working = t.unit('villager', 5, 5);
+    t.world.addComponent(working, 'buildCommand', { targetId: 999 });
+    t.unit('swordsman', 6, 5, 2);
+    const nearHouse = t.unit('villager', 5, 30);
+    createBuilding(t.world, { type: 'house', origin: { tx: 6, ty: 30 }, playerId: 2, mapData: t.map });
+    const nearAlly = t.unit('villager', 30, 30);
+    t.unit('swordsman', 31, 30, 3);
+    t.tick();
+    expect([working, nearHouse, nearAlly].map(targetOf)).toEqual([undefined, undefined, undefined]);
+
+    const truce = setup({ treaty: () => true });
+    const a = truce.unit('villager', 5, 5);
+    truce.unit('swordsman', 6, 5, 2);
+    const fog = setup({ canSee: () => false });
+    const b = fog.unit('villager', 5, 5);
+    fog.unit('swordsman', 6, 5, 2);
+    truce.tick();
+    fog.tick();
+    expect([a, b].map(targetOf)).toEqual([undefined, undefined]);
+  });
+
+  it('the villager leash: a chase past villagerLeash is dropped and it walks back', () => {
+    const t = setup();
+    const v = t.unit('villager', 10, 10);
+    t.unit('scout', 11, 10, 2);
+    t.tick();
+    expect(v.attackIntent).toBeDefined();
+    v.position = { tx: 10 + AUTO_ENGAGE.villagerLeash, ty: 10 };
+    t.system.update(1);
+    expect(v.attackIntent).toBeDefined(); // within the leash
+    v.position = { tx: 10 + AUTO_ENGAGE.villagerLeash + 1, ty: 10 };
+    t.system.update(1);
+    expect(v.attackIntent).toBeUndefined();
+    expect(v.engage).toBeUndefined();
+    expect(v.moveIntent?.target).toEqual({ tx: 10, ty: 10 });
+  });
+
+  it('a villager carrying a load does not answer', () => {
+    const t = setup();
+    const v = t.unit('villager', 10, 10);
+    v.gatherer!.carrying = 5;
+    t.unit('swordsman', 11, 10, 2);
+    t.tick();
+    expect(v.attackIntent).toBeUndefined();
+  });
+
+  it("only the given player's villagers", () => {
+    const t = setup();
+    const theirs = t.unit('villager', 10, 10, 2);
+    t.unit('swordsman', 11, 10, 1);
+    t.tick();
+    expect(theirs.attackIntent).toBeUndefined();
   });
 });

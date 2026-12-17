@@ -12,6 +12,11 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Tétlen katonák és a falusiak önvédelme:** a tétlen falusi billentyű
+  (alapból `.`) `Shift`-tel a következő tétlen katonát (hajót is) jelöli ki, és
+  odaviszi a kamerát. A tétlen falusi visszaüt, ha ellenséges egység lép
+  a közelébe, legfeljebb néhány mezőre üldözi, aztán visszamegy; a dolgozó
+  falusi tovább dolgozik.
 - **Képzés több épületből:** ha több azonos típusú, kész saját épület van
   kijelölve (például dupla kattintással minden laktanya), minden képzett egység
   a legrövidebb sorú épületbe kerül, a `Shift`-es ötös képzés pedig szétoszlik

@@ -94,6 +94,8 @@ export const COMMAND_HOTKEYS: readonly string[] = [
  * target it can never reach), or that turned into a breach of a building.
  * The defensive stance (M27) looks within max(range, `defensiveRadius`) and
  * gives up beyond `defensiveLeash` tiles; stand-ground only within range.
+ * An idle villager (M35) answers an enemy unit within `villagerRadius`
+ * tiles and gives up beyond `villagerLeash` tiles.
  */
 export const AUTO_ENGAGE = {
   scanMs: 500,
@@ -103,6 +105,8 @@ export const AUTO_ENGAGE = {
   stallMs: 3000,
   defensiveRadius: 2,
   defensiveLeash: 3,
+  villagerRadius: 2,
+  villagerLeash: 3,
 } as const;
 /** Shift-queued move waypoints (M26): at most `max` queued after the current move. */
 export const WAYPOINTS = { max: 8 } as const;

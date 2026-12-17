@@ -1,5 +1,16 @@
 import { AUTO_ENGAGE } from '../../config/constants';
-import { engageLeash, engageReach, findEngageTarget, isFighter, isIdle, stanceOf, tileDistance, type EngageRules } from '../../game/engage';
+import {
+  engageLeash,
+  engageReach,
+  findEngageTarget,
+  isDefendingVillager,
+  isFighter,
+  isIdle,
+  selfDefenceLeash,
+  stanceOf,
+  tileDistance,
+  type EngageRules,
+} from '../../game/engage';
 import type { Entity } from '../components';
 import { targetDistance } from './CombatSystem';
 import type { EcsWorld } from '../world';
@@ -18,7 +29,8 @@ export interface EngageOptions extends EngageRules {
  *  3. Attack-move: the unit fights the nearest enemy unit (else non-wall
  *     building) in reach, otherwise walks on; it is done on the target tile,
  *     or when a fresh move from its tile brought it no further.
- *  4. Self-defence: an idle fighter attacks the nearest enemy unit in reach.
+ *  4. Self-defence: an idle fighter attacks the nearest enemy unit in reach;
+ *     an idle villager (M35) one within AUTO_ENGAGE.villagerRadius.
  * Self-defence follows the unit's stance (M27: reach and leash; a
  * stand-ground unit drops a target that left its range). A patrol (M27) is
  * an attack-move that turns back at each end; a leg that never left its
@@ -56,6 +68,9 @@ export class EngageSystem {
       if (e.attackMove) this.attackMove(e);
       else if (isFighter(e) && isIdle(e) && this.mayScan(e)) {
         const foe = findEngageTarget(this.world, e, this.options, false, engageReach(e, stanceOf(e)));
+        if (foe) this.engage(e, foe);
+      } else if (isDefendingVillager(e) && isIdle(e) && this.mayScan(e)) {
+        const foe = findEngageTarget(this.world, e, this.options, false, AUTO_ENGAGE.villagerRadius);
         if (foe) this.engage(e, foe);
       }
     }
@@ -99,7 +114,8 @@ export class EngageSystem {
       return;
     }
     const stance = e.attackMove ? 'aggressive' : stanceOf(e);
-    const leashed = tileDistance(e.position!, fight.anchor) > engageLeash(stance);
+    const leash = e.attackMove ? engageLeash(stance) : selfDefenceLeash(e);
+    const leashed = tileDistance(e.position!, fight.anchor) > leash;
     const outOfRange = stance === 'standGround' && !this.inRange(e, intent.targetId);
     if (!leashed && !outOfRange && intent.resumeTargetId === undefined && !this.stalled(e, intent.targetId)) return;
     this.world.removeComponent(e, 'attackIntent');

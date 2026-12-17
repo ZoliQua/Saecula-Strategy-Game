@@ -12,6 +12,11 @@ raises the patch version.
 
 ### Added
 
+- **Idle fighters and villagers' self-defence:** `Shift` with the idle villager
+  key (`.` by default) selects your next idle fighter (ships too) and centres
+  the camera on it. An idle villager now hits back at an enemy unit that comes
+  close to it, chases it a few tiles at most and then walks back; a
+  working villager keeps working.
 - **Training from several buildings:** with several of your finished buildings
   of one type selected (for example every barracks, by double-click), each unit
   you train goes to the one with the shortest queue, and `Shift` spreads the
