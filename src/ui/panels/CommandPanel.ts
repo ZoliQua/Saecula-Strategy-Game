@@ -66,6 +66,15 @@ interface Command {
 }
 
 /** First resource the player is short of, if any. */
+/**
+ * Why a train button is blocked by research, or null (M34): only while the
+ * shown building researches and no other selected trainer of its type is free.
+ */
+export function trainBusy(state: Pick<UiStore, 'selectedEntity' | 'freeTrainers'>): string | null {
+  const sel = state.selectedEntity;
+  return sel?.kind === 'building' && sel.research && state.freeTrainers === 0 ? hu.hud.researchBusy : null;
+}
+
 export function missingResource(have: Resources, cost: Cost): ResourceType | null {
   for (const r of ['food', 'wood', 'gold'] as const) {
     if (have[r] < cost[r]) return r;
@@ -181,10 +190,7 @@ export class CommandPanel {
       pop: spec.populationCost,
       requiredAge: unitRequiredAge(unitType),
       time: spec.trainTime,
-      busy: (state) =>
-        state.selectedEntity?.kind === 'building' && state.selectedEntity.research
-          ? hu.hud.researchBusy
-          : null,
+      busy: trainBusy,
       run: () => dispatchCommand({ type: 'queue-unit', trainerId, unitType }),
       batch: () => dispatchCommand({ type: 'queue-unit', trainerId, unitType, count: TRAIN_BATCH.size }),
     };

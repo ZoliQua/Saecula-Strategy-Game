@@ -12,8 +12,8 @@ import { browserSaveStore } from '../save/browserStore';
 import type { MatchState } from '../save/serializer';
 import { SaveStorage, type SlotId } from '../save/storage';
 import { createVictoryChecker, type VictoryChecker } from '../game/VictoryChecker';
-import { cancelAllQueued, cancelQueuedUnit, queueUnits } from '../ecs/queueUnit';
-import { batchNotice } from './game/trainBatch';
+import { cancelAllQueued, cancelQueuedUnit, spreadTrainers, spreadTraining } from '../ecs/queueUnit';
+import { trainNotice } from './game/trainBatch';
 import { cancelResearch, startResearch, uiWallet } from '../ecs/research';
 import { gameEvents } from '../game/events';
 import { tradeAtMarket } from '../game/market';
@@ -300,7 +300,9 @@ export class GameScene extends Phaser.Scene {
         const trainer = find(cmd.trainerId);
         if (trainer && human && trainer.owner?.playerId === human.id) {
           const count = cmd.count ?? 1;
-          const notice = batchNotice(count, queueUnits(trainer, cmd.unitType, human, count));
+          // M34: spread over every selected trainer of this type, shortest queue first.
+          const trainers = spreadTrainers(this.runner.selection.getAllSelected(), trainer, human.id);
+          const notice = trainNotice(count, spreadTraining(trainers, cmd.unitType, human, count));
           if (notice) showHudNotice(notice.message, notice.tone);
         }
       } else if (cmd.type === 'unload-transport') {

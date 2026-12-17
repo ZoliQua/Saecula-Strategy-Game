@@ -19,6 +19,21 @@ function refusalText(reason: QueueUnitResult['reason']): string | null {
 }
 
 /**
+ * The toast after a training order (M34): for a single order only a refusal
+ * the panel can't foresee (every selected trainer busy or full); for a batch,
+ * `batchNotice`.
+ */
+export function trainNotice(requested: number, result: QueueUnitsResult): { message: string; tone: ToastTone } | null {
+  // A single order the panel could not foresee (M34): every trainer busy or full.
+  if (requested <= 1) {
+    if (result.queued > 0 || (result.reason !== 'queue-full' && result.reason !== 'researching')) return null;
+    const why = refusalText(result.reason);
+    return why === null ? null : { message: why, tone: 'error' };
+  }
+  return batchNotice(requested, result);
+}
+
+/**
  * The toast after a Shift-batch training order (M32): none when all
  * `requested` were queued (or for a single order, whose refusals the panel
  * already shows), the refusal when none was, and how many and why when it

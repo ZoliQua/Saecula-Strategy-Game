@@ -13,6 +13,7 @@ import { MarkPool } from './MarkPool';
 import { playerColor } from '../../game/Player';
 import { selectionStance } from '../../game/engage';
 import { HUMAN_PLAYER_ID } from '../../config/constants';
+import { spreadTrainers } from '../queueUnit';
 import { sameTypeInView, type WorldView } from '../../game/selectByType';
 
 /**
@@ -198,6 +199,11 @@ export class SelectionSystem {
     this.drawWaypoints(selected);
     const stance = selectionStance(selected, HUMAN_PLAYER_ID);
     if (stance !== uiStore.getState().selectionStance) uiStore.getState().setSelectionStance(stance);
+    const first = selected[0];
+    const free = first?.trainingQueue
+      ? spreadTrainers(selected, first, HUMAN_PLAYER_ID).filter((t) => !t.research).length
+      : 0;
+    if (free !== uiStore.getState().freeTrainers) uiStore.getState().setFreeTrainers(free);
     if (selected.length === 0) {
       if (this.lastInfoKey !== null) {
         uiStore.getState().setSelectedEntity(null, 0);

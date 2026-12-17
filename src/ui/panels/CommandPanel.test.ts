@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDABLE_BY_VILLAGER, missingResource } from './CommandPanel';
+import { BUILDABLE_BY_VILLAGER, missingResource, trainBusy } from './CommandPanel';
+import { hu } from '../../i18n/hu';
+import type { SelectedEntityInfo } from '../store';
 import { techTreeModel } from '../screens/techTreeModel';
 import { buildingName } from '../buildingText';
 
@@ -30,5 +32,17 @@ describe('the landmark (M17)', () => {
     expect(age2?.buildings.filter((b) => b.type === 'landmark')).toHaveLength(1);
     expect(model.civ).toBe('finnish');
     expect(buildingName('landmark', model.civ)).toBe('Szauna');
+  });
+});
+
+describe('trainBusy (M34)', () => {
+  const building = (research: boolean) =>
+    ({ kind: 'building', research: research ? { techId: 'infantry_march', progress: 0 } : undefined }) as unknown as SelectedEntityInfo;
+
+  it('blocks a researching building only when no other selected trainer is free', () => {
+    expect(trainBusy({ selectedEntity: building(true), freeTrainers: 0 })).toBe(hu.hud.researchBusy);
+    expect(trainBusy({ selectedEntity: building(true), freeTrainers: 2 })).toBeNull();
+    expect(trainBusy({ selectedEntity: building(false), freeTrainers: 1 })).toBeNull();
+    expect(trainBusy({ selectedEntity: null, freeTrainers: 0 })).toBeNull();
   });
 });

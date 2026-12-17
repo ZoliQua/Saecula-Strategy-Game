@@ -123,6 +123,65 @@ export function queueUnits(
   return { queued };
 }
 
+/**
+ * The trainers a training order from `primary` may spread over (M34): every
+ * selected building owned by `playerId` of `primary`'s type that is complete,
+ * has a queue and is not collapsing, in selection order. `primary` alone when
+ * it is not among them (an order from a stale panel).
+ */
+export function spreadTrainers(selected: readonly Entity[], primary: Entity, playerId: number): Entity[] {
+  const type = primary.building?.type;
+  const out = selected.filter(
+    (e) =>
+      e.building?.type === type &&
+      e.owner?.playerId === playerId &&
+      !e.underConstruction &&
+      !e.dying &&
+      e.trainingQueue !== undefined,
+  );
+  return out.includes(primary) ? out : [primary];
+}
+
+/** Refusals that close one trainer but leave the others open (M34). */
+const TRAINER_CLOSED: ReadonlySet<QueueUnitResult['reason']> = new Set([
+  'queue-full',
+  'researching',
+  'missing-queue',
+  'wrong-trainer',
+]);
+
+/**
+ * Queues up to `count` units of `type` one by one, each into the open trainer
+ * with the shortest queue (ties: the earlier in `trainers`) (M34). A full or
+ * researching trainer drops out; a refusal of the order itself (stock,
+ * population, age, civ) stops it. With one trainer it is `queueUnits`.
+ */
+export function spreadTraining(
+  trainers: readonly Entity[],
+  type: UnitType,
+  owner: { readonly age: AgeId; readonly civ: CivId },
+  count: number,
+  account: TrainAccount = uiTrainAccount(),
+): QueueUnitsResult {
+  const open = [...trainers];
+  let queued = 0;
+  let closed: QueueUnitResult['reason'];
+  while (queued < count) {
+    let best: Entity | undefined;
+    for (const t of open) {
+      if (!best || (t.trainingQueue?.entries.length ?? 0) < (best.trainingQueue?.entries.length ?? 0)) best = t;
+    }
+    if (!best) return { queued, reason: closed };
+    const r = queueUnit(best, type, owner, account);
+    if (r.ok) queued++;
+    else if (TRAINER_CLOSED.has(r.reason)) {
+      closed = r.reason;
+      open.splice(open.indexOf(best), 1);
+    } else return { queued, reason: r.reason };
+  }
+  return { queued };
+}
+
 /** Cancels a building's whole training queue, refunding every entry (M32). Returns the number cancelled. */
 export function cancelAllQueued(trainer: Pick<Entity, 'trainingQueue'>, wallet: Wallet): number {
   let n = 0;
