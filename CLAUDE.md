@@ -2378,6 +2378,58 @@ térkép, új grafika és új mechanika nincs: a küldetések az M21 két új n�
   ára, a Hamam- és janicsár-cél egységtesztje) pótoltuk. A teljes tesztcsomag
   4597 teszt.
 
+### M25 — Kezelhetőség II: kontrollcsoportok, gyülekezőpont, tétlen falusi
+Ág: `feat/M25-controls` (az M24 ágára épül, amíg a PR #24–#27 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-11-30-án „Folytasd.”-dal a
+következő lépést kérte; a scope Claude döntése (a játékból hiányzó, minden
+RTS-ben megszokott irányítási alapok), a tulajdonos felülírhatja. Az AI nem
+használja őket, így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok.
+- **Kontrollcsoportok** (Claude döntése): `Ctrl`+`1`…`9` a kijelölt saját
+  egységeket és épületeket az adott csoportba menti (felülírja), `Shift`+szám
+  hozzáadja, a szám előhívja (a kijelölés lecserélődik), és ha ugyanazt a
+  számot `CONTROL_GROUPS.doubleTapMs` időn belül kétszer nyomod, a kamera a
+  csoportra ugrik. Egy csoportban legfeljebb a kijelölés felső korlátja fér.
+  A meghalt, áttérített, hajóba szállt (rakomány) vagy lebontott tag kiesik;
+  az üres csoport előhívása nem csinál semmit. A számok nem átállíthatók; ha a
+  játékos egy számot egy parancshoz kötött, az a parancsé marad (a csoport azt a
+  számot nem kapja). A csoportok UI-állapotok: a mentés nem tárolja őket, és
+  betöltéskor üresek (Claude döntése: a mentési séma ettől nem változna, a
+  játékállapotot nem érintik). Csak a fő billentyűsor számai (`Digit1`…`Digit9`);
+  a Mac `Cmd`+szám a böngészőé marad.
+- **Gyülekezőpont** (Claude döntése): a kijelölt saját, kész, egységet képző
+  épület (amelynek képzési sora van: városháza, laktanya, lőtér, istálló,
+  kolostor, öntöde, kikötő, piac) jobb klikkje (vagy parancs-gesztusa) a
+  térképen gyülekezőpontot tesz. Az itt képzett új egység a képzés után a
+  pontra megy; ha a pont egy nyersanyag-lelőhelyen van, és az egység gyűjtheti
+  (falusi: fa, arany, bogyó, farm; halászhajó: hal), gyűjteni kezd. Az épületre
+  magára kattintva a pont törlődik. A pont csak a kijelölt épületnél látszik
+  (zászló a csapatszínben); ha a pont járhatatlan vagy az egység rétegén
+  elérhetetlen, az egység a legközelebbi elérhető mezőig megy (a meglévő
+  útkeresés szabálya). A kereskedőkocsi és -hajó a pontra csak elmegy, útvonalat
+  nem kap. Hang: a meglévő parancs-visszajelzés. Új mentett komponens:
+  `rallyPoint` (`schemaVersion` 17, migrációval, valódi v16-mentéssel).
+- **Tétlen falusi** (Claude döntése): új, átállítható parancs-billentyű
+  („Tétlen falusi”, alapból `.`): minden lenyomás a következő tétlen saját
+  falusit jelöli ki (a Falusiak panel „tétlen” meghatározásával, körben,
+  azonosító szerint) és a kamerát rá igazítja; ha nincs, magyar értesítés. A
+  régi beállítás-blobok az új billentyűt az alapértelmezéssel kapják (a meglévő
+  hiányzó-kulcs szabály).
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja, a fix
+  billentyűk sora a számokat („1–9: csoportok”); az oktató mód és a célpanel
+  változatlan. Minden szöveg a `hu.ts`-ben, a számok (`CONTROL_GROUPS`) a
+  `constants.ts`-ben.
+- **Tesztek:** csoport mentése, hozzáadás, előhívás, dupla nyomás (kamera),
+  kieső tagok, a parancshoz kötött szám kihagyása, gépelés és modális kártya
+  alatt nincs hatás; gyülekezőpont: beállítás, törlés, csak saját kész képző
+  épület, az új egység odamegy, falusi és halászhajó gyűjt, kereskedő csak megy,
+  mentés oda-vissza és v16 → v17 migráció; tétlen falusi: körbejárás, kamera,
+  nincs tétlen; beállítás-blob az új billentyű nélkül; a szimulációk változatlanok.
+- Nem része: parancssor (Shift-es útpontok), támadó mozgás (attack-move),
+  őrjárat, formáció (1.2), csoportok mentése, kijelölés típus szerinti szűrése,
+  az AI gyülekezőpontja.
+- Keret (10.): az M24 keretei (új textúra nincs; a zászló egy kis rajzolt jel).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
