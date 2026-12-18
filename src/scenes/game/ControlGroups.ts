@@ -107,7 +107,9 @@ export function wireControlGroups(scene: KeyActionHost, d: ControlGroupDeps, opt
   const modalOpen = options.modalOpen ?? domModalOpen;
   const now = options.now ?? (() => performance.now());
   const groups = new ControlGroups(d.world, d.humanId);
-  let lastRecall: { n: number; at: number } | null = null;
+  let lastRecall: { n: number; at: number; ids: string } | null = null;
+  /** The current selection's ids, as a key (a double tap needs the recalled group still selected). */
+  const selectionKey = (): string => d.selection.getAllSelected().map((e) => e.id).join(',');
 
   const recall = (n: number): void => {
     const members = groups.members(n);
@@ -116,14 +118,15 @@ export function wireControlGroups(scene: KeyActionHost, d: ControlGroupDeps, opt
       return;
     }
     const at = now();
-    const doubleTap = lastRecall !== null && lastRecall.n === n && at - lastRecall.at <= CONTROL_GROUPS.doubleTapMs;
+    // A double tap: the same digit again in time, with the recalled group still the selection (a mouse pick in between resets it).
+    const doubleTap = lastRecall !== null && lastRecall.n === n && at - lastRecall.at <= CONTROL_GROUPS.doubleTapMs && lastRecall.ids === selectionKey();
     const ids = members.flatMap((e) => (e.id === undefined ? [] : [e.id]));
     if (d.selection.selectIds(ids) > 0) d.onRecall?.();
     if (doubleTap) {
       const c = groups.centre(n);
       if (c) d.camera.centerOnTile(c);
       lastRecall = null;
-    } else lastRecall = { n, at };
+    } else lastRecall = { n, at, ids: selectionKey() };
   };
 
   const onKeyDown = (raw: Event): void => {

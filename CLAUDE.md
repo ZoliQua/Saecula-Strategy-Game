@@ -2389,14 +2389,16 @@ változatlanok.
   egységeket és épületeket az adott csoportba menti (felülírja), `Shift`+szám
   hozzáadja, a szám előhívja (a kijelölés lecserélődik), és ha ugyanazt a
   számot `CONTROL_GROUPS.doubleTapMs` időn belül kétszer nyomod, a kamera a
-  csoportra ugrik. Egy csoportban legfeljebb a kijelölés felső korlátja fér.
+  csoportra ugrik. A csoport méretének nincs korlátja (a kijelölésnek sincs).
   A meghalt, áttérített, hajóba szállt (rakomány) vagy lebontott tag kiesik;
   az üres csoport előhívása nem csinál semmit. A számok nem átállíthatók; ha a
   játékos egy számot egy parancshoz kötött, az a parancsé marad (a csoport azt a
   számot nem kapja). A csoportok UI-állapotok: a mentés nem tárolja őket, és
   betöltéskor üresek (Claude döntése: a mentési séma ettől nem változna, a
   játékállapotot nem érintik). Csak a fő billentyűsor számai (`Digit1`…`Digit9`);
-  a Mac `Cmd`+szám a böngészőé marad.
+  a Mac `Cmd`+szám a böngészőé marad (ha a macOS „Váltás N. asztalra”
+  gyorsbillentyűje be van kapcsolva, a `Ctrl`+szám a rendszeré lehet: a
+  tesztjáték dönt).
 - **Gyülekezőpont** (Claude döntése): a kijelölt saját, kész, egységet képző
   épület (amelynek képzési sora van: városháza, laktanya, lőtér, istálló,
   kolostor, öntöde, kikötő, piac) jobb klikkje (vagy parancs-gesztusa) a
@@ -2429,6 +2431,24 @@ változatlanok.
   őrjárat, formáció (1.2), csoportok mentése, kijelölés típus szerinti szűrése,
   az AI gyülekezőpontja.
 - Keret (10.): az M24 keretei (új textúra nincs; a zászló egy kis rajzolt jel).
+- **Állapot (2026-12-18):** kész. Gyülekezőpont: `src/game/rally.ts`
+  (`setRallyPoints`, `sendToRally`, `onTrainerFootprint`), a `TrainingSystem`
+  az új egységet a pontra küldi (gyűjtés a `canWorkNode` szabályával), a
+  zászló a `SelectionSystem` egy rajzolt jele (`RALLY_FLAG` a `visual.ts`-ben),
+  a kurzor a kijelölt képző épület fölött nem mozgás; `schemaVersion` 17
+  valódi v16-mentéssel. Kontrollcsoportok: `src/scenes/game/ControlGroups.ts`
+  (`CONTROL_GROUPS`: 9 csoport, 400 ms dupla nyomás; a világból kikerült tag
+  végleg kiesik, így a kirakodott egység sem tér vissza magától). Tétlen
+  falusi: `src/scenes/game/idleVillager.ts` (a `villagerActivity` tétlen
+  listája). Claude döntései a záró átnézés után: több kijelölt képző épületnél
+  az egyik épületre kattintás mindegyik pontját törli (nem a szomszédjába
+  rakja); a dupla nyomás csak akkor viszi a kamerát, ha közben a kijelölés nem
+  változott. Az AI-kód érintetlen, a szimulációk változatlanul zöldek. A
+  teljes tesztcsomag 4629 teszt. Böngésző (5196, fej nélküli Chrome,
+  1280×720): az oktató küldetésben a városháza jobb klikkel gyülekezőpontot
+  kap, a képzett falusi odamegy; a `Ctrl`+`1` négy falusit ment, az `1`
+  előhívja, a dupla `1` a kamerát rájuk viszi; a `.` egy tétlen falusit jelöl
+  ki; konzolhiba nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

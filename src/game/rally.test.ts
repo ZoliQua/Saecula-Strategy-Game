@@ -95,6 +95,18 @@ describe('rally points (M25)', () => {
     expect(at([house])).toBe('default');
   });
 
+  it('a command on one of two selected trainers clears both points; the cursor there is not a move', () => {
+    const { world, tc, map } = setup();
+    const barracks = createBuilding(world, { type: 'barracks', origin: { tx: 3, ty: 10 }, playerId: 1, mapData: map });
+    expect(setRallyPoints(world, [tc, barracks], { tx: 9, ty: 9 }, 1)).toBe('set');
+    expect(barracks.rallyPoint).toEqual({ tx: 9, ty: 9 });
+    expect(setRallyPoints(world, [tc, barracks], { tx: 4, ty: 4 }, 1)).toBe('cleared');
+    expect(tc.rallyPoint).toBeUndefined();
+    expect(barracks.rallyPoint).toBeUndefined();
+    expect(cursorFor(cursorContext(world, map, selectionOf([tc, barracks]), { tx: 4, ty: 11 }, 1))).toBe('default');
+    expect(cursorFor(cursorContext(world, map, selectionOf([tc, barracks]), { tx: 9, ty: 9 }, 1))).toBe('move');
+  });
+
   it('a unit trained with no rally point stays where it spawned', () => {
     const { map, world, tc } = setup();
     trainNow(tc, 'villager');

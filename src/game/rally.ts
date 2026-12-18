@@ -20,25 +20,30 @@ export function rallyTrainers(selected: readonly Entity[], playerId: number): En
   return selected.filter((e) => canRally(e, playerId));
 }
 
+/** Whether `tile` lies on the footprint of one of the selected trainers (a command there clears, M25). */
+export function onTrainerFootprint(selected: readonly Entity[], tile: TileCoord, playerId: number): boolean {
+  return rallyTrainers(selected, playerId).some((b) => insideFootprint(tile, b.position!, b.building!.footprint));
+}
+
 /**
  * A command on `tile` with trainers selected: each own finished trainer
- * gets its rally point there, or loses it when the tile is on its own
- * footprint. Returns what happened ('set' wins over 'cleared' for a mixed
- * selection), or null when no selected entity takes a rally point.
+ * gets its rally point there; a command on any selected trainer's own
+ * footprint clears every selected trainer's point instead (the player
+ * meant "clear", not "rally beside that building"). Returns what
+ * happened, or null when no selected entity takes a rally point.
  */
 export function setRallyPoints(world: EcsWorld, selected: readonly Entity[], tile: TileCoord, playerId: number): 'set' | 'cleared' | null {
-  let result: 'set' | 'cleared' | null = null;
-  for (const b of rallyTrainers(selected, playerId)) {
-    if (insideFootprint(tile, b.position!, b.building!.footprint)) {
-      if (b.rallyPoint) world.removeComponent(b, 'rallyPoint');
-      result ??= 'cleared';
-      continue;
-    }
+  const trainers = rallyTrainers(selected, playerId);
+  if (trainers.length === 0) return null;
+  if (onTrainerFootprint(selected, tile, playerId)) {
+    for (const b of trainers) if (b.rallyPoint) world.removeComponent(b, 'rallyPoint');
+    return 'cleared';
+  }
+  for (const b of trainers) {
     if (b.rallyPoint) b.rallyPoint = { tx: tile.tx, ty: tile.ty };
     else world.addComponent(b, 'rallyPoint', { tx: tile.tx, ty: tile.ty });
-    result = 'set';
   }
-  return result;
+  return 'set';
 }
 
 /** A finished resource node on the tile that `unit` may work (ownerless / Gaia or its own). */

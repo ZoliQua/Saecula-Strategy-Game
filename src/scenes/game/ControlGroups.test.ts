@@ -107,6 +107,21 @@ describe('control groups (M25)', () => {
     expect(t.centred).toHaveLength(1);
   });
 
+  it('a mouse pick between the two taps breaks the double tap', () => {
+    const t = setup();
+    t.select(t.a, t.b);
+    t.press({ code: 'Digit5', ctrlKey: true });
+    t.press({ code: 'Digit5' });
+    t.select(t.c);
+    advance(t, 50);
+    t.press({ code: 'Digit5' });
+    expect(t.centred).toEqual([]);
+    expect(t.ids()).toEqual([t.a.id, t.b.id].sort((x, y) => (x ?? 0) - (y ?? 0)));
+    advance(t, 50);
+    t.press({ code: 'Digit5' });
+    expect(t.centred).toHaveLength(1);
+  });
+
   it('dead, dying, converted and boarded (removed from the world) members drop out, for good', () => {
     const t = setup();
     const d = createUnit(t.world, { type: 'swordsman', tile: { tx: 1, ty: 1 }, playerId: 1 });
