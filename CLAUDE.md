@@ -2450,6 +2450,69 @@ változatlanok.
   előhívja, a dupla `1` a kamerát rájuk viszi; a `.` egy tétlen falusit jelöl
   ki; konzolhiba nélkül.
 
+### M26 — Kezelhetőség III: önvédelem, támadó mozgás, útpontok, megállás
+Ág: `feat/M26-orders` (az M25 ágára épül, amíg a PR #24–#28 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-01-én „Folytasd.”-dal a
+következő lépést kérte; a scope Claude döntése (az M25 „Nem része” pontjából a
+parancssor és a támadó mozgás, és egy közben talált hiány), a tulajdonos
+felülírhatja. Az AI nem használja őket, és az önvédelem csak az élő meccs emberi
+játékosára hat, így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok. Az M25 „Nem része: parancssor (Shift-es útpontok), támadó
+mozgás” pontja ennyiben módosul.
+- **Önvédelem (hiány):** ma az ember tétlen katonája nem harcol: ha ellenség
+  lép mellé vagy megtámadja, áll, amíg a játékos parancsot nem ad (csak a
+  tornyok lőnek maguktól). Claude döntése: az ember tétlen, harcoló egysége
+  (van támadása; falusi, király, kereskedő és szállítóhajó nem) `AUTO_ENGAGE.scanMs`
+  időnként keres egy ellenséges **egységet** `max(lőtáv, AUTO_ENGAGE.radius)`
+  mezőn belül, amelyet az ember lát és az egység megtámadhat (szövetséges,
+  fegyverszünet alatti és haldokló nem), és a legközelebbit megtámadja.
+  Épületre magától nem indul (az ostrom a játékos döntése). Tétlen: nincs
+  parancsa (támadás, mozgás, út, gyűjtés, építés, javítás, beszállás, térítés,
+  kereskedelem, útpont, támadó mozgás). Póráz: ha az üldözés közben
+  `AUTO_ENGAGE.leash` mezőnél messzebb kerül onnan, ahol a harcot kezdte,
+  abbahagyja és visszamegy (`AUTO_ENGAGE.leashCooldownMs` ideig nem keres
+  újra). A célpont halála után ott marad, ahol van. A játékos saját támadó
+  parancsának nincs póráza.
+- **Támadó mozgás** (Claude döntése): új, átállítható parancs-billentyű
+  („Támadó mozgás”, alapból `Q`): lenyomása után a következő kijelölő
+  kattintás a térképen a kijelölt saját harcoló egységeket a mezőre küldi
+  úgy, hogy útközben az önvédelem szabályával harcolnak: előbb ellenséges
+  egységet, ha nincs, ellenséges épületet (falat nem, hogy egy fal ne
+  akassza meg a menetet) keresnek; a harc után (vagy a pórázzal) folytatják az
+  utat. A billentyű után a kurzor kard; a parancs-kattintás vagy az Esc
+  visszavonja, és ha nincs kijelölt harcoló egység, nem élesedik. Megérkezés
+  után az egység tétlen (az önvédelem él).
+- **Útpontok** (Claude döntése): `Shift` + parancs (jobb klikk vagy a
+  gesztus) egy üres mezőre (ahol a sima parancs mozgás volna) a mozgó egység
+  útja végére újabb pontot fűz (legfeljebb `WAYPOINTS.max`); az egység sorban
+  végigjárja őket. Álló egységnél az első pont sima mozgás. Bármely más
+  parancs (Shift nélkül, vagy célpontra: ellenség, nyersanyag, épület) a sort
+  törli, és úgy működik, mint eddig. A kijelölt saját egységek pontjai kis
+  jelekkel látszanak a csapatszínben.
+- **Megállás** (Claude döntése): új, átállítható parancs-billentyű
+  („Megállás”, alapból `X`): a kijelölt saját egységek minden parancsa
+  (útpontok, támadó mozgás is) törlődik, és megállnak a mezőjükön.
+- **Mentés:** `schemaVersion` 18, migrációval, valódi v17-mentéssel; új
+  mentett komponensek: `attackMove` (cél mező), `waypoints` (mezők sora),
+  `engage` (a harc kezdőpontja, a pórázhoz). A billentyű élesítése és a
+  póráz utáni szünet UI-, illetve rövid életű állapot, nem mentjük.
+- **UI:** a beállítások Irányítás lapja a két új billentyűt mutatja, a fix
+  billentyűk sora a Shift-es útpontot; a régi beállítás-blobok az új
+  billentyűket az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben, a
+  számok (`AUTO_ENGAGE`, `WAYPOINTS`) a `constants.ts`-ben.
+- **Tesztek:** önvédelem (tétlen katona megtámadja a közeli látott ellenséges
+  egységet; falusi, épület, ködben lévő, szövetséges, fegyverszünet alatti
+  nem; parancs alatt nem; póráz és visszatérés; csak a megadott játékosra hat);
+  támadó mozgás (út, harc útközben, folytatás, épület egység híján, fal nem,
+  megérkezés, elérhetetlen cél nem ragad be); útpontok (hozzáfűzés, sorrend,
+  korlát, más parancs törli); megállás; billentyűk (élesítés, visszavonás,
+  gépelés és modális kártya alatt nincs hatás); mentés oda-vissza és v17 → v18
+  migráció; régi beállítás-blob; a szimulációk változatlanok.
+- Nem része: harci magatartás (agresszív / védekező / helyben álló), őrjárat,
+  formáció (1.2), Shift-es sor más parancsokra (gyűjtés, építés, támadás),
+  támadó mozgás útpontokkal, a falusiak önvédelme, az AI-egységek változása.
+- Keret (10.): az M25 keretei (új textúra nincs; az útpont-jel rajzolt).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
