@@ -62,9 +62,10 @@ import {
  * v15 (M21): the civ enum gains polish and ottoman, the unit-type enum winged_hussar and janissary.
  * v16 (M24): the setup's mission enum gains the chapter-3 missions.
  * v17 (M25): a trainer's rally point (rallyPoint).
+ * v18 (M26): the human's attack-move (attackMove), queued waypoints (waypoints) and self-picked fight (engage).
  */
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 const nonNeg = num.nonnegative();
 /** Record keys are player or team ids in decimal. */
@@ -113,6 +114,9 @@ const COMPONENT_SHAPE = {
       .strict()
       .optional(),
     rallyPoint: tile.optional(),
+    attackMove: z.object({ target: tile }).strict().optional(),
+    waypoints: z.array(tile).optional(),
+    engage: z.object({ anchor: tile }).strict().optional(),
     research: z.object({ techId, elapsed: num, totalTime: num }).strict().optional(),
     owner: z.object({ playerId: int }).strict().optional(),
     populationCost: z.object({ amount: num }).strict().optional(),

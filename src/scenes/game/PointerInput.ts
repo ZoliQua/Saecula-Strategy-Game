@@ -11,6 +11,7 @@ import { uiStore } from '../../ui/store';
 import type { BuildPlacement } from './BuildPlacement';
 import { clickKind, type ClickKind } from './commandGesture';
 import type { OrderIssuer } from './OrderIssuer';
+import type { AttackMoveArm } from './orderKeys';
 
 const DRAG_THRESHOLD_PX = 8;
 
@@ -38,6 +39,8 @@ export class PointerInput {
     private readonly sounds: AudioSink = audio(),
     /** The human's player id (an own unit joining the selection plays the select sound). */
     private readonly humanId = 1,
+    /** The armed attack-move (M26): the next select click on the map sends it; a command click or Esc drops it. */
+    private readonly attackMove: AttackMoveArm | null = null,
   ) {}
 
   getHoverTile(): TileCoord | null {
@@ -66,6 +69,11 @@ export class PointerInput {
   private onEscape(event?: KeyboardEvent): void {
     // A glass card on top (the pause, a slot list) already handled this Esc.
     if (event?.defaultPrevented) return;
+    // An armed attack-move (M26) is the first thing an Esc cancels.
+    if (this.attackMove?.armed) {
+      this.attackMove.disarm();
+      return;
+    }
     const opensPause = event?.repeat !== true;
     const busy = uiStore.getState().placementBuilding !== null || this.placement.isDraggingWallLine();
     this.placement.cancelWallLine();
@@ -127,6 +135,7 @@ export class PointerInput {
     const kind = this.clickKind(pointer);
     const placement = uiStore.getState().placementBuilding;
     if (placement) {
+      this.attackMove?.disarm();
       if (kind === 'command') {
         this.placement.cancelWallLine();
         uiStore.getState().setPlacementBuilding(null);
@@ -138,6 +147,11 @@ export class PointerInput {
       }
       return;
     }
+    if (this.attackMove?.armed && kind !== 'other') {
+      this.attackMove.disarm();
+      if (kind === 'select' && tile) this.orders.issueAttackMove(tile);
+      return;
+    }
     if (kind === 'select') {
       const world = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
       this.dragStart = { sx: world.x, sy: world.y, screenX: pointer.x, screenY: pointer.y };
@@ -145,7 +159,8 @@ export class PointerInput {
       // possible). We still clear the tile outline here.
       this.tileMap.setSelectedTile(tile);
     } else if (kind === 'command' && tile) {
-      this.orders.issueOrders(tile);
+      // Shift queues a waypoint (M26).
+      this.orders.issueOrders(tile, pointer.event?.shiftKey ?? false);
     }
   }
 

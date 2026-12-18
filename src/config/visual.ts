@@ -240,6 +240,18 @@ export const CROWN = {
  * A selected trainer's rally point (M25): a small drawn flag in the owner's
  * colour on the tile (no texture). Sizes in world px.
  */
+/** The selected units' queued waypoints and attack-move goal (M26, SelectionSystem): small ground marks. */
+export const WAYPOINT_MARK = {
+  ink: 0x2b1608,
+  /** A waypoint: a dot of this radius. */
+  dotRadius: 3,
+  /** The attack-move goal: a cross of this half-size, in red. */
+  crossHalf: 5,
+  crossColor: 0xd0402a,
+  /** Above the tile's ground and decor, under units standing in front. */
+  depthAboveTile: 0.6,
+} as const;
+
 export const RALLY_FLAG = {
   ink: 0x2b1608,
   poleHeight: 22,

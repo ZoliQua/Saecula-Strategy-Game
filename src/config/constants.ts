@@ -63,7 +63,20 @@ export const DEFAULT_COMMAND_KEYS = {
   deleteBuilding: { code: 'Delete', label: 'Delete' },
   /** M25: selects the next idle villager. */
   idleVillager: { code: 'Period', label: '.' },
+  /** M26: arms an attack-move; the next select click on the map sends the selected fighters there. */
+  attackMove: { code: 'KeyQ', label: 'Q' },
+  /** M26: the selected own units drop every order and stand. */
+  stop: { code: 'KeyX', label: 'X' },
 } as const;
+/**
+ * Self-defence and attack-move (M26): the human's idle fighters look for a
+ * visible enemy unit within max(range, `radius`) tiles every `scanMs`; a
+ * fight that drags them more than `leash` tiles from where it began is
+ * dropped (no new look for `leashCooldownMs`).
+ */
+export const AUTO_ENGAGE = { scanMs: 500, radius: 5, leash: 8, leashCooldownMs: 2000 } as const;
+/** Shift-queued move waypoints (M26): at most `max` queued after the current move. */
+export const WAYPOINTS = { max: 8 } as const;
 /**
  * Control groups (M25): Ctrl+Digit1..9 saves, Shift+digit adds, the digit
  * recalls; the same digit again within `doubleTapMs` centres the camera.

@@ -7,6 +7,8 @@ import { canRepair, findRepairTargetAt, startRepair } from '../../game/repair';
 import { checkTradeRoute, startTradeRoute, tradePostType, type TradeRefusal } from '../../game/trade';
 import { TRADE } from '../../config/balance';
 import { clearUnitOrders } from '../../ecs/orders';
+import { isFighter, onlyMoves } from '../../game/engage';
+import { WAYPOINTS } from '../../config/constants';
 import { canWorkNode, isBuilder } from '../../ecs/workers';
 import { isWorkableBy } from '../../ecs/systems/gathering/gatherQueries';
 import type { SelectionSystem } from '../../ecs/systems/SelectionSystem';
@@ -118,7 +120,30 @@ export class OrderIssuer {
     this.isDefeated = options.isDefeated ?? (() => false);
   }
 
-  issueOrders(tile: TileCoord): void {
+  /**
+   * The attack-move (M26): every selected own fighter drops its orders and
+   * marches to `tile`, fighting what it meets (EngageSystem). Returns how
+   * many were sent (none: no sound).
+   */
+  issueAttackMove(tile: TileCoord): number {
+    let sent = 0;
+    for (const entity of this.selection.getAllSelected()) {
+      if (entity.owner?.playerId !== this.humanId || !isFighter(entity)) continue;
+      clearUnitOrders(this.world, entity);
+      this.world.addComponent(entity, 'attackMove', { target: { tx: tile.tx, ty: tile.ty } });
+      sent++;
+    }
+    if (sent > 0) this.sounds.playSFX('unit_attack');
+    return sent;
+  }
+
+  /**
+   * A command on `tile`. With `queue` (Shift, M26), a plain move becomes a
+   * waypoint after a unit's current walk (at most WAYPOINTS.max queued); a
+   * command on a target, or on a unit busy with anything but walking, works
+   * as without Shift.
+   */
+  issueOrders(tile: TileCoord, queue = false): void {
     const selectedAll = this.selection.getAllSelected();
     const actor = orderActor(selectedAll, this.humanId);
     // Only the human's units take orders; with none selected, an own trainer takes a rally point (M25).
@@ -147,6 +172,12 @@ export class OrderIssuer {
         const walk = tradeRefusalWalks(check.reason);
         if (walk !== 'silent') refusals.add(tradeRefusalText(check.reason));
         if (walk === 'stay') continue;
+      }
+      // Shift on an empty tile (M26): a waypoint after the current walk.
+      if (queue && target.kind === 'none' && !this.unloadsAt(entity, tile) && this.queueWaypoint(entity, tile)) {
+        ordered ??= 'unit_move';
+        if (target.truce) truceMove = true;
+        continue;
       }
       // Any new right-click order overrides whatever the unit was
       // doing — clear gather state + build command so the villager
@@ -210,9 +241,30 @@ export class OrderIssuer {
     // The order's acknowledgement (UI feedback: not positional).
     if (ordered) this.sounds.playSFX(ordered);
   }
+
+  /** A loaded transport sent onto land unloads there (M14): no waypoint. */
+  private unloadsAt(entity: Entity, tile: TileCoord): boolean {
+    return !!entity.cargo && entity.cargo.units.length > 0 && !!this.map?.isPassable(tile.tx, tile.ty);
+  }
+
+  /**
+   * Appends `tile` to a walking unit's waypoints (M26); false for a unit
+   * that is not just walking (the caller gives it a plain order). A full
+   * queue keeps the order as it is.
+   */
+  private queueWaypoint(entity: Entity, tile: TileCoord): boolean {
+    const walking = !!entity.moveIntent || (entity.movable?.path.length ?? 0) > 0 || !!entity.waypoints;
+    if (!walking || !onlyMoves(entity)) return false;
+    const queue = entity.waypoints ?? [];
+    if (queue.length < WAYPOINTS.max) queue.push({ tx: tile.tx, ty: tile.ty });
+    if (!entity.waypoints) this.world.addComponent(entity, 'waypoints', queue);
+    return true;
+  }
 }
 
 /** A unit on the tile, or a building whose footprint covers it. */
+
+
 function covers(e: Entity, tile: TileCoord): boolean {
   if (!e.position) return false;
   const b = e.building;

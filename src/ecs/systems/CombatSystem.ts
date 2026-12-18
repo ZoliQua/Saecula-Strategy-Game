@@ -284,7 +284,8 @@ function projectileKindFor(a: Attacker): ProjectileKind | undefined {
   return undefined;
 }
 
-function targetDistance(v: TileCoord, target: Target): number {
+/** Chebyshev tiles from `v` to a unit, or to the nearest tile of a building's footprint. */
+export function targetDistance(v: TileCoord, target: Target): number {
   const b = (target as Entity).building;
   if (!b) {
     return Math.max(Math.abs(v.tx - target.position.tx), Math.abs(v.ty - target.position.ty));

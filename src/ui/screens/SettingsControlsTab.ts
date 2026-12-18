@@ -21,6 +21,8 @@ const ACTION_GLYPHS: Readonly<Record<KeyAction, string>> = {
   techTree: svg('<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6 8v2.5a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V8M12 13.5V16"/>'),
   deleteBuilding: svg('<path d="M4 7h16M9.5 7V4.5h5V7"/><path d="M6.5 7 7.5 20h9l1-13"/><path d="M10.5 11v5.5M13.5 11v5.5"/>'),
   idleVillager: svg('<circle cx="10" cy="7.5" r="3"/><path d="M4 19.5c0-3.6 2.7-6 6-6 1.2 0 2.3.3 3.2.9"/><path d="M16 14h4l-4 5h4"/>'),
+  attackMove: svg('<path d="M5 19 15.5 8.5M13 6l5-1-1 5M7.5 13.5l3 3M5.5 16.5 3.5 18.5"/><path d="M17 15h3M17 18.5h3"/>'),
+  stop: svg('<path d="M8.5 4h7L20 8.5v7L15.5 20h-7L4 15.5v-7Z"/><path d="M9 12h6"/>'),
 };
 const ICONS = {
   pointer: svg('<path d="M6 3.5 18 13l-5.3.8 3 6.2-2.4 1.1-3-6.2L6 18.4Z"/>', 16),

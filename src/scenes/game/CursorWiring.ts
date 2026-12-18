@@ -87,11 +87,13 @@ export function wireCursor(
   teams: TeamLookup = NO_TEAMS,
   treaty: TreatyGate = NO_TREATY,
   isDefeated: (playerId: number) => boolean = () => false,
+  /** An armed attack-move (M26): the sword, whatever is under the pointer. */
+  attackMoveArmed: () => boolean = () => false,
 ): void {
   const canvas = scene.game.canvas;
   let shown: CursorKind = 'default';
   const refresh = (): void => {
-    const kind = cursorFor(cursorContext(world, map, selection, hoverTile(), humanId, canSee, teams, treaty, isDefeated));
+    const kind = attackMoveArmed() ? 'attack' : cursorFor(cursorContext(world, map, selection, hoverTile(), humanId, canSee, teams, treaty, isDefeated));
     if (kind === shown) return;
     shown = kind;
     canvas.style.cursor = cursorCss(kind);

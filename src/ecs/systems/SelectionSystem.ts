@@ -8,7 +8,7 @@ import { infoKey, isLastTownCenter, selectionRingColor, toSelectedInfo, type Rou
 import type { Entity } from '../components';
 import type { EcsWorld } from '../world';
 import { BUILDING_DEPTH_OFFSET, buildingOutlineDepth } from './renderPlacement';
-import { RALLY_FLAG } from '../../config/visual';
+import { RALLY_FLAG, WAYPOINT_MARK } from '../../config/visual';
 import { playerColor } from '../../game/Player';
 
 /**
@@ -23,6 +23,8 @@ export class SelectionSystem {
   private indicators: Phaser.GameObjects.Graphics[] = [];
   /** The selected trainers' rally flags (M25), created on first use. */
   private rallyFlags: Phaser.GameObjects.Graphics | null = null;
+  /** The selected units' waypoints and attack-move goals (M26), created on first use. */
+  private waypointMarks: Phaser.GameObjects.Graphics | null = null;
   private lastInfoKey: string | null = null;
   /** Depth an occluded unit's ring is raised to, so it shows over what hides the unit (see UnitXRay). */
   private raisedDepth: (entity: Entity) => number | undefined = () => undefined;
@@ -171,6 +173,7 @@ export class SelectionSystem {
     const selected = this.getAllSelected();
     this.ensureIndicators(selected.length);
     this.drawRallyFlags(selected);
+    this.drawWaypoints(selected);
     if (selected.length === 0) {
       if (this.lastInfoKey !== null) {
         uiStore.getState().setSelectedEntity(null, 0);
@@ -218,6 +221,40 @@ export class SelectionSystem {
       g.lineStyle(1, F.ink, 0.8);
       g.strokeTriangle(sx + 1, sy - F.poleHeight, sx + 1 + F.clothWidth, sy - F.poleHeight + F.clothHeight / 2, sx + 1, sy - F.poleHeight + F.clothHeight);
       depth = Math.max(depth, tileDepth(p) + F.depthAboveTile);
+    }
+    g.setDepth(depth);
+    g.setVisible(true);
+  }
+
+  /** A dot in the owner's colour on each selected unit's waypoint, a red cross on its attack-move goal (M26); hidden when none. */
+  private drawWaypoints(selected: readonly Entity[]): void {
+    const units = selected.filter((e) => e.unit && (e.waypoints || e.attackMove) && !e.dying);
+    if (units.length === 0) {
+      this.waypointMarks?.setVisible(false);
+      return;
+    }
+    const g = (this.waypointMarks ??= this.scene.add.graphics());
+    g.clear();
+    const W = WAYPOINT_MARK;
+    let depth = -Infinity;
+    for (const u of units) {
+      const color = playerColor(u.owner?.playerId ?? 0);
+      for (const p of u.waypoints ?? []) {
+        const { sx, sy } = tileToScreen(p);
+        g.fillStyle(color, 1);
+        g.fillCircle(sx, sy, W.dotRadius);
+        g.lineStyle(1, W.ink, 0.8);
+        g.strokeCircle(sx, sy, W.dotRadius);
+        depth = Math.max(depth, tileDepth(p) + W.depthAboveTile);
+      }
+      const goal = u.attackMove?.target;
+      if (goal) {
+        const { sx, sy } = tileToScreen(goal);
+        g.lineStyle(2, W.crossColor, 1);
+        g.lineBetween(sx - W.crossHalf, sy - W.crossHalf / 2, sx + W.crossHalf, sy + W.crossHalf / 2);
+        g.lineBetween(sx - W.crossHalf, sy + W.crossHalf / 2, sx + W.crossHalf, sy - W.crossHalf / 2);
+        depth = Math.max(depth, tileDepth(goal) + W.depthAboveTile);
+      }
     }
     g.setDepth(depth);
     g.setVisible(true);

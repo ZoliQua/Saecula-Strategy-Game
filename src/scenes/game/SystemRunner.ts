@@ -16,6 +16,8 @@ import { AmbientFxSystem } from '../../ecs/systems/AmbientFxSystem';
 import { BuildingFxSystem } from '../../ecs/systems/BuildingFxSystem';
 import { CombatFxSystem } from '../../ecs/systems/CombatFxSystem';
 import { CombatSystem } from '../../ecs/systems/CombatSystem';
+import { EngageSystem } from '../../ecs/systems/EngageSystem';
+import { fogCanSee } from './OrderIssuer';
 import { CrownSystem } from '../../ecs/systems/CrownSystem';
 import { LandmarkSystem } from '../../ecs/systems/LandmarkSystem';
 import { MonkSystem } from '../../ecs/systems/MonkSystem';
@@ -114,6 +116,8 @@ export class SystemRunner {
   private readonly research: ResearchSystem;
   private readonly population: PopulationSystem;
   private readonly combat: CombatSystem;
+  /** The human's self-defence, attack-move and waypoints (M26); none without a human. */
+  private readonly engage: EngageSystem | null;
   private readonly monks: MonkSystem;
   private readonly transports: TransportSystem;
   private readonly towers: TowerCombatSystem;
@@ -254,6 +258,7 @@ export class SystemRunner {
     this.projectileRender.setFogContext(this.fogData);
     this.combatFx = new CombatFxSystem(scene, world, this.render);
     this.combatFx.setFogContext(this.fogData);
+    this.engage = this.humanId === undefined ? null : new EngageSystem(world, { playerId: this.humanId, canSee: fogCanSee(this.fogData, this.humanId), teams: players, treaty: this.treaty });
     this.ageUpFx = new AgeUpFxSystem(scene, world, this.render);
     this.buildingFx = new BuildingFxSystem(scene, world);
     this.cliffSort = new CliffBuildingSort(world, tileMap);
@@ -332,6 +337,7 @@ export class SystemRunner {
     this.paths.reset(delta);
     // First: every later system sees this tick's landmark state (M17).
     this.landmarks.update(delta);
+    this.engage?.update(delta);
     this.pathfinding.update();
     this.gathering.update(delta);
     this.trade.update(delta);

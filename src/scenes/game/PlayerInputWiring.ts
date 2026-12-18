@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../../audio/AudioManager';
 import type { SelectionSystem } from '../../ecs/systems/SelectionSystem';
 import type { EcsWorld } from '../../ecs/world';
 import type { FogOfWarData } from '../../map/FogOfWarData';
@@ -12,6 +13,7 @@ import { wireBuildingDeletion } from './BuildingDeletion';
 import { wireCursor } from './CursorWiring';
 import { fogCanSee, OrderIssuer } from './OrderIssuer';
 import { PointerInput } from './PointerInput';
+import { AttackMoveArm, wireOrderKeys } from './orderKeys';
 
 export interface PlayerInputDeps {
   readonly world: EcsWorld;
@@ -49,11 +51,14 @@ export function wirePlayerInput(scene: Phaser.Scene, d: PlayerInputDeps): BuildP
   let pointer: PointerInput | null = null;
   const hoverTile = () => pointer?.getHoverTile() ?? null;
   const placement = new BuildPlacement(scene, d.world, d.mapData, d.selection, hoverTile, d.age, d.humanId, d.civ, d.buildingHp);
-  pointer = new PointerInput(scene, d.tileMap, d.selection, placement, orders, d.onIdleEscape, undefined, d.humanId);
+  // The attack-move key arms the next map click (M26); the stop key halts the selection.
+  const arm = new AttackMoveArm();
+  wireOrderKeys(scene, { world: d.world, selection: d.selection, humanId: d.humanId, arm, sounds: audio() });
+  pointer = new PointerInput(scene, d.tileMap, d.selection, placement, orders, d.onIdleEscape, undefined, d.humanId, arm);
   pointer.register();
   const registered = pointer;
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => registered.unregister());
-  wireCursor(scene, d.world, d.mapData, d.selection, hoverTile, d.humanId, canSee, d.teams, d.treaty, d.isDefeated);
+  wireCursor(scene, d.world, d.mapData, d.selection, hoverTile, d.humanId, canSee, d.teams, d.treaty, d.isDefeated, () => arm.armed);
   wireBuildingDeletion(scene, d.world, d.humanId);
   return placement;
 }
