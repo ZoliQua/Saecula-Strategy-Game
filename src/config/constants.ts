@@ -61,7 +61,15 @@ export const DEFAULT_COMMAND_KEYS = {
   villagerPanel: { code: 'KeyV', label: 'V' },
   techTree: { code: 'KeyT', label: 'T' },
   deleteBuilding: { code: 'Delete', label: 'Delete' },
+  /** M25: selects the next idle villager. */
+  idleVillager: { code: 'Period', label: '.' },
 } as const;
+/**
+ * Control groups (M25): Ctrl+Digit1..9 saves, Shift+digit adds, the digit
+ * recalls; the same digit again within `doubleTapMs` centres the camera.
+ * No size cap: the selection has none either.
+ */
+export const CONTROL_GROUPS = { count: 9, doubleTapMs: 400 } as const;
 /** Controls before any change: the left click with Ctrl gives a command, and the wheel tells a trackpad from a mouse. */
 export const DEFAULT_CONTROLS = { commandGesture: 'ctrl', scrollMode: 'auto' } as const;
 /** Mouse-wheel / pinch zoom: factor exp(-deltaY * rate), at most one wheel notch (WHEEL_ZOOM_STEP) per event. */

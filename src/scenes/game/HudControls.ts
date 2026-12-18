@@ -6,7 +6,9 @@ import { villagerActivity } from '../../stats/villagerActivity';
 import { onCommand } from '../../ui/events';
 import { uiStore } from '../../ui/store';
 import type { CameraController } from '../systems/CameraController';
+import { wireControlGroups } from './ControlGroups';
 import { nextHome } from './homeTargets';
+import { wireIdleVillager } from './idleVillager';
 import { onKeyAction } from './KeyActions';
 
 export interface HudControlDeps {
@@ -20,7 +22,8 @@ export interface HudControlDeps {
  * The HUD's camera buttons and side panel (M7 Decisions 9, 10), game side:
  * Haza and the `home` key step through the human's town centres, the
  * minimap's ± zoom one notch, a villager row selects those villagers, and
- * the `scorePanel` / `villagerPanel` keys fold and switch the side panel.
+ * the `scorePanel` / `villagerPanel` keys fold and switch the side panel;
+ * M25: the control groups (Ctrl / Shift / digit) and the idle villager key.
  * Unwired on scene shutdown.
  */
 export function wireHudControls(scene: Phaser.Scene, d: HudControlDeps): void {
@@ -49,5 +52,8 @@ export function wireHudControls(scene: Phaser.Scene, d: HudControlDeps): void {
     if (ui.sidePanel.open && ui.sidePanel.view === 'villagers') ui.toggleSidePanel();
     else ui.showSidePanel('villagers');
   });
+  const selectSound = (): void => audio().playSFX('unit_select');
+  wireControlGroups(scene, { world: d.world, selection: d.selection, camera: d.camera, humanId: d.humanId, onRecall: selectSound });
+  wireIdleVillager(scene, { world: d.world, selection: d.selection, camera: d.camera, humanId: d.humanId, onSelect: selectSound });
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, offCommands);
 }
