@@ -1,6 +1,7 @@
 import { AUTO_ENGAGE } from '../../config/constants';
 import { findEngageTarget, isFighter, isIdle, tileDistance, type EngageRules } from '../../game/engage';
 import type { Entity } from '../components';
+import { targetDistance } from './CombatSystem';
 import type { EcsWorld } from '../world';
 
 /** Whose units this system drives (M26: the human in a live match), and how that player sees and judges a fight. */
@@ -27,6 +28,10 @@ export class EngageSystem {
   private readonly nextScanAt = new WeakMap<Entity, number>();
   /** Per attack-moving unit: the tile it was last sent on from (no progress from there again means it arrived). */
   private readonly sentFrom = new WeakMap<Entity, string>();
+  /** Per engaged unit: its tile and since when it has stood there out of range (a stalled fight). */
+  private readonly standing = new WeakMap<Entity, { key: string; sinceMs: number }>();
+  /** Units walking back after a dropped fight: their cooldown starts when they stop. */
+  private readonly returning = new WeakSet<Entity>();
 
   constructor(
     private readonly world: EcsWorld,
@@ -38,6 +43,7 @@ export class EngageSystem {
     for (const e of [...this.world.with('unit', 'owner', 'position')]) {
       if (e.owner.playerId !== this.options.playerId || e.dying) continue;
       this.walkWaypoints(e);
+      this.endReturn(e);
       this.holdLeash(e);
       if (e.attackMove) this.attackMove(e);
       else if (isFighter(e) && isIdle(e) && this.mayScan(e)) {
@@ -60,20 +66,56 @@ export class EngageSystem {
     if (next) this.world.addComponent(e, 'moveIntent', { target: { tx: next.tx, ty: next.ty } });
   }
 
+  /** A unit back from a dropped fight (stopped, or given other work) waits AUTO_ENGAGE.leashCooldownMs before looking again. */
+  private endReturn(e: Entity): void {
+    if (!this.returning.has(e) || !this.stopped(e)) return;
+    this.returning.delete(e);
+    this.nextScanAt.set(e, this.nowMs + AUTO_ENGAGE.leashCooldownMs);
+  }
+
+  /**
+   * Drops a self-picked fight that dragged the unit beyond the leash, that
+   * turned into a breach (the combat system switched to a building in the
+   * way: self-defence never starts a siege), or that stalled (no step and
+   * not in range for AUTO_ENGAGE.stallMs: a target it cannot reach).
+   */
   private holdLeash(e: Entity): void {
     const fight = e.engage;
     if (!fight) return;
-    if (!e.attackIntent) {
+    const intent = e.attackIntent;
+    if (!intent) {
       this.world.removeComponent(e, 'engage');
+      this.standing.delete(e);
       return;
     }
-    if (tileDistance(e.position!, fight.anchor) <= AUTO_ENGAGE.leash) return;
+    const leashed = tileDistance(e.position!, fight.anchor) > AUTO_ENGAGE.leash;
+    if (!leashed && intent.resumeTargetId === undefined && !this.stalled(e, intent.targetId)) return;
     this.world.removeComponent(e, 'attackIntent');
     this.world.removeComponent(e, 'engage');
+    this.standing.delete(e);
     this.halt(e);
     this.nextScanAt.set(e, this.nowMs + AUTO_ENGAGE.leashCooldownMs);
-    // Self-defence goes back to its post; an attack-move just marches on.
-    if (!e.attackMove) this.world.addComponent(e, 'moveIntent', { target: { tx: fight.anchor.tx, ty: fight.anchor.ty } });
+    // Self-defence goes back to its post (the cooldown restarts there); an attack-move just marches on.
+    if (!e.attackMove && (e.position!.tx !== fight.anchor.tx || e.position!.ty !== fight.anchor.ty)) {
+      this.world.addComponent(e, 'moveIntent', { target: { tx: fight.anchor.tx, ty: fight.anchor.ty } });
+      this.returning.add(e);
+    }
+  }
+
+  /** True once the unit has stood on one tile, out of range of `targetId`, for AUTO_ENGAGE.stallMs. */
+  private stalled(e: Entity, targetId: number): boolean {
+    const key = `${e.position!.tx},${e.position!.ty}`;
+    const seen = this.standing.get(e);
+    if (!seen || seen.key !== key) {
+      this.standing.set(e, { key, sinceMs: this.nowMs });
+      return false;
+    }
+    const target = this.world.entities.find((c) => c.id === targetId);
+    if (target?.position && target.health && target.owner && targetDistance(e.position!, target as Parameters<typeof targetDistance>[1]) <= (e.attacker?.range ?? 0)) {
+      seen.sinceMs = this.nowMs;
+      return false;
+    }
+    return this.nowMs - seen.sinceMs >= AUTO_ENGAGE.stallMs;
   }
 
   private attackMove(e: Entity): void {
@@ -114,6 +156,7 @@ export class EngageSystem {
     this.halt(e);
     // A fight from the tile it was last sent on from must not read as "arrived" afterwards.
     this.sentFrom.delete(e);
+    this.standing.delete(e);
     this.world.addComponent(e, 'attackIntent', { targetId: foe.id! });
     this.world.addComponent(e, 'engage', { anchor: { tx: e.position!.tx, ty: e.position!.ty } });
   }

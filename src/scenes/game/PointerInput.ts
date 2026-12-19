@@ -11,7 +11,7 @@ import { uiStore } from '../../ui/store';
 import type { BuildPlacement } from './BuildPlacement';
 import { clickKind, type ClickKind } from './commandGesture';
 import type { OrderIssuer } from './OrderIssuer';
-import type { AttackMoveArm } from './orderKeys';
+import { hasOwnFighter, type AttackMoveArm } from './orderKeys';
 
 const DRAG_THRESHOLD_PX = 8;
 
@@ -149,8 +149,10 @@ export class PointerInput {
     }
     if (this.attackMove?.armed && kind !== 'other') {
       this.attackMove.disarm();
-      if (kind === 'select' && tile) this.orders.issueAttackMove(tile);
-      return;
+      // With no own fighter selected any more (a recall, a lost army), the click selects as usual.
+      const send = kind === 'select' && hasOwnFighter(this.selection.getAllSelected(), this.humanId);
+      if (send && tile) this.orders.issueAttackMove(tile);
+      if (send || kind === 'command') return;
     }
     if (kind === 'select') {
       const world = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);

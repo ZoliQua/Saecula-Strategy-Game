@@ -126,9 +126,12 @@ npm run dev        # → http://localhost:5173
 | Következő tétlen falusi | `.` |
 | Gyülekezőpont (kijelölt képző épülettel) | Jobb klikk a térképen; magára az épületre: törlés |
 | Kontrollcsoportok | `Ctrl` + `1`…`9` mentés, `Shift` + szám hozzáadás, szám előhívás, kétszer: kamera |
+| Támadó mozgás | `Q`, majd kattintás a térképen |
+| Útpont | `Shift` + jobb klikk üres mezőre |
+| Megállás | `X` |
 | Szünet menü | `Esc` |
 
-Az `Esc`, a nyilak és a csoportszámok kivételével mindez átállítható a
+Az `Esc`, a nyilak, a csoportszámok és az útpontos `Shift` kivételével mindez átállítható a
 **Beállítások → Irányítás** menüben.
 
 ## Technológia
@@ -172,6 +175,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M21 | Két új nép: lengyel és oszmán | 🔧 kiadatlan |
 | M24 | A kampány III. fejezete a lengyelekkel és az oszmánokkal | 🔧 kiadatlan |
 | M25 | Kontrollcsoportok, gyülekezőpont, tétlen falusi billentyű | 🔧 kiadatlan |
+| M26 | Önvédelem, támadó mozgás, útpontok, megállás | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.

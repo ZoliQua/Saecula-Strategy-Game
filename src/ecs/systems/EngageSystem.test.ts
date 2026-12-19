@@ -96,13 +96,49 @@ describe('self-defence (M26)', () => {
     expect(me.attackIntent).toBeUndefined();
     expect(me.engage).toBeUndefined();
     expect(me.moveIntent).toEqual({ target: { tx: 10, ty: 10 } });
-    // Back home with the foe still near: no new look until the cooldown is over.
+    // Back home with the foe still near: the cooldown starts on arrival, so no new look until it is over.
+    t.system.update(AUTO_ENGAGE.leashCooldownMs * 3);
+    expect(me.attackIntent).toBeUndefined(); // still walking back
     me.position = { tx: 10, ty: 10 };
     t.world.removeComponent(me, 'moveIntent');
+    t.system.update(1);
     t.system.update(AUTO_ENGAGE.leashCooldownMs - 10);
     expect(me.attackIntent).toBeUndefined();
     t.tick();
     expect(me.attackIntent).toBeDefined();
+  });
+
+  it('a fight the combat system turned into a breach is dropped: self-defence never starts a siege', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 10, 10);
+    const foe = t.unit('scout', 12, 10, 2);
+    t.tick();
+    const wall = createBuilding(t.world, { type: 'wall', origin: { tx: 11, ty: 11 }, playerId: 2, mapData: t.map });
+    me.attackIntent!.resumeTargetId = foe.id;
+    me.attackIntent!.targetId = wall.id!;
+    t.system.update(1);
+    expect(me.attackIntent).toBeUndefined();
+    expect(me.engage).toBeUndefined();
+  });
+
+  it('a fight that stalls (no step, out of range) is dropped; one in range is not', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 10, 10);
+    t.unit('scout', 13, 10, 2);
+    t.tick();
+    expect(me.attackIntent).toBeDefined();
+    t.system.update(AUTO_ENGAGE.stallMs / 2);
+    expect(me.attackIntent).toBeDefined();
+    t.system.update(AUTO_ENGAGE.stallMs);
+    expect(me.attackIntent).toBeUndefined();
+    expect(me.moveIntent).toBeUndefined(); // already at its post
+    const t2 = setup();
+    const fighter = t2.unit('swordsman', 10, 10);
+    t2.unit('scout', 11, 10, 2);
+    t2.tick();
+    t2.system.update(AUTO_ENGAGE.stallMs * 2);
+    t2.system.update(AUTO_ENGAGE.stallMs * 2);
+    expect(fighter.attackIntent).toBeDefined();
   });
 
   it('a finished fight drops engage; a player order has no leash', () => {

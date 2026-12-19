@@ -72,9 +72,11 @@ export const DEFAULT_COMMAND_KEYS = {
  * Self-defence and attack-move (M26): the human's idle fighters look for a
  * visible enemy unit within max(range, `radius`) tiles every `scanMs`; a
  * fight that drags them more than `leash` tiles from where it began is
- * dropped (no new look for `leashCooldownMs`).
+ * dropped (no new look for `leashCooldownMs` after it is back), and so is one
+ * that has not moved the unit nor brought it in range for `stallMs` (a
+ * target it can never reach), or that turned into a breach of a building.
  */
-export const AUTO_ENGAGE = { scanMs: 500, radius: 5, leash: 8, leashCooldownMs: 2000 } as const;
+export const AUTO_ENGAGE = { scanMs: 500, radius: 5, leash: 8, leashCooldownMs: 2000, stallMs: 3000 } as const;
 /** Shift-queued move waypoints (M26): at most `max` queued after the current move. */
 export const WAYPOINTS = { max: 8 } as const;
 /**

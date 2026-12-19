@@ -14,7 +14,7 @@ import { createSettingsStore } from '../../ui/settings';
 import type { KeyActionHost } from './KeyActions';
 import { EngageSystem } from '../../ecs/systems/EngageSystem';
 import { OrderIssuer } from './OrderIssuer';
-import { AttackMoveArm, stopUnits, wireOrderKeys } from './orderKeys';
+import { AttackMoveArm, hasOwnFighter, stopUnits, wireOrderKeys } from './orderKeys';
 
 type Listener = (e: unknown) => void;
 const selectionOf = (selected: Entity[]) => ({ getAllSelected: () => selected }) as unknown as SelectionSystem;
@@ -93,6 +93,19 @@ describe('attack-move order (M26)', () => {
     const none = issuer(sim, [v]);
     expect(none.orders.issueAttackMove({ tx: 1, ty: 1 })).toBe(0);
     expect(none.played).toEqual([]);
+  });
+});
+
+describe('hasOwnFighter (M26: an armed attack-move click with none falls through to a selection)', () => {
+  it('needs a living own non-villager fighter', () => {
+    const sim = createMiniSim(16);
+    const v = createVillager(sim.world, { tile: { tx: 2, ty: 2 } });
+    const foe = createUnit(sim.world, { type: 'swordsman', tile: { tx: 4, ty: 2 }, playerId: 2 });
+    const sword = createUnit(sim.world, { type: 'swordsman', tile: { tx: 3, ty: 2 }, playerId: 1 });
+    expect(hasOwnFighter([v, foe], 1)).toBe(false);
+    expect(hasOwnFighter([v, sword], 1)).toBe(true);
+    sim.world.addComponent(sword, 'dying', { ttlMs: 100 });
+    expect(hasOwnFighter([sword], 1)).toBe(false);
   });
 });
 

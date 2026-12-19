@@ -33,6 +33,11 @@ function ownUnits(selected: readonly Entity[], humanId: number): Entity[] {
   return selected.filter((e) => e.unit !== undefined && e.owner?.playerId === humanId && !e.dying);
 }
 
+/** Whether `humanId` has an own fighter among `selected` (M26: what an attack-move needs). */
+export function hasOwnFighter(selected: readonly Entity[], humanId: number): boolean {
+  return ownUnits(selected, humanId).some(isFighter);
+}
+
 /**
  * The stop command (M26): `humanId`'s selected units drop every order
  * (waypoints and attack-move too) and stand on their tile. Returns how many stopped.
@@ -72,7 +77,7 @@ export function wireOrderKeys(scene: KeyActionHost, d: OrderKeyDeps, options: Ke
     'attackMove',
     (e) => {
       if (e.repeat) return;
-      if (!ownUnits(d.selection.getAllSelected(), d.humanId).some(isFighter)) return;
+      if (!hasOwnFighter(d.selection.getAllSelected(), d.humanId)) return;
       d.arm.arm();
       notice(hu.hud.attackMoveArmed);
     },

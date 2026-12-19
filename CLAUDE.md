@@ -2512,6 +2512,29 @@ mozgás” pontja ennyiben módosul.
   formáció (1.2), Shift-es sor más parancsokra (gyűjtés, építés, támadás),
   támadó mozgás útpontokkal, a falusiak önvédelme, az AI-egységek változása.
 - Keret (10.): az M25 keretei (új textúra nincs; az útpont-jel rajzolt).
+- **Állapot (2026-12-19):** kész. Önvédelem és támadó mozgás:
+  `src/game/engage.ts` (`isFighter`, `isIdle`, `findEngageTarget`) és
+  `src/ecs/systems/EngageSystem.ts` (útpontok, póráz, támadó mozgás,
+  önvédelem; csak az élő meccs `SystemRunner`-e köti be az emberre, így a fej
+  nélküli meccsek és az AI érintetlenek). `AUTO_ENGAGE`: 500 ms, 5 mező, 8 mezős
+  póráz, 2 s szünet, 3 s elakadás. Útpontok: `OrderIssuer.issueOrders(tile,
+  queue)`, legfeljebb 8; billentyűk: `src/scenes/game/orderKeys.ts`
+  (`AttackMoveArm`, `stopUnits`); jelek: `WAYPOINT_MARK` (pötty az útponton,
+  piros kereszt a támadó mozgás célján). `schemaVersion` 18 valódi
+  v17-mentéssel. Claude döntései a záró átnézés után: a magától kezdett harc
+  elmarad, ha a harci rendszer áttörésre (épületre) váltana, és ha az egység
+  `AUTO_ENGAGE.stallMs` ideig sem lép, sem lőtávba nem ér (elérhetetlen cél,
+  például a parttól messze álló gálya: különben örökre beragadna); a póráz
+  utáni szünet a visszaérkezéskor indul (egy csalogató íjász nem húzhatja
+  körbe); az élesített támadó mozgás kattintása harcos nélkül sima kijelölés.
+  Nyitva hagyva (apróság): az útpont-jelek egy közös mélységen rajzolódnak, így
+  egy távoli jel épület elé kerülhet. A teljes tesztcsomag 4656 teszt.
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a tétlen
+  kardforgató megtámadja a két mezőre álló ellenséges kardforgatót; a `Q` után
+  kard-kurzor és értesítés, a kattintás két kardforgatót támadó mozgásra küld,
+  és elindulnak; a felderítő két `Shift`-es útpontot kap, a pöttyök látszanak;
+  az `X` mindent töröl; az élesített `Q` utáni `Esc` nem nyitja meg a szünetet;
+  konzolhiba nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
