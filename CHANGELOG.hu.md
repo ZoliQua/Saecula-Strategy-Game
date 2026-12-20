@@ -12,6 +12,17 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Kontrollcsoportok:** a `Ctrl` + `1`…`9` a kijelölt saját egységeket és
+  épületeket csoportba menti, a `Shift` + szám hozzáad, a szám előhívja, a gyors
+  dupla nyomás pedig a kamerát a csoportra viszi. Az elesett, áttérített és
+  hajóba szállt tagok kiesnek. A csoportokat a mentés nem tárolja.
+- **Gyülekezőpont:** kijelölt képző épülettel a jobb klikk (vagy a
+  parancs-gesztus) a térképen gyülekezőpontot tesz, egy kis zászló jelzi a
+  színedben; az épületre magára kattintva törlődik. Az újonnan képzett egységek
+  odamennek, a nyersanyagra küldött falusi vagy halászhajó gyűjteni kezd. A
+  mentés 17-es sémára lép; minden régebbi mentés betölthető.
+- **Tétlen falusi billentyű:** a `.` (átállítható) a következő tétlen falusit
+  jelöli ki és a kamerát rá igazítja; ha nincs ilyen, értesítés jelzi.
 - **A kampány III. fejezete:** *A király feje* után három új küldetés, sorban
   feloldva, a két új néppel: *A sóbánya* (lengyel: lépj a középkorba, építsd
   fel a wieliczkai sóbányát, gyűjts 1500 aranyat), *A janicsárok* (oszmán,

@@ -24,7 +24,7 @@ export function secondaryCode(action: CommandAction): string | undefined {
 }
 
 /** A modal glass card (pause, settings, slots, game over) is in the document. */
-function domModalOpen(): boolean {
+export function domModalOpen(): boolean {
   return typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]') !== null;
 }
 

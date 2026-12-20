@@ -2,6 +2,7 @@ import { audio, type AudioSink } from '../../audio/AudioManager';
 import { canConvert, readyToConvert } from '../../game/convert';
 import type { Entity } from '../../ecs/components';
 import { insideFootprint } from '../../ecs/footprint';
+import { setRallyPoints } from '../../game/rally';
 import { canRepair, findRepairTargetAt, startRepair } from '../../game/repair';
 import { checkTradeRoute, startTradeRoute, tradePostType, type TradeRefusal } from '../../game/trade';
 import { TRADE } from '../../config/balance';
@@ -120,8 +121,11 @@ export class OrderIssuer {
   issueOrders(tile: TileCoord): void {
     const selectedAll = this.selection.getAllSelected();
     const actor = orderActor(selectedAll, this.humanId);
-    // Only the human's units take orders (a selected building or enemy does not).
-    if (!actor) return;
+    // Only the human's units take orders; with none selected, an own trainer takes a rally point (M25).
+    if (!actor) {
+      if (setRallyPoints(this.world, selectedAll, tile, this.humanId)) this.sounds.playSFX('unit_move');
+      return;
+    }
     const target = resolveOrderTarget(this.world, tile, actor, this.canSee, this.teams, this.treaty);
     let ordered: 'unit_move' | 'unit_attack' | 'unit_convert' | null = null;
     const boarders: Entity[] = [];

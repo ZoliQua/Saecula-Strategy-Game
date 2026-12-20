@@ -59,7 +59,8 @@ describe('keymap', () => {
 
   it('the defaults are valid across the whole action set', () => {
     expect(validBindings(DEFAULT_KEYS)).toBe(true);
-    expect(KEY_ACTIONS).toEqual(['panUp', 'panDown', 'panLeft', 'panRight', 'home', 'scorePanel', 'villagerPanel', 'techTree', 'deleteBuilding']);
+    expect(KEY_ACTIONS).toEqual(['panUp', 'panDown', 'panLeft', 'panRight', 'home', 'scorePanel', 'villagerPanel', 'techTree', 'deleteBuilding', 'idleVillager']);
+    expect(DEFAULT_KEYS.idleVillager).toEqual({ code: 'Period', label: '.' });
     expect(DEFAULT_KEYS.deleteBuilding.code).toBe('Delete');
     expect(DEFAULT_KEYS.scorePanel.code).toBe('Tab');
   });

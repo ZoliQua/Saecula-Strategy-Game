@@ -12,6 +12,17 @@ raises the patch version.
 
 ### Added
 
+- **Control groups:** `Ctrl` + `1`…`9` saves the selected own units and
+  buildings as a group, `Shift` + digit adds to it, the digit recalls it, and
+  pressing it twice quickly centres the camera on the group. Fallen, converted
+  and boarded members drop out. Groups are not saved with the match.
+- **Rally points:** with a training building selected, a right click (or the
+  command gesture) on the map sets its rally point, shown as a small flag in
+  your colour; a click on the building itself clears it. Newly trained units
+  walk there, and a villager or fishing boat sent onto a resource starts
+  gathering it. Saves move to schema 17; every older save still loads.
+- **Idle villager key:** `.` (rebindable) selects the next idle villager and
+  centres the camera on it, with a notice when none is idle.
 - **Campaign chapter 3:** three more missions after *The King's Head*,
   unlocked in order, with the two new nations: *The Salt Mine* (Polish:
   reach the Middle Ages, build the Wieliczka salt mine, gather 1500 gold),

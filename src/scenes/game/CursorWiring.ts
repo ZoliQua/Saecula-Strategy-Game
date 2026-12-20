@@ -10,6 +10,7 @@ import { canConvert, readyToConvert } from '../../game/convert';
 import { checkTradeRoute, isTrader } from '../../game/trade';
 import { findTradePostAt, orderActor, resolveOrderTarget, type CanSee } from './OrderIssuer';
 import { canWorkNode, isBuilder } from '../../ecs/workers';
+import { onTrainerFootprint, rallyTrainers } from '../../game/rally';
 import { canAttackTarget, moveLayerOf, navGridFor } from '../../ecs/navLayer';
 import { NO_TEAMS, type TeamLookup } from '../../game/diplomacy';
 import { NO_TREATY, type TreatyGate } from '../../game/treaty';
@@ -62,6 +63,8 @@ export function cursorContext(
       : post && trader
         ? { kind: 'tradePost', tradeValid: checkTradeRoute(world, trader, post, teams, map, undefined, isDefeated).ok }
         : { kind: target?.kind ?? 'none', convertible: target?.kind === 'enemy' && canConvert(target.entity ?? undefined, humanId, teams, treaty) },
+    // Over a selected trainer's own footprint the command clears its point: no move cursor there.
+    rally: units.length === 0 && rallyTrainers(selected, humanId).length > 0 && !(tile && onTrainerFootprint(selected, tile, humanId)),
     // A move is allowed where any selected unit can go: a ship on water, a land unit on land (M14).
     passable: tile ? units.some((e) => navGridFor(map, e).isPassable(tile.tx, tile.ty)) || (units.length === 0 && map.isPassable(tile.tx, tile.ty)) : null,
   };

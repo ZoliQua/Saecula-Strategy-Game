@@ -98,6 +98,11 @@ export interface Entity {
     entries: Array<{ unitType: UnitType; elapsed: number; totalTime: number }>;
     maxQueue: number;
   };
+  /**
+   * A trainer's rally point (M25, set by the human only): units it trains
+   * walk there, or gather the node there if they can work it.
+   */
+  rallyPoint?: TileCoord;
   /** Research in progress on this building (one at a time). */
   research?: { techId: TechId; elapsed: number; totalTime: number };
   owner?: { playerId: number };

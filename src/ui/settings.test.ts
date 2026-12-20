@@ -199,6 +199,21 @@ describe('settings: stored key maps (fix round 1)', () => {
     ]);
   });
 
+  it('an M24 blob without idleVillager keeps its keys and gives the new key its default (M25)', () => {
+    const { idleVillager: _dropped, ...m24Keys } = { ...DEFAULT_KEYS, home: { code: 'KeyJ', label: 'J' } };
+    void _dropped;
+    const s = loadSettings(memory(JSON.stringify({ keys: m24Keys })));
+    expect(s.keys.home).toEqual({ code: 'KeyJ', label: 'J' });
+    expect(s.keys.idleVillager).toEqual({ code: 'Period', label: '.' });
+    expect(validBindings(s.keys)).toBe(true);
+    // An old blob that put a command on Period: that stays, idleVillager takes a freed default.
+    const onPeriod = { ...m24Keys, home: { code: 'Period', label: '.' } };
+    const t = loadSettings(memory(JSON.stringify({ keys: onPeriod })));
+    expect(t.keys.home.code).toBe('Period');
+    expect(t.keys.idleVillager).toEqual(DEFAULT_KEYS.home);
+    expect(validBindings(t.keys)).toBe(true);
+  });
+
   it('a partial blob whose given codes take several defaults still fills every action', () => {
     const s = loadSettings(memory(JSON.stringify({ keys: { panUp: { code: 'KeyH', label: 'H' }, panDown: { code: 'KeyT', label: 'T' } } })));
     expect(validBindings(s.keys)).toBe(true);
