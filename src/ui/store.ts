@@ -65,6 +65,8 @@ export interface SelectedBuildingInfo {
   research?: { techId: TechId; progress: number };
   /** Owned by the human's ally (M16). */
   ally?: true;
+  /** A finished town centre's town bell (M36): villagers inside, and on their way. */
+  shelter?: { inside: number; heading: number };
 }
 
 export interface SelectedResourceInfo {

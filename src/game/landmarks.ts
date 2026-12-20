@@ -34,7 +34,8 @@ export function hasActiveLandmark(world: EcsWorld, playerId: number): boolean {
  */
 export function isShootingBuilding(e: Entity): boolean {
   const type = e.building?.type;
-  return type === 'tower' || (type === 'landmark' && e.attacker !== undefined);
+  // A fort landmark (M17), and a town centre while villagers shelter in it (M36).
+  return type === 'tower' || ((type === 'landmark' || type === 'town_center') && e.attacker !== undefined);
 }
 
 /** Whether the civ's landmark is a fort (it shoots like a tower). */

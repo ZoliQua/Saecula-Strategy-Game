@@ -3109,6 +3109,92 @@ M26 és az M27 „Nem része: a falusiak önvédelme” pontja ennyiben módosul
   életerő), 3 mezőnyi üldözés után visszafordul; `smoke:input` 5/5; a build
   JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
 
+### M36 — Városharang: a falusiak menedéke a városházán
+Ág: `feat/M36-town-bell` (a `main`-ből, a PR #40 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-20-án „Merge majd M36”-tal a következő lépést
+kérte; a scope Claude döntése (az M35 „Nem része: a falusiak menekülése, harang
+(garrison)” pontja), a tulajdonos felülírhatja. Csak az emberi játékos
+parancsára indul (az AI nem húzza meg a harangot), így az AI-meccsek, a
+szimulációk és a körmérkőzés bitre változatlanok. Az M35 „Nem része: a falusiak
+menekülése, harang” pontja ennyiben módosul.
+- **Harang** (Claude döntése): a kijelölt saját, kész városháza
+  kijelölés-paneljén egy „Harang” gomb (billentyű nincs: a szabad betűk
+  elfogytak). Lenyomására a városháza lábnyomától `BELL.radius` mezőn belüli
+  minden saját falusi (a haldokló és a hajóban utazó nem) abbahagyja, amit
+  csinál, és a hozzá legközelebbi saját, kész, nem haldokló városházába indul,
+  amelyben még van hely (`BELL.capacity`, a már bent lévők és az odatartók
+  együtt). Ha egyikben sincs hely, a falusi dolgozik tovább. Magyar értesítés:
+  hány falusi indult menedékbe (vagy hogy nincs hely).
+- **Menedék:** a városháza mellé (a lábnyom körüli gyűrűre) érő falusi eltűnik
+  a városházában, egészen, mint a hajó rakománya (M14, a `cargo` komponens; a
+  cipelt nyersanyag nála marad). Bent nem látszik, nem sebezhető, nem
+  gyógyul, a népességbe beleszámít. Ha az odatartó falusi célja megtelik vagy
+  elpusztul, a következő szabad városházát keresi; ha nincs, visszamegy
+  dolgozni. A játékos bármely új parancsa az odatartó falusinak a menekülést
+  törli.
+- **A városháza lő** (Claude döntése): amíg legalább egy falusi bent van, a
+  városháza lő, mint a torony és az erőd (M17, a lábnyom közepétől):
+  szúrósebzése `BELL.pierceBase + floor(bent / BELL.pierceEvery)`, lőtávja
+  `BELL.range`, a tornyok újratöltési idejével; a fegyverszünet alatt nem lő.
+  Üresen nem lő (a mai városháza).
+- **Vége a riadónak:** amíg a városházában vagy felé tartó falusi van, a gomb
+  helyén „Vége a riadónak” áll; lenyomására a bent lévők a lábnyomhoz
+  legközelebbi szabad mezőkre lépnek ki, az odatartók megállnak, és mindegyik
+  folytatja, amit a harang előtt csinált (gyűjtés ugyanabból a lelőhelyből,
+  építés ugyanazon az alapon, javítás ugyanazon az épületen), ha a cél még
+  megvan; különben tétlen. A kijelölés-panel sora: „Menedékben: n / 10”.
+- **Ha a városháza elesik** (lerombolják, a játékos törli, vagy a
+  Királygyilkosban összedől): a bent lévők nem halnak meg, hanem kilépnek a
+  szabad mezőkre (tétlenül). A pontszám ettől nem változik.
+- **Mentés:** `schemaVersion` 21, migrációval, valódi v20-mentéssel; új mentett
+  komponens: `shelter` (a cél városháza és a folytatandó munka; a bent lévőnél
+  is megmarad). A városháza `cargo`-ja és a lövése a meglévő mentett mezőkből
+  áll vissza.
+- **UI:** minden szöveg a `hu.ts`-ben, a számok (`BELL`) a `balance.ts`-ben.
+- **Tesztek:** a harang (csak a sugáron belüli saját falusik, a legközelebbi
+  szabad városháza, a hely korlátja az odatartókkal, teli városházáknál dolgozik
+  tovább, haldokló és hajóban lévő nem, csak saját kész városháza); a menedék
+  (eltűnés, a cipelt nyersanyag megmarad, népesség, a cél elpusztulása vagy
+  megtelése, új parancs törli); a lövés (bent lévők szerinti sebzés, üresen és
+  fegyverszünet alatt nem); a vége a riadónak (kilépés szabad mezőre, a munka
+  folytatása, eltűnt cél után tétlen); az elesett városháza kiengedi őket; a
+  tétlen falusi és az önvédelem a menekülőt nem tekinti tétlennek; mentés
+  oda-vissza menet közben és bent lévőkkel, v20 → v21 migráció; a szimulációk
+  változatlanok.
+- Nem része: harang az AI-nak, billentyű, menedék más épületben (torony,
+  kolostor), katonák a városházában, harang az egész térképre, a falusiak
+  menekülése harang nélkül, a Falusiak panel menedék-sora.
+- Keret (10.): az M35 keretei (új textúra nincs; a nyíl a meglévő lövedék).
+- **Állapot (2026-12-30):** kész. `src/game/bell.ts` (`ringBell`, `nearestShelter`,
+  `workOf`, `resumeWork`, `releaseShelter`, `ejectShelter`, `shelterAttacker`) és
+  `src/ecs/systems/BellSystem.ts` (az odatartók gyalogútja a lábnyom gyűrűjéig,
+  beköltözés a `cargo`-ba, új cél a megtelt vagy elesett városháza helyett, a
+  lövés és a látótáv a bent lévők szerint); a városháza lövő épület
+  (`isShootingBuilding`), a lövést a meglévő `TowerCombatSystem` és
+  `CombatSystem` adja. `BELL`: 20 mező, 10 hely, szúrás 2 + bent lévők / 2,
+  lőtáv 6, 2 s újratöltés. Claude döntése a böngészős próba után: a bent lévő
+  falusik nem látnak, a városháza saját látótávja (4, a sarkától) pedig kisebb a
+  lőtávnál, így a városháza nem lőtt a ködben álló ellenségre; amíg van bent
+  valaki, a látótáva `BELL.sight` (8, mint az erődé), üresen a régi. A
+  `kill.ts` a rakományt csak egységgel (hajóval) veszti el; az elesett városháza
+  bent lévőit a `BellSystem` engedi ki. `schemaVersion` 21 valódi v20-mentéssel.
+  Az AI-kód érintetlen: a `BellSystem` csak a harang után nyúl entitáshoz (a
+  független átnézés is ellenőrizte), a szimulációk változatlanul zöldek. A
+  független átnézés után javítva: az elesett, bent lévőkkel teli városháza felé
+  tartó falusik tétlenek maradtak (most a következő szabad városházába mennek),
+  és ha az elesett városháza 20 gyűrűn belül nem talált szabad mezőt, a bent
+  lévők vele együtt eltűntek volna (most a térkép bármely szabad mezőjére
+  léphetnek ki). Ismert, elfogadott korlátok: a kilépő falusi a legközelebbi
+  járható mezőre kerül, akkor is, ha az fallal elzárt (mint a hajó
+  kirakodásánál); a harang előtti építési sorból csak az aktuális alap folytatódik.
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a
+  városháza paneljén a „Harang” gomb, lenyomására „Megszólalt a harang: 3
+  falusi menedékbe indul”, a három falusi bent, „Menedékben 3 / 10”, a népesség
+  3/5 marad; egy 4 mezőre tett ellenséges kardforgatót a városháza lövi (40 → 34
+  életerő 5 s alatt); a „Vége a riadónak” mindhármat kiengedi, a gomb újra
+  „Harang”; `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba
+  nélkül. A teljes tesztcsomag 4797 teszt (3 kihagyott).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
