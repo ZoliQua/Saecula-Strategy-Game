@@ -12,6 +12,15 @@ raises the patch version.
 
 ### Added
 
+- **Campaign chapter 3:** three more missions after *The King's Head*,
+  unlocked in order, with the two new nations: *The Salt Mine* (Polish:
+  reach the Middle Ages, build the Wieliczka salt mine, gather 1500 gold),
+  *The Janissaries* (Ottoman, from the Middle Ages: build the hamam, train 6
+  janissaries, reach the Enlightenment) and *The Winged Hussars* (Polish, in
+  the Enlightenment against two Hard Ottoman AIs: hold 20 minutes, field 8
+  winged hussars). The campaign list has a third chapter, missions are
+  numbered 1–9, and the campaign now ends after mission 9. Saves move to
+  version 16; old saves and campaign progress load unchanged.
 - **Two new nations, Polish and Ottoman** (ten in all). Each has its own
   architecture in all three ages, walls, unit gear, Wonder and landmark:
   - **Polish:** Biskupin row houses, Kraków brick Gothic with the uneven twin
@@ -133,6 +142,8 @@ raises the patch version.
 
 ### Fixed
 
+- **Campaign list:** on a short window (1280×720) the list scrolls inside its
+  card, so every mission and the back button stay reachable.
 - **Game-over table:** in a team match the "Szövetséges" (ally) chip no longer
   squeezes the ally's nation name to a single letter; it wraps under the
   name, and the card scrolls in a short window instead of cutting off its

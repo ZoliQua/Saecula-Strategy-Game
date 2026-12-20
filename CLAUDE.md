@@ -2305,6 +2305,79 @@ grafika és mentési változás nincs (`schemaVersion` 15 marad).
   Nyitva hagyva (apróság): a hullám a már kiesett játékos megkezdett épületét
   még lebontja.
 
+### M24 — Kampány III. fejezet: lengyel és oszmán
+Ág: `feat/M24-campaign-3` (az M23 ágára épül, amíg a PR #24–#26 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-11-28-án „Csinálj meg egy
+új Task-ot”-tal a következő lépést kérte; a scope Claude döntése, a tulajdonos
+felülírhatja. Az M20 „Nem része: III. fejezet” és az M21 „Nem része: új
+kampány-küldetés az új népekkel” pontja ennyiben módosul. Új célfajta, új
+térkép, új grafika és új mechanika nincs: a küldetések az M21 két új népét
+(lengyel, oszmán) és meglévő funkciókat mutatnak be.
+- **III. fejezet** (Claude döntése): a kampánylánc a 6. küldetés után három
+  újjal folytatódik (7–9.), ugyanúgy sorban feloldva, újrajátszhatóan:
+  7. *A sóbánya* (`salt_mine`) — lengyel, közepes Mezőség, 1 Közepes AI
+     (oszmán), 1. korból. Célok: lépj a középkorba; építsd fel a Wieliczkai
+     sóbányát (a nép egyedi épülete); gyűjts 1500 aranyat (a `gathered` cél:
+     a bányászat és a sóbánya termelése együtt).
+  8. *A janicsárok* (`janissaries`) — oszmán, közepes Erődítmény, 2 Közepes AI
+     (vegyes népek), 2. korból, többlet-nyersanyaggal. Célok: építsd fel a
+     Hamamot; képezz 6 janicsárt; lépj a felvilágosodás korába.
+  9. *A szárnyas huszárok* (`winged_hussars`) — lengyel, közepes Vadon, 2 Nehéz
+     AI (oszmán), a felvilágosodásból indulva, többlet-nyersanyaggal. Célok:
+     tarts ki 20 percig (a városháza álljon); képezz 8 szárnyas huszárt.
+- **Népek:** a küldetés emberi és fix AI-népe lehet új nép; a „vegyes”
+  sorsolás a kampányban továbbra is a régi 8 népből húz (`CLASSIC_CIVS`, M21),
+  így az 1–6. küldetés és a rövid küldetések bitre változatlanok.
+- **Kampánylista:** új szakaszcím („III. fejezet”); a láncküldetések számozása
+  1–9 folytatólagos. A lista 1280×720-on görgethető, ha nem fér ki; a
+  „Vissza” gomb elérhető marad.
+- **Előrehaladás:** az `isorts.campaign.v1` teljesített listája az új
+  azonosítókkal bővül; a régi adat változatlanul olvasható (a 6. küldetést
+  teljesítő játékosnak a 7. elérhető lesz).
+- **Mentés:** `schemaVersion` 16 (a küldetés-azonosító enum bővül),
+  migrációval, valódi v15-mentéssel. A játéknapló a régi rekordokat
+  változatlanul olvassa.
+- **Tesztek:** minden új küldetés beállítása érvényes (`victoryAllowed`, a
+  szövetségesek száma), a rögzített mag játszható térképet ad; az
+  előrehaladás (lánc 1–9, régi adat); a lista szakaszai és számozása; a
+  célszövegek (az egyedi épület a nép saját nevén); mentés oda-vissza új
+  küldetéssel és v15 → v16 migráció; fej nélküli szimulációk AI vezérelte
+  emberi hellyel: a 7. küldetés céljai egy Közepes AI-val elérhetők; a 8.
+  küldetésben egy Közepes AI 40 percig talpon marad és eléri a 3. kort, a 9.
+  küldetés 20 percét egy Nehéz AI kitartja; a kezdő készlet fedezi a Hamam és
+  6 janicsár, illetve 8 szárnyas huszár árát (Claude döntése a mérés után: az
+  AI az emberi helyen az első percben a teljes többletet a saját seregére
+  költi, és a két ellenfél portyái elviszik a falusijait, így a Hamamig és 8
+  egyszerre élő huszárig nem jut el; a célokat egy ember a kezdő készletből is
+  teljesítheti, ezt a teszt őrzi); az 1–6. küldetés és a rövid küldetések
+  beállítása változatlan.
+- Nem része: új célfajta, szkriptelt események, szinkronhang, egyedi térkép,
+  új grafika, küldetésenkénti nehézségválasztás, a régi küldetések változása,
+  IV. fejezet.
+- Keret (10.): az M23 keretei (új textúra nincs; mindhárom térkép
+  szárazföldi, a 256 MB-os keret köt).
+- **Állapot (2026-12-16):** kész. `src/campaign/missions.ts` (a `MISSION_IDS`
+  és a `CHAPTERS` harmadik fejezete; magok 7117, 8118, 9119), a szövegek a
+  `hu.ts`-ben (a „teljesítetted a kampányt” zárószöveg a 6. küldetésről a 9.-re
+  került), `schemaVersion` 16 valódi v15-mentéssel. Claude döntése a mérés
+  után: *A janicsárok* többlete 400/600/800 (a 300/400/400-as első változatból
+  a Hamam és 6 janicsár ára nem futotta). Szimulációk (AI vezérelte emberi
+  hellyel): *A sóbánya* (Közepes) középkor 12,3, 1500 arany 19,3, sóbánya 28,1
+  percnél; *A janicsárok* (Közepes) 3. kor 18,4 percnél, 40 percig talpon;
+  *A szárnyas huszárok* 20 percét egy Nehéz AI kitartja; a kezdő készlet a
+  képző épülettel és a házakkal együtt fedezi a Hamamot és 6 janicsárt,
+  illetve 8 huszárt; menet közbeni mentés és visszatöltés mindhárom
+  küldetéssel. Böngésző (5196, fej nélküli Chrome, 1280×720-as ablak): a
+  kampánylista négy szakasszal (a 6. teljesítése után a 7. elérhető, a 8–9.
+  zárolt), a 7. küldetés eligazítása és indítása lengyel néppel, célpanellel,
+  konzolhiba nélkül. Közben talált hiba, javítva: a lista alacsony ablakban
+  nem görgetett, a kártya alja (a 4. küldetéstől lefelé és a „Vissza” gomb)
+  levágódott; a `.campaign-body` rugalmas oszlop lett, így a lista és az
+  eligazítás a kártyán belül görget. A független záró átnézés (Ready with
+  fixes) három apró tesztrését (mentés oda-vissza, a képző épület és a házak
+  ára, a Hamam- és janicsár-cél egységtesztje) pótoltuk. A teljes tesztcsomag
+  4597 teszt.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

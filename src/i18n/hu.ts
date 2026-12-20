@@ -584,11 +584,11 @@ export const hu = {
   campaign: {
     kicker: 'Saecula krónikája',
     title: 'Kampány',
-    intro: 'Kezdd az oktató küldetéssel, ha most ismerkedsz a játékkal. Utána két fejezet, hat küldetés vezet Rómától a felvilágosodásig: mindegyik a következőt nyitja meg, a teljesítetteket újrajátszhatod. A rövid küldetések bármikor játszhatók.',
+    intro: 'Kezdd az oktató küldetéssel, ha most ismerkedsz a játékkal. Utána három fejezet, kilenc küldetés vezet Rómától a felvilágosodásig: mindegyik a következőt nyitja meg, a teljesítetteket újrajátszhatod. A rövid küldetések bármikor játszhatók.',
     missionNumber: (n: number) => `${n}. küldetés`,
-    /** The list's section titles (M20): the two chapters and the short scenarios. */
+    /** The list's section titles (M20, M24): the three chapters and the short scenarios. */
     sections: {
-      chapters: ['I. fejezet · Rómától a felvilágosodásig', 'II. fejezet · Tengerek, kereskedők, királyok'] as readonly string[],
+      chapters: ['I. fejezet · Rómától a felvilágosodásig', 'II. fejezet · Tengerek, kereskedők, királyok', 'III. fejezet · Sas és félhold'] as readonly string[],
       short: 'Rövid küldetések · bármikor játszhatók',
     },
     /** A short scenario's list badge and briefing kicker (M20). */
@@ -703,8 +703,32 @@ export const hu = {
         place: 'Franciák · közepes Vadon · Királygyilkos · 2 nehéz ellenfél · középkorból indulva',
         briefing:
           'Két trónkövetelő vonult fel a vadon szélén, és mindkettő a koronádra tör. Ebben a háborúban a király élete a tét: védd a magadét, és ejtsd el az övékét, vagy rombold le minden városházájukat.',
-        victory: 'Az ellenséges királyok elestek, a vadon csendes. A Saecula krónikája a te nevedet írja a kor fölé. Gratulálunk, teljesítetted a kampányt!',
+        victory: 'Az ellenséges királyok elestek, a vadon csendes. A krónika második fejezete lezárul; keleten már gyülekeznek a harmadik szereplői.',
         defeat: 'A király elesett, a korona elveszett. Tartsd közelebb az udvart a sereghez, és próbáld újra.',
+      },
+      salt_mine: {
+        title: 'A sóbánya',
+        place: 'Lengyelek · közepes Mezőség · 1 közepes ellenfél (oszmán)',
+        briefing:
+          'A hegyek mélyén fehér kincs rejlik: só, amely aranyat ér. A király azt akarja, hogy a bánya a te kezedben legyen, mielőtt a déli szomszéd igényt formál rá. Lépj a középkorba, nyisd meg a Wieliczkai sóbányát, és töltsd meg a kincstárat.',
+        victory: 'A sóhordók sorban gördülnek a piacra, a kincstár ládái megteltek. A korona gazdag, a szomszéd figyel.',
+        defeat: 'A városháza elesett, a bánya aknái beomlottak. Védd jobban a várost, és próbáld újra.',
+      },
+      janissaries: {
+        title: 'A janicsárok',
+        place: 'Oszmánok · közepes Erődítmény · 2 közepes ellenfél · középkorból indulva',
+        briefing:
+          'A szultán új, fegyelmezett gyalogságot akar, amely nem a hűbérurakat, hanem csak őt szolgálja. A határvidék két fejedelme gyanakodva figyel. Építs fürdőt a sebesültek ápolására, képezd ki a janicsárokat, és vezesd a birodalmat a felvilágosodás korába.',
+        victory: 'A janicsárok dobjai szólnak a bástyákon. A birodalom új korba lépett, és a hadserege soha nem volt erősebb.',
+        defeat: 'A határvidék elveszett. Erősítsd meg a falakat, mielőtt a sereget építed, és próbáld újra.',
+      },
+      winged_hussars: {
+        title: 'A szárnyas huszárok',
+        place: 'Lengyelek · közepes Vadon · 2 nehéz ellenfél (oszmán) · a felvilágosodásban',
+        briefing:
+          'Két nagy sereg vonul a vadonon át a város ellen. A felmentés úton van, de addig neked kell tartanod a falakat. Állítsd fel a szárnyas huszárok ezredét, és ne engedd, hogy a városháza elessen.',
+        victory: 'A szárnyak suhogása betölti a völgyet: a huszárok rohama elsöpri az ostromlókat. A Saecula krónikája a te nevedet írja a kor fölé. Gratulálunk, teljesítetted a kampányt!',
+        defeat: 'A város elesett, mielőtt a felmentés megérkezett. Építs hamarabb védelmet, és próbáld újra.',
       },
       hill_rush: {
         title: 'A domb',

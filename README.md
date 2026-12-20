@@ -168,6 +168,7 @@ each version contains.
 | M19 | Regicide and King of the Hill game modes | 🔧 unreleased |
 | M20 | Campaign chapter 2 and three short scenarios | 🔧 unreleased |
 | M21 | Two new nations: Polish and Ottoman | 🔧 unreleased |
+| M24 | Campaign chapter 3 with the Polish and the Ottomans | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

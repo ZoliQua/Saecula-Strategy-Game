@@ -12,6 +12,15 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **A kampány III. fejezete:** *A király feje* után három új küldetés, sorban
+  feloldva, a két új néppel: *A sóbánya* (lengyel: lépj a középkorba, építsd
+  fel a wieliczkai sóbányát, gyűjts 1500 aranyat), *A janicsárok* (oszmán,
+  középkorból: építsd fel a hamamot, képezz 6 janicsárt, lépj a felvilágosodás
+  korába) és *A szárnyas huszárok* (lengyel, a felvilágosodásban két Nehéz
+  oszmán AI ellen: tarts ki 20 percig, képezz 8 szárnyas huszárt). A
+  kampánylistán harmadik fejezet jelenik meg, a küldetések számozása 1–9, és
+  a kampány a 9. küldetéssel zárul. A mentés 16-os verzióra lép; a régi
+  mentések és a kampány-előrehaladás változatlanul betöltődnek.
 - **Két új nép, lengyel és oszmán** (összesen tíz). Mindkettőnek saját
   építészete van mindhárom korban, saját falai, egységviselete, Csodája és
   egyedi épülete:
@@ -135,6 +144,8 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Javítva
 
+- **Kampánylista:** alacsony ablakban (1280×720) a lista a kártyán belül
+  görget, így minden küldetés és a „Vissza” gomb elérhető marad.
 - **Játék vége táblázat:** csapatmeccsen a „Szövetséges” jelvény már nem
   nyomja össze egyetlen betűre a szövetséges népének nevét: a név alá törik,
   és alacsony ablakban a kártya görgethető, a gombja nem vágódik le.

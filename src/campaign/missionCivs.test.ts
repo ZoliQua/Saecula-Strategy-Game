@@ -18,6 +18,10 @@ const RECORDED = {
   hill_rush: { human: 'russian', ais: ['finnish'] },
   wonder_race: { human: 'finnish', ais: ['hungarian'] },
   last_stand: { human: 'hungarian', ais: ['finnish', 'russian'] },
+  // M24 chapter 3: fixed Polish / Ottoman civs, the mixed draw from CLASSIC_CIVS.
+  salt_mine: { human: 'polish', ais: ['ottoman'] },
+  janissaries: { human: 'ottoman', ais: ['german', 'french'] },
+  winged_hussars: { human: 'polish', ais: ['ottoman', 'ottoman'] },
 } as const;
 
 describe('campaign civ line-ups (M21)', () => {
@@ -25,7 +29,7 @@ describe('campaign civ line-ups (M21)', () => {
     expect(Object.keys(RECORDED).sort()).toEqual([...SCENARIO_IDS].sort());
   });
 
-  it.each(SCENARIO_IDS)('%s draws the same civs as before M21', (id) => {
+  it.each(SCENARIO_IDS)('%s draws its recorded civs (the old ones as before M21)', (id) => {
     expect(matchCivs(missionSetup(id))).toEqual(RECORDED[id]);
   });
 });

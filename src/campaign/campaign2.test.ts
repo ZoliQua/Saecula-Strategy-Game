@@ -17,9 +17,9 @@ function memory(initial: Record<string, string> = {}): ProgressStorage & { data:
 const NEW_IDS: readonly ScenarioId[] = ['new_shores', 'hansa_roads', 'kings_head', 'hill_rush', 'wonder_race', 'last_stand'];
 
 describe('M20 scenarios', () => {
-  it('two chapters cover the chain in order; the short scenarios are outside it', () => {
+  it('the chapters (three since M24) cover the chain in order; the short scenarios are outside it', () => {
     expect(CHAPTERS.flat()).toEqual([...MISSION_IDS]);
-    expect(CHAPTERS.map((c) => c.length)).toEqual([3, 3]);
+    expect(CHAPTERS.map((c) => c.length)).toEqual([3, 3, 3]);
     expect(SHORT_IDS.every((id) => isShort(id) && !isChainMission(id))).toBe(true);
     expect(MISSION_IDS.every((id) => isChainMission(id) && !isShort(id))).toBe(true);
     expect(isShort(TUTORIAL_ID) || isChainMission(TUTORIAL_ID)).toBe(false);
@@ -89,7 +89,7 @@ describe('M20 progress', () => {
     p.markCompleted('hill_rush');
     p.markCompleted('hill_rush');
     expect(SHORT_IDS.map((id) => p.status(id))).toEqual(['completed', 'available', 'completed']);
-    expect(MISSION_IDS.map((id) => p.status(id))).toEqual(['available', 'locked', 'locked', 'locked', 'locked', 'locked']);
+    expect(MISSION_IDS.map((id) => p.status(id))).toEqual(['available', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked']);
     expect(JSON.parse(store.data[CAMPAIGN_KEY]!)).toEqual({ completed: [], shortDone: ['hill_rush', 'last_stand'] });
     p.markCompleted('first_monastery');
     p.markCompleted(TUTORIAL_ID);
@@ -115,12 +115,12 @@ describe('M20 progress', () => {
 });
 
 describe('M20 campaign list', () => {
-  it('the tutorial untitled, then the two chapters numbered 1–6, then the short scenarios', () => {
+  it('the tutorial untitled, then the three chapters numbered 1–9 (M24), then the short scenarios', () => {
     const status = (): MissionStatus => 'available';
     const sections = campaignSections(status);
-    expect(sections.map((s) => s.title)).toEqual([null, 'I. fejezet · Rómától a felvilágosodásig', 'II. fejezet · Tengerek, kereskedők, királyok', 'Rövid küldetések · bármikor játszhatók']);
-    expect(sections.map((s) => s.rows.map((r) => r.badge))).toEqual([['Okt.'], ['1', '2', '3'], ['4', '5', '6'], ['R1', 'R2', 'R3']]);
-    expect(sections[3]!.rows.map((r) => r.title)).toEqual(['A domb', 'Versenyfutás a Csodáért', 'Az utolsó bástya']);
+    expect(sections.map((s) => s.title)).toEqual([null, 'I. fejezet · Rómától a felvilágosodásig', 'II. fejezet · Tengerek, kereskedők, királyok', 'III. fejezet · Sas és félhold', 'Rövid küldetések · bármikor játszhatók']);
+    expect(sections.map((s) => s.rows.map((r) => r.badge))).toEqual([['Okt.'], ['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['R1', 'R2', 'R3']]);
+    expect(sections[4]!.rows.map((r) => r.title)).toEqual(['A domb', 'Versenyfutás a Csodáért', 'Az utolsó bástya']);
   });
 
   it('briefing kickers', () => {

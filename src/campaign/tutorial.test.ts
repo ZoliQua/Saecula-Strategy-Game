@@ -171,17 +171,17 @@ describe('tutorial mission (M18)', () => {
     const store = memory({ [CAMPAIGN_KEY]: JSON.stringify({ completed: ['first_monastery'] }) });
     const progress = new CampaignProgress(store);
     expect(progress.status(TUTORIAL_ID)).toBe('available');
-    expect(MISSION_IDS.map((id) => progress.status(id))).toEqual(['completed', 'available', 'locked', 'locked', 'locked', 'locked']);
+    expect(MISSION_IDS.map((id) => progress.status(id))).toEqual(['completed', 'available', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked']);
     const run = new CampaignRunner(createEcsWorld(), createPlayers('hungarian', ['english']), TUTORIAL_ID, { progress, notify: () => undefined });
     expect(run.finish(true)).toContain('alapokat');
     expect(progress.tutorialDone()).toBe(true);
     expect(progress.status(TUTORIAL_ID)).toBe('completed');
-    expect(MISSION_IDS.map((id) => progress.status(id))).toEqual(['completed', 'available', 'locked', 'locked', 'locked', 'locked']);
+    expect(MISSION_IDS.map((id) => progress.status(id))).toEqual(['completed', 'available', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked']);
     progress.markCompleted('border_guards');
     expect(new CampaignProgress(store).tutorialDone()).toBe(true);
     const fresh = new CampaignProgress(memory());
     fresh.markCompleted(TUTORIAL_ID);
-    expect(MISSION_IDS.map((id) => fresh.status(id))).toEqual(['available', 'locked', 'locked', 'locked', 'locked', 'locked']);
+    expect(MISSION_IDS.map((id) => fresh.status(id))).toEqual(['available', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked']);
   });
 
   it('every tutorial step has its own title, built from the step', () => {

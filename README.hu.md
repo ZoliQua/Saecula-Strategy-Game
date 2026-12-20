@@ -167,6 +167,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M19 | Királygyilkos és A domb ura játékmód | 🔧 kiadatlan |
 | M20 | A kampány II. fejezete és három rövid küldetés | 🔧 kiadatlan |
 | M21 | Két új nép: lengyel és oszmán | 🔧 kiadatlan |
+| M24 | A kampány III. fejezete a lengyelekkel és az oszmánokkal | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.
