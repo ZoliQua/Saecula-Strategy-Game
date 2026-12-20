@@ -114,7 +114,7 @@ describe('self-defence (M26)', () => {
     const foe = t.unit('scout', 12, 10, 2);
     t.tick();
     const wall = createBuilding(t.world, { type: 'wall', origin: { tx: 11, ty: 11 }, playerId: 2, mapData: t.map });
-    me.attackIntent!.resumeTargetId = foe.id;
+    me.attackIntent!.resumeTargetId = foe.id!;
     me.attackIntent!.targetId = wall.id!;
     t.system.update(1);
     expect(me.attackIntent).toBeUndefined();
