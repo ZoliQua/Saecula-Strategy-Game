@@ -194,6 +194,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M32 | Ötös képzés, a sor visszavonása | 🔧 kiadatlan |
 | M33 | Az irányítás áttekintése a szünet menüben | 🔧 kiadatlan |
 | M34 | Képzés több kijelölt épületből | 🔧 kiadatlan |
+| M35 | Tétlen katonák, a falusiak önvédelme | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.

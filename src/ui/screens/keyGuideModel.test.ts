@@ -77,4 +77,10 @@ describe('keyGuide (M33)', () => {
   it('names the batch size from the constant', () => {
     expect(rowFor(keyGuide(DEFAULT_KEYS, CTRL), hu.keyGuide.rows.shiftTrain(TRAIN_BATCH.size))).toBeDefined();
   });
+
+  it('shows Shift with the idle villager key for idle fighters (M35), following a rebinding', () => {
+    expect(rowFor(keyGuide(DEFAULT_KEYS, CTRL), hu.keyGuide.rows.idleFighter)?.keys).toEqual(['Shift+.']);
+    const keys = bind(DEFAULT_KEYS, 'idleVillager', 'KeyY', 'Y');
+    expect(rowFor(keyGuide(keys, CTRL), hu.keyGuide.rows.idleFighter)?.keys).toEqual(['Shift+Y']);
+  });
 });
