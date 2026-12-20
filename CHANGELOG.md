@@ -12,6 +12,19 @@ raises the patch version.
 
 ### Added
 
+- **Self-defence:** your idle soldiers now fight back. An idle fighting unit
+  (not a villager) attacks the nearest enemy unit it can see within a few
+  tiles, gives up a chase that drags it too far, and walks back to where it
+  stood. It never starts on a building by itself.
+- **Attack-move:** `Q` (rebindable), then a click on the map, sends the
+  selected fighters there; on the way they fight the enemy units they meet
+  (then buildings, but not walls) and march on. A right click or `Esc`
+  cancels.
+- **Waypoints:** `Shift` + right click (or the command gesture) on empty
+  ground adds a waypoint to a walking unit's route; the selected units'
+  waypoints show as small dots.
+- **Stop:** `X` (rebindable) makes the selected units drop every order and
+  stand. Saves move to schema 18; every older save still loads.
 - **Control groups:** `Ctrl` + `1`…`9` saves the selected own units and
   buildings as a group, `Shift` + digit adds to it, the digit recalls it, and
   pressing it twice quickly centres the camera on the group. Fallen, converted

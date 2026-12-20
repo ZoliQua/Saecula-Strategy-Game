@@ -12,6 +12,20 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Önvédelem:** a tétlen katonáid mostantól visszavágnak. A tétlen, harcoló
+  egység (falusi nem) megtámadja a néhány mezőn belül látott legközelebbi
+  ellenséges egységet, a túl messzire vezető üldözést abbahagyja, és
+  visszamegy a helyére. Épületet magától nem támad.
+- **Támadó mozgás:** a `Q` (átállítható), majd egy kattintás a térképen a
+  kijelölt harcosokat oda küldi; útközben megküzdenek a talált ellenséges
+  egységekkel (utána épületekkel, de falakkal nem), és mennek tovább. A jobb
+  klikk vagy az `Esc` visszavonja.
+- **Útpontok:** a `Shift` + jobb klikk (vagy a parancs-gesztus) üres mezőre
+  a mozgó egység útjához újabb pontot fűz; a kijelölt egységek útpontjait kis
+  pöttyök mutatják.
+- **Megállás:** az `X` (átállítható) a kijelölt egységek minden parancsát
+  törli, és megállnak. A mentés 18-as sémára lép; minden régebbi mentés
+  betölthető.
 - **Kontrollcsoportok:** a `Ctrl` + `1`…`9` a kijelölt saját egységeket és
   épületeket csoportba menti, a `Shift` + szám hozzáad, a szám előhívja, a gyors
   dupla nyomás pedig a kamerát a csoportra viszi. Az elesett, áttérített és

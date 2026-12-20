@@ -282,6 +282,8 @@ export const hu = {
   hud: {
     /** The idle villager key (M25) found none. */
     noIdleVillager: 'Nincs tétlen falusi',
+    /** The attack-move key (M26) armed: the next click on the map sends the fighters. */
+    attackMoveArmed: 'Támadó mozgás: kattints a térképen a célra (jobb klikk vagy Esc: mégse)',
     noSelection: 'Nincs kijelölés',
     noSelectionHint: 'Kattints egy egységre vagy épületre, vagy húzz keretet több egységhez.',
     hp: 'Életerő',
@@ -819,6 +821,8 @@ export const hu = {
       techTree: 'Fejlődési fa',
       deleteBuilding: 'Épület törlése',
       idleVillager: 'Tétlen falusi',
+      attackMove: 'Támadó mozgás',
+      stop: 'Megállás',
     },
     keyGroups: { camera: 'Kamera', commands: 'Parancsok' },
     /** The command gesture: which modifier turns a left click into a command. */
@@ -837,7 +841,7 @@ export const hu = {
     pressKey: 'Nyomj meg egy billentyűt… (Esc: mégse)',
     reserved: 'Ez a billentyű foglalt (Esc, nyilak, módosítók)',
     swapped: (a: string) => `Csere: a(z) „${a}” megkapta a korábbi billentyűt`,
-    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) (fix)',
+    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont (fix)',
     /** The fixed second key of a command (shown beside its keycap, never remappable). */
     secondaryKeys: { deleteBuilding: '⌫' } as Partial<Record<string, string>>,
     secondaryTip: 'Fix második billentyű (MacBook: delete)',

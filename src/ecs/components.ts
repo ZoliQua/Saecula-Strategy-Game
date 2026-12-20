@@ -103,6 +103,18 @@ export interface Entity {
    * walk there, or gather the node there if they can work it.
    */
   rallyPoint?: TileCoord;
+  /**
+   * The human's attack-move (M26, EngageSystem): the unit walks to `target`,
+   * fighting what it meets on the way (enemy units first, then non-wall buildings).
+   */
+  attackMove?: { target: TileCoord };
+  /** Shift-queued move waypoints (M26), walked in order once the current move ends. */
+  waypoints?: TileCoord[];
+  /**
+   * A fight the unit picked itself (M26: self-defence or attack-move):
+   * `anchor` is where it began, so a chase that drags it beyond the leash is dropped.
+   */
+  engage?: { anchor: TileCoord };
   /** Research in progress on this building (one at a time). */
   research?: { techId: TechId; elapsed: number; totalTime: number };
   owner?: { playerId: number };

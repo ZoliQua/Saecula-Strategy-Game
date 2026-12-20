@@ -181,9 +181,9 @@ describe('settings: stored key maps (fix round 1)', () => {
     expect(loadSettings(storage).keys).toEqual(store.getState().keys);
   };
 
-  it('villagerPanel → Q, then scorePanel → V survives a reload', () => {
+  it('villagerPanel → Y, then scorePanel → V survives a reload', () => {
     roundTrip([
-      ['villagerPanel', 'KeyQ'],
+      ['villagerPanel', 'KeyY'],
       ['scorePanel', 'KeyV'],
     ]);
   });
@@ -211,6 +211,23 @@ describe('settings: stored key maps (fix round 1)', () => {
     const t = loadSettings(memory(JSON.stringify({ keys: onPeriod })));
     expect(t.keys.home.code).toBe('Period');
     expect(t.keys.idleVillager).toEqual(DEFAULT_KEYS.home);
+    expect(validBindings(t.keys)).toBe(true);
+  });
+
+  it('an M25 blob without attackMove and stop keeps its keys and gives the new keys their defaults (M26)', () => {
+    const { attackMove: _a, stop: _s, ...m25Keys } = { ...DEFAULT_KEYS, home: { code: 'KeyJ', label: 'J' } };
+    void _a;
+    void _s;
+    const s = loadSettings(memory(JSON.stringify({ keys: m25Keys })));
+    expect(s.keys.home).toEqual({ code: 'KeyJ', label: 'J' });
+    expect(s.keys.attackMove).toEqual({ code: 'KeyQ', label: 'Q' });
+    expect(s.keys.stop).toEqual({ code: 'KeyX', label: 'X' });
+    expect(validBindings(s.keys)).toBe(true);
+    // An old blob with a command on Q: that stays, attackMove takes a freed default.
+    const onQ = { ...m25Keys, home: { code: 'KeyQ', label: 'Q' } };
+    const t = loadSettings(memory(JSON.stringify({ keys: onQ })));
+    expect(t.keys.home.code).toBe('KeyQ');
+    expect(t.keys.attackMove).toEqual(DEFAULT_KEYS.home);
     expect(validBindings(t.keys)).toBe(true);
   });
 

@@ -127,9 +127,12 @@ npm run dev        # → http://localhost:5173
 | Next idle villager | `.` |
 | Rally point (with a training building selected) | Right click on the map; on the building itself to clear |
 | Control groups | `Ctrl` + `1`…`9` save, `Shift` + digit add, digit recall, twice to centre |
+| Attack-move | `Q`, then click on the map |
+| Waypoint | `Shift` + right click on empty ground |
+| Stop | `X` |
 | Pause menu | `Esc` |
 
-All of these except `Esc`, the arrow keys and the group digits can be changed under
+All of these except `Esc`, the arrow keys, the group digits and `Shift` for waypoints can be changed under
 **Beállítások → Irányítás** (Settings → Controls).
 
 ## Tech stack
@@ -173,6 +176,7 @@ each version contains.
 | M21 | Two new nations: Polish and Ottoman | 🔧 unreleased |
 | M24 | Campaign chapter 3 with the Polish and the Ottomans | 🔧 unreleased |
 | M25 | Control groups, rally points, idle villager key | 🔧 unreleased |
+| M26 | Self-defence, attack-move, waypoints, stop | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.
