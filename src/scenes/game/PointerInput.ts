@@ -148,10 +148,14 @@ export class PointerInput {
       return;
     }
     if (this.attackMove?.armed && kind !== 'other') {
+      const patrol = this.attackMove.mode === 'patrol';
       this.attackMove.disarm();
       // With no own fighter selected any more (a recall, a lost army), the click selects as usual.
       const send = kind === 'select' && hasOwnFighter(this.selection.getAllSelected(), this.humanId);
-      if (send && tile) this.orders.issueAttackMove(tile);
+      if (send && tile) {
+        if (patrol) this.orders.issuePatrol(tile);
+        else this.orders.issueAttackMove(tile);
+      }
       if (send || kind === 'command') return;
     }
     if (kind === 'select') {

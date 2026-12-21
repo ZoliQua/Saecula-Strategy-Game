@@ -115,6 +115,10 @@ export interface Entity {
    * `anchor` is where it began, so a chase that drags it beyond the leash is dropped.
    */
   engage?: { anchor: TileCoord };
+  /** The human fighter's stance (M27): how it fights for itself; absent = aggressive. Kept through orders. */
+  stance?: 'defensive' | 'standGround';
+  /** A patrol (M27): the unit attack-moves back and forth between the two tiles. */
+  patrol?: { a: TileCoord; b: TileCoord };
   /** Research in progress on this building (one at a time). */
   research?: { techId: TechId; elapsed: number; totalTime: number };
   owner?: { playerId: number };

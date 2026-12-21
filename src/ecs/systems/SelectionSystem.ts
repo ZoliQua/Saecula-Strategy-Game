@@ -10,6 +10,8 @@ import type { EcsWorld } from '../world';
 import { BUILDING_DEPTH_OFFSET, buildingOutlineDepth } from './renderPlacement';
 import { RALLY_FLAG, WAYPOINT_MARK } from '../../config/visual';
 import { playerColor } from '../../game/Player';
+import { selectionStance } from '../../game/engage';
+import { HUMAN_PLAYER_ID } from '../../config/constants';
 
 /**
  * Manages a single-entity selection for the human player (M0 scope —
@@ -174,6 +176,8 @@ export class SelectionSystem {
     this.ensureIndicators(selected.length);
     this.drawRallyFlags(selected);
     this.drawWaypoints(selected);
+    const stance = selectionStance(selected, HUMAN_PLAYER_ID);
+    if (stance !== uiStore.getState().selectionStance) uiStore.getState().setSelectionStance(stance);
     if (selected.length === 0) {
       if (this.lastInfoKey !== null) {
         uiStore.getState().setSelectedEntity(null, 0);
@@ -226,9 +230,13 @@ export class SelectionSystem {
     g.setVisible(true);
   }
 
-  /** A dot in the owner's colour on each selected unit's waypoint, a red cross on its attack-move goal (M26); hidden when none. */
+  /**
+   * A dot in the owner's colour on each selected unit's waypoint, a red cross
+   * on its attack-move goal (M26), a ring on both ends of its patrol (M27);
+   * hidden when none.
+   */
   private drawWaypoints(selected: readonly Entity[]): void {
-    const units = selected.filter((e) => e.unit && (e.waypoints || e.attackMove) && !e.dying);
+    const units = selected.filter((e) => e.unit && (e.waypoints || e.attackMove || e.patrol) && !e.dying);
     if (units.length === 0) {
       this.waypointMarks?.setVisible(false);
       return;
@@ -245,6 +253,12 @@ export class SelectionSystem {
         g.fillCircle(sx, sy, W.dotRadius);
         g.lineStyle(1, W.ink, 0.8);
         g.strokeCircle(sx, sy, W.dotRadius);
+        depth = Math.max(depth, tileDepth(p) + W.depthAboveTile);
+      }
+      for (const p of u.patrol ? [u.patrol.a, u.patrol.b] : []) {
+        const { sx, sy } = tileToScreen(p);
+        g.lineStyle(2, color, 0.95);
+        g.strokeEllipse(sx, sy, W.patrolRingHalf * 2, W.patrolRingHalf);
         depth = Math.max(depth, tileDepth(p) + W.depthAboveTile);
       }
       const goal = u.attackMove?.target;

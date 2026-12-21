@@ -240,6 +240,17 @@
   animation: delete-armed 1s var(--ease) infinite alternate;
 }
 @keyframes delete-armed { from { box-shadow: inset 0 0 0 1px rgba(255, 122, 107, 0.45), 0 0 8px -4px var(--red); } to { box-shadow: inset 0 0 0 1px rgba(255, 122, 107, 0.9), 0 0 16px -2px var(--red); } }
+.sel-stances { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sel-stances[hidden] { display: none; }
+.sel-stance-label { font: 600 10px var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-right: 4px; }
+.sel-stance {
+  padding: 3px 9px; border: 0; border-radius: 999px; cursor: pointer; font: 600 11px var(--font); color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--line);
+  transition: color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s var(--ease);
+}
+.sel-stance:hover { color: var(--amber-2); box-shadow: inset 0 0 0 1px rgba(245, 168, 87, 0.45); }
+.sel-stance:active { transform: scale(0.95); }
+.sel-stance.active { color: #1b1206; background: var(--amber-2); box-shadow: none; }
 .sel-market { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .sel-market[hidden] { display: none; }
 .sel-trade {

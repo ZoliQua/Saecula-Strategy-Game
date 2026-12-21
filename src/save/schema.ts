@@ -63,9 +63,10 @@ import {
  * v16 (M24): the setup's mission enum gains the chapter-3 missions.
  * v17 (M25): a trainer's rally point (rallyPoint).
  * v18 (M26): the human's attack-move (attackMove), queued waypoints (waypoints) and self-picked fight (engage).
+ * v19 (M27): a fighter's stance (stance) and patrol (patrol).
  */
 
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 const nonNeg = num.nonnegative();
 /** Record keys are player or team ids in decimal. */
@@ -117,6 +118,8 @@ const COMPONENT_SHAPE = {
     attackMove: z.object({ target: tile }).strict().optional(),
     waypoints: z.array(tile).optional(),
     engage: z.object({ anchor: tile }).strict().optional(),
+    stance: z.enum(['defensive', 'standGround']).optional(),
+    patrol: z.object({ a: tile, b: tile }).strict().optional(),
     research: z.object({ techId, elapsed: num, totalTime: num }).strict().optional(),
     owner: z.object({ playerId: int }).strict().optional(),
     populationCost: z.object({ amount: num }).strict().optional(),

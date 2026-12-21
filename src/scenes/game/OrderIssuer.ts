@@ -121,6 +121,26 @@ export class OrderIssuer {
   }
 
   /**
+   * The patrol (M27): every selected own fighter not already on `tile` drops
+   * its orders and attack-moves back and forth between its tile and `tile`
+   * (EngageSystem). Returns how many were sent (none: no sound).
+   */
+  issuePatrol(tile: TileCoord): number {
+    let sent = 0;
+    for (const entity of this.selection.getAllSelected()) {
+      if (entity.owner?.playerId !== this.humanId || !isFighter(entity) || !entity.position) continue;
+      if (entity.position.tx === tile.tx && entity.position.ty === tile.ty) continue;
+      clearUnitOrders(this.world, entity);
+      const here = { tx: entity.position.tx, ty: entity.position.ty };
+      this.world.addComponent(entity, 'patrol', { a: here, b: { tx: tile.tx, ty: tile.ty } });
+      this.world.addComponent(entity, 'attackMove', { target: { tx: tile.tx, ty: tile.ty } });
+      sent++;
+    }
+    if (sent > 0) this.sounds.playSFX('unit_attack');
+    return sent;
+  }
+
+  /**
    * The attack-move (M26): every selected own fighter drops its orders and
    * marches to `tile`, fighting what it meets (EngageSystem). Returns how
    * many were sent (none: no sound).
