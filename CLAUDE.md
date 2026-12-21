@@ -2536,6 +2536,59 @@ mozgás” pontja ennyiben módosul.
   az `X` mindent töröl; az élesített `Q` utáni `Esc` nem nyitja meg a szünetet;
   konzolhiba nélkül.
 
+### M27 — Kezelhetőség IV: harci magatartás és őrjárat
+Ág: `feat/M27-stance-patrol` (a `main`-ből, az M21–M26 merge-e után).
+Változat: kiadatlan. A tulajdonos 2026-12-02-án „Folytasd.”-dal a következő
+lépést kérte; a scope Claude döntése (az M26 „Nem része” pontjából a harci
+magatartás és az őrjárat), a tulajdonos felülírhatja. Az AI nem használja
+őket, és csak az élő meccs emberi játékosára hatnak (az M26 `EngageSystem`-je
+viszi őket), így az AI-meccsek, a szimulációk és a körmérkőzés bitre
+változatlanok. Az M26 „Nem része: harci magatartás, őrjárat” pontja ennyiben
+módosul.
+- **Harci magatartás** (Claude döntése): minden saját harcoló egységnek
+  (az M26 `isFighter` szabálya) három állása van, és ez csak az önvédelmet
+  (a tétlen egység magától kezdett harcát) szabályozza:
+  - *Agresszív* (alapértelmezett, a mai M26-os viselkedés): `max(lőtáv,
+    AUTO_ENGAGE.radius)` mezőn belül keres, `AUTO_ENGAGE.leash` a póráz;
+  - *Védekező*: `max(lőtáv, AUTO_ENGAGE.defensiveRadius)` mezőn belül keres,
+    a póráz `AUTO_ENGAGE.defensiveLeash` (rövid üldözés, aztán vissza);
+  - *Helyben álló*: csak a saját lőtávján belüli ellenséget támadja, és nem
+    mozdul: ha a cél kilép a lőtávból, a harc elmarad (ha közben mégis
+    elmozdult egy mezőt, visszalép).
+  Az állás a parancsoktól független: a mozgás, a megállás és a mentés megtartja,
+  az új egység agresszív. A játékos saját támadó parancsa, a támadó mozgás és
+  az őrjárat az álláshoz nem igazodik (kifejezett harci parancsok, az agresszív
+  szabállyal). UI: a kijelölés-panelen három gomb, ha a kijelölésben van saját
+  harcoló egység; a kiemelt gomb az első ilyen egység állása, a kattintás minden
+  kijelölt saját harcoló egységre beállítja. Billentyű nincs (Claude döntése: a
+  szabad billentyűk fogynak; később felvehető).
+- **Őrjárat** (Claude döntése): új, átállítható parancs-billentyű
+  („Őrjárat”, alapból `P`): úgy élesedik, mint a támadó mozgás (csak kijelölt
+  saját harcoló egységgel, kard-kurzor, saját értesítés; a parancs-kattintás és
+  az Esc visszavonja), és a következő kijelölő kattintás a kijelölt saját
+  harcoló egységeket a saját mezőjük és a kattintott mező között ingáztatja.
+  Mindkét irányban támadó mozgással mennek (útközben harcolnak, M26). Ha egy
+  szakaszon az egység el sem hagyta a kiindulómezőjét (elérhetetlen végpont),
+  az őrjárat véget ér, hogy ne próbálkozzon a végtelenségig. Bármely más
+  parancs és a megállás törli. A kijelölt egység őrjáratának két végpontja
+  rajzolt jellel látszik.
+- **Mentés:** `schemaVersion` 19, migrációval, valódi v18-mentéssel; új
+  mentett komponensek: `stance` (`defensive` / `standGround`; hiánya:
+  agresszív) és `patrol` (a két végpont). Az élesítés UI-állapot, nem mentjük.
+- **UI:** a beállítások Irányítás lapja az új billentyűt mutatja; a régi
+  beállítás-blobok az alapértelmezéssel kapják. Minden szöveg a `hu.ts`-ben, a
+  számok (`AUTO_ENGAGE`) a `constants.ts`-ben.
+- **Tesztek:** az állások (keresési sugár, póráz, helyben álló nem mozdul és a
+  lőtávból kilépő célt elengedi, az állás túléli a parancsokat, csak saját
+  harcoló egységre állítható); őrjárat (ingázás, harc útközben és folytatás,
+  elérhetetlen végpont véget vet neki, más parancs és megállás törli); a
+  billentyű (élesítés harcos nélkül nem, visszavonás); mentés oda-vissza és
+  v18 → v19 migráció; régi beállítás-blob; a szimulációk változatlanok.
+- Nem része: formáció (1.2), az AI-egységek állása, állás-billentyűk,
+  többpontos őrjárat, Shift-es sor más parancsokra, a falusiak önvédelme, az
+  útpont-jelek közös rajzmélysége (az M26 nyitott apró hibája).
+- Keret (10.): az M26 keretei (új textúra nincs; a végpont-jel rajzolt).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
