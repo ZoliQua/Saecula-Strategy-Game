@@ -105,8 +105,10 @@ describe('patrol order (M27)', () => {
     const v = createVillager(sim.world, { tile: { tx: 3, ty: 3 } });
     const foe = createUnit(sim.world, { type: 'swordsman', tile: { tx: 5, ty: 5 }, playerId: 2 });
     sim.world.addComponent(a, 'moveIntent', { target: { tx: 20, ty: 2 } });
+    a.movable!.path = [{ tx: 3, ty: 2 }];
     const { orders, played } = issuer(sim, [a, there, v, foe]);
     expect(orders.issuePatrol({ tx: 10, ty: 10 })).toBe(1);
+    expect(a.movable!.path).toEqual([]); // the old walk is dropped: the patrol starts here
     expect(a.patrol).toEqual({ a: { tx: 2, ty: 2 }, b: { tx: 10, ty: 10 } });
     expect(a.attackMove).toEqual({ target: { tx: 10, ty: 10 } });
     expect(a.moveIntent).toBeUndefined();

@@ -142,9 +142,10 @@ export class EngageSystem {
   private attackMove(e: Entity): void {
     if (e.attackIntent) return;
     const patrol = e.patrol;
-    if (patrol && this.legStart.get(e)?.patrol !== patrol) {
-      this.legStart.set(e, { patrol, key: `${e.position!.tx},${e.position!.ty}` });
-    }
+    // A patrol first seen (just ordered, or loaded from a save) has no known
+    // leg start: its first leg never ends it (a save may fall on the very
+    // tile a leg turns on); an unreachable end then ends it on the next leg.
+    if (patrol && this.legStart.get(e)?.patrol !== patrol) this.legStart.set(e, { patrol, key: '' });
     if (isFighter(e) && this.mayScan(e)) {
       const foe = findEngageTarget(this.world, e, this.options, true);
       if (foe) {

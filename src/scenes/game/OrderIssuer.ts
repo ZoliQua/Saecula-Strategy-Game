@@ -95,6 +95,14 @@ export interface OrderIssuerOptions {
   readonly isDefeated?: (playerId: number) => boolean;
 }
 
+/** Drops a unit's current walk, so an attack-move or patrol (M26/M27) starts from where it stands. */
+function haltWalk(e: Entity): void {
+  if (e.movable) {
+    e.movable.path = [];
+    e.movable.progress = 0;
+  }
+}
+
 /** Translates a command (right-click or the gesture) on a tile into move / attack / gather / help-build orders. */
 export class OrderIssuer {
   private readonly humanId: number;
@@ -131,6 +139,7 @@ export class OrderIssuer {
       if (entity.owner?.playerId !== this.humanId || !isFighter(entity) || !entity.position) continue;
       if (entity.position.tx === tile.tx && entity.position.ty === tile.ty) continue;
       clearUnitOrders(this.world, entity);
+      haltWalk(entity);
       const here = { tx: entity.position.tx, ty: entity.position.ty };
       this.world.addComponent(entity, 'patrol', { a: here, b: { tx: tile.tx, ty: tile.ty } });
       this.world.addComponent(entity, 'attackMove', { target: { tx: tile.tx, ty: tile.ty } });
@@ -150,6 +159,7 @@ export class OrderIssuer {
     for (const entity of this.selection.getAllSelected()) {
       if (entity.owner?.playerId !== this.humanId || !isFighter(entity)) continue;
       clearUnitOrders(this.world, entity);
+      haltWalk(entity);
       this.world.addComponent(entity, 'attackMove', { target: { tx: tile.tx, ty: tile.ty } });
       sent++;
     }

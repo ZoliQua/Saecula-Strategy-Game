@@ -8,6 +8,7 @@ import { createEcsWorld } from '../world';
 import { MapData } from '../../map/MapData';
 import type { TeamLookup } from '../../game/diplomacy';
 import { EngageSystem, type EngageOptions } from './EngageSystem';
+import { convertUnit } from '../../game/convert';
 
 function setup(options: Partial<EngageOptions> = {}) {
   const world = createEcsWorld();
@@ -319,6 +320,14 @@ describe('stances (M27)', () => {
     expect(me.moveIntent).toEqual({ target: { tx: 10, ty: 10 } });
   });
 
+  it('a converted unit starts aggressive for its new owner', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 5, 5);
+    t.world.addComponent(me, 'stance', 'standGround');
+    convertUnit(t.world, me, 2, () => 'english');
+    expect(me.stance).toBeUndefined();
+  });
+
   it('the stance survives new orders; an attack-move ignores it', () => {
     const t = setup();
     const me = t.unit('swordsman', 5, 5);
@@ -384,6 +393,16 @@ describe('patrol (M27)', () => {
     expect(me.patrol).toBeUndefined();
     expect(me.attackMove).toBeUndefined();
     expect(me.moveIntent).toBeUndefined();
+  });
+
+  it('a patrol first seen on the tile its leg turns on (a loaded save) turns instead of ending', () => {
+    const t = setup();
+    const me = t.unit('swordsman', 15, 5);
+    t.world.addComponent(me, 'patrol', { a: { tx: 5, ty: 5 }, b: { tx: 15, ty: 5 } });
+    t.world.addComponent(me, 'attackMove', { target: { tx: 15, ty: 5 } });
+    t.tick(1);
+    expect(me.patrol).toBeDefined();
+    expect(me.attackMove).toEqual({ target: { tx: 5, ty: 5 } });
   });
 
   it('a patrolling unit is not idle; a new order or stop clears it', () => {

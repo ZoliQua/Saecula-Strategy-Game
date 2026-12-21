@@ -2588,6 +2588,28 @@ módosul.
   többpontos őrjárat, Shift-es sor más parancsokra, a falusiak önvédelme, az
   útpont-jelek közös rajzmélysége (az M26 nyitott apró hibája).
 - Keret (10.): az M26 keretei (új textúra nincs; a végpont-jel rajzolt).
+- **Állapot (2026-12-21):** kész. Állások: `src/game/engage.ts` (`Stance`,
+  `stanceOf`, `engageReach`, `engageLeash`, `setStance`, `selectionStance`), az
+  `EngageSystem` az önvédelemben az állás sugarát és pórázát használja, a
+  helyben álló harca a lőtávból kilépő célnál szünet nélkül elmarad;
+  `AUTO_ENGAGE`: védekező 2 mezős keresés, 3 mezős póráz. UI: `StanceButtons`
+  a kijelölés-panelen, a `SelectionSystem` a tárolóba írja a kijelölés állását,
+  a `set-stance` parancsot a `GameScene` hajtja végre. Őrjárat:
+  `OrderIssuer.issuePatrol`, a `P` az `AttackMoveArm` „patrol” módját élesíti;
+  végpont-jel: gyűrű a két végen (`WAYPOINT_MARK.patrolRingHalf`).
+  `schemaVersion` 19 valódi v18-mentéssel. Claude döntései a záró átnézés után:
+  a támadó mozgásra és az őrjáratra küldött egység a régi útját is eldobja (nem
+  fejezi be előbb a korábbi menetet); az először látott (frissen kiadott vagy
+  betöltött) őrjárat első szakasza nem vet véget neki (a mentés épp a
+  fordulómezőre eshet), egy elérhetetlen végpont így a második szakaszban
+  zárja le; a térített egység állása agresszívra áll. A teljes tesztcsomag
+  4675 teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb*
+  küldetés): a kijelölés-panel három gombja (Helyben álló kiemelve), a helyben
+  álló kardforgató nem mozdul a két mezőre álló ellenségre, az „Agresszív”
+  gombra rögtön támad; a `P` után kard-kurzor és értesítés, a kattintás
+  őrjáratot ad, az egység 40 másodpercen át ingázik, útközben egy ellenséget
+  üldöz és a pórázzal visszatér; az `X` törli; `smoke:input` 5/5; konzolhiba
+  nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
