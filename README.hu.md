@@ -129,6 +129,8 @@ npm run dev        # → http://localhost:5173
 | Támadó mozgás | `Q`, majd kattintás a térképen |
 | Útpont | `Shift` + jobb klikk üres mezőre |
 | Megállás | `X` |
+| Őrjárat | `P`, majd kattintás a túlsó végpontra |
+| Harci magatartás | Gombok a kijelölés-panelen |
 | Szünet menü | `Esc` |
 
 Az `Esc`, a nyilak, a csoportszámok és az útpontos `Shift` kivételével mindez átállítható a
@@ -176,6 +178,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M24 | A kampány III. fejezete a lengyelekkel és az oszmánokkal | 🔧 kiadatlan |
 | M25 | Kontrollcsoportok, gyülekezőpont, tétlen falusi billentyű | 🔧 kiadatlan |
 | M26 | Önvédelem, támadó mozgás, útpontok, megállás | 🔧 kiadatlan |
+| M27 | Harci magatartás, őrjárat | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.
