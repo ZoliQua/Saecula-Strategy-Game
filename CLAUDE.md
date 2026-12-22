@@ -2659,6 +2659,27 @@ AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok.
   kijelölés-szűrő gombok a panelen, épület-sor jelölése a térképen, az AI
   építési sora.
 - Keret (10.): az M27 keretei (új textúra nincs).
+- **Állapot (2026-12-22):** kész. Típus szerinti kijelölés:
+  `src/game/selectByType.ts` (`sameTypeInView`, `DoubleClick`), a
+  `SelectionSystem.selectSameTypeInView` és a `PointerInput` köti be;
+  `SELECTION.doubleClickMs` 350 ms (valós idő, a játéksebességtől független).
+  Építési sor: `BuildPlacement.tryPlaceBuilding(…, queue)` és `queueSite`, a
+  `ConstructionSystem` a kész vagy eltűnt alap után a sor következő, még épülő
+  saját alapjára küldi a falusit (`nextOrRelease`); `BUILD_QUEUE.max` 8. Jelek:
+  `src/ecs/systems/MarkPool.ts`, jelenként egy grafikai objektum a mező
+  mélységén. `schemaVersion` 20 valódi v19-mentéssel. Claude döntései a záró
+  átnézés után: a fal húzása is új parancs, törli a sort; a gyors harmadik
+  kattintás újra a típust jelöli ki (nem bontja vissza egy egységre); a
+  haldokló falusi sora is törlődik; a jel-készlet egy nagy kijelölés után a
+  fölösleges objektumokat visszaadja (legfeljebb 32-t tart meg). A teljes
+  tesztcsomag 4698 teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A
+  domb* küldetés, valódi egéresemények): dupla kattintás egy kardforgatóra a
+  képernyő három kardforgatóját jelöli ki (az íjászt és a képernyőn kívülit
+  nem), lassú második kattintásra egy marad; két `Shift`-es lerakás után az
+  építési mód aktív, mindkét falusi az első házat építi és a másodikat a
+  sorában tartja, az Esc a módot zárja (szünet nélkül), mindkét ház elkészül, a
+  falusik felszabadulnak; a jelek külön mélységeken; `smoke:input` 5/5; a
+  build JS-csomagja 0,83 MB gzip; konzolhiba nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

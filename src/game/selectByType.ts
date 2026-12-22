@@ -46,7 +46,9 @@ export function sameTypeInView(world: EcsWorld, clicked: Entity, view: WorldView
 /**
  * Tells a double click from two single ones (M28): the second of two select
  * clicks on the same entity within `SELECTION.doubleClickMs`. It keeps what was
- * selected before the first click, so a Shift double click can add to it.
+ * selected before the first click, so a Shift double click can add to it; a
+ * quick third click counts as a double again (so it re-applies, not undoes, the
+ * type selection).
  */
 export class DoubleClick {
   private last: { entity: Entity; atMs: number; before: readonly Entity[] } | null = null;
@@ -55,7 +57,7 @@ export class DoubleClick {
   click(entity: Entity | null, atMs: number, before: readonly Entity[]): readonly Entity[] | null {
     const last = this.last;
     if (entity && last && last.entity === entity && atMs - last.atMs <= SELECTION.doubleClickMs) {
-      this.last = null;
+      this.last = { ...last, atMs };
       return last.before;
     }
     this.last = entity ? { entity, atMs, before } : null;

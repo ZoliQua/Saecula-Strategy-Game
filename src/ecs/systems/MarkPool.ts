@@ -35,10 +35,16 @@ export class MarkPool {
     return g;
   }
 
-  /** Hides the objects this frame did not use. */
+  /** Hides the objects this frame did not use; a pool far larger than it needs gives the spare ones back. */
   end(): void {
+    if (this.items.length > MarkPool.keep && this.used * 4 < this.items.length) {
+      for (const g of this.items.splice(Math.max(this.used, MarkPool.keep))) g.destroy();
+    }
     for (let i = this.used; i < this.items.length; i++) this.items[i]!.setVisible(false);
   }
+
+  /** Spare objects a pool keeps around (a big selection's marks are freed when it shrinks). */
+  static readonly keep = 32;
 
   /** How many marks the last frame drew (tests). */
   get size(): number {

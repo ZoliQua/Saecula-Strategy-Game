@@ -72,8 +72,10 @@ describe('DoubleClick (M28)', () => {
     const d = new DoubleClick();
     expect(d.click(s1, 1000, [v])).toBeNull();
     expect(d.click(s1, 1000 + SELECTION.doubleClickMs, [s1])).toEqual([v]);
-    // A third click starts over.
-    expect(d.click(s1, 1100 + SELECTION.doubleClickMs, [s1])).toBeNull();
+    // A quick third click is a double again, with the selection from before the first click.
+    expect(d.click(s1, 1100 + SELECTION.doubleClickMs, [s1])).toEqual([v]);
+    // After a pause it starts over.
+    expect(d.click(s1, 1200 + 3 * SELECTION.doubleClickMs, [s1])).toBeNull();
   });
 
   it('a slow second click, another entity, empty ground or a reset between is no double', () => {

@@ -56,6 +56,7 @@ export function killEntity(
   if (target.gatherIntent) world.removeComponent(target, 'gatherIntent');
   if (target.moveIntent) world.removeComponent(target, 'moveIntent');
   if (target.buildCommand) world.removeComponent(target, 'buildCommand');
+  if (target.buildQueue) world.removeComponent(target, 'buildQueue');
   if (target.repairIntent) world.removeComponent(target, 'repairIntent');
   if (target.movable) {
     target.movable.path = [];

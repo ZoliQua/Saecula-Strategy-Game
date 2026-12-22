@@ -10,6 +10,7 @@ import { clearUnitOrders } from '../orders';
 import { ConstructionSystem } from './ConstructionSystem';
 import type { SelectionSystem } from './SelectionSystem';
 import { BuildPlacement, queueSite } from '../../scenes/game/BuildPlacement';
+import { WallLinePlacement } from '../../scenes/game/WallLinePlacement';
 import { BUILD_QUEUE } from '../../config/constants';
 import { resetUiStore, uiStore } from '../../ui/store';
 
@@ -139,6 +140,19 @@ describe('Shift placement (M28)', () => {
     placement.tryPlaceBuilding({ tx: 8, ty: 8 }, 'house');
     expect(uiStore.getState().placementBuilding).toBeNull();
     expect(busy.buildCommand).toEqual({ targetId: houses()[0]!.id });
+    expect(busy.buildQueue).toBeUndefined();
+  });
+
+  it('dragging a wall line is a new order: it drops the build queue', () => {
+    const { world, busy, placement } = setup();
+    placement.tryPlaceBuilding({ tx: 8, ty: 8 }, 'house', true);
+    expect(busy.buildQueue).toHaveLength(1);
+    const map = new MapData(40, 40, TERRAIN.grass);
+    const selection = { getSelected: () => busy, getAllSelected: () => [busy] } as unknown as SelectionSystem;
+    const walls = new WallLinePlacement({} as Phaser.Scene, world, map, selection, 1, () => 1, 'hungarian');
+    walls.begin({ tx: 30, ty: 30 });
+    expect(walls.commit({ tx: 33, ty: 30 })).toBe(4);
+    expect(busy.buildCommand).toBeDefined();
     expect(busy.buildQueue).toBeUndefined();
   });
 
