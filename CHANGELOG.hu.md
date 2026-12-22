@@ -12,6 +12,17 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Típus szerinti kijelölés:** dupla klikk egy saját egységre a képernyőn
+  látható összes azonos típusú egységet jelöli ki; saját épületre az összes
+  azonos típusú épületet. `Shift`-tel a meglévő kijelöléshez adja őket.
+- **Építési sor:** lerakáskor a `Shift` + kattintás lerakja az alapot, és az
+  építési mód aktív marad, így több épület is lerakható. A kijelölt falusi,
+  amelyik már épít, a sorába veszi az új alapot, és utána építi; a tétlen
+  azonnal nekilát. Bármely más parancs törli a sort. A mentés 20-as sémára
+  lép; minden régebbi mentés betölthető.
+- **Jelek a térképen:** az útpont-, támadó mozgás-, őrjárat- és
+  gyülekezőpont-jelek a saját mezőjük mélységén rajzolódnak, így egy távoli
+  jel már nem kerül egy közelebbi épület elé.
 - **Harci magatartás:** a kijelölés-panel a harcoló egységeidhez három
   gombot mutat. Az *Agresszív* (alapértelmezett) úgy védekezik és üldöz, mint
   eddig; a *Védekező* csak a nagyon közel jövő ellenségre támad, és hamar

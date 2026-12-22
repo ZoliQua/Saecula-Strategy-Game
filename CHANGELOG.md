@@ -12,6 +12,17 @@ raises the patch version.
 
 ### Added
 
+- **Select by type:** a double click on one of your units selects every unit
+  of that type on screen; on one of your buildings, every building of that
+  type. With `Shift` they are added to the current selection.
+- **Build queue:** while placing a building, `Shift` + click lays the site and
+  keeps the build tool, so you can lay several. A selected villager that is
+  already building queues the new site and builds it next; an idle one starts
+  on it straight away. Any other order clears the queue. Saves move to schema
+  20; every older save still loads.
+- **Map marks:** waypoint, attack-move, patrol and rally marks now each draw
+  at their own tile's depth, so a far mark no longer shows in front of a
+  nearer building.
 - **Combat stances:** the selection panel shows three stance buttons for your
   fighting units. *Aggressive* (the default) fights back and chases as
   before; *Defensive* answers only enemies that come very close and gives up
