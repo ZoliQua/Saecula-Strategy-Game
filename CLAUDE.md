@@ -2611,6 +2611,55 @@ módosul.
   üldöz és a pórázzal visszatér; az `X` törli; `smoke:input` 5/5; konzolhiba
   nélkül.
 
+### M28 — Kezelhetőség V: típus szerinti kijelölés, építési sor, jelek mélysége
+Ág: `feat/M28-selection-buildqueue` (az M27 ágára épül, amíg a PR #30 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-04-én „Folytasd akkor a
+következő feladattal”-lal a következő lépést kérte; a scope Claude döntése (az
+M25 „Nem része: kijelölés típus szerinti szűrése”, az M26–M27 „Nem része:
+Shift-es sor más parancsokra” pontjából az építés, és az M26 nyitott apró
+hibája), a tulajdonos felülírhatja. Az AI nem használja őket, így az
+AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok.
+- **Típus szerinti kijelölés** (Claude döntése): dupla kattintás
+  (`SELECTION.doubleClickMs` időn belül két kijelölő kattintás ugyanarra az
+  entitásra) egy saját egységre a képernyőn látható összes azonos típusú
+  (`unitType`) saját egységet jelöli ki; saját épületre ugyanígy az azonos
+  típusú saját épületeket. `Shift` + dupla kattintás a meglévő kijelöléshez
+  adja őket. Ellenséges, szövetséges vagy Gaia entitásra a dupla kattintás
+  sima kijelölés. A haldokló és a hajóban utazó egység kimarad.
+- **Építési sor** (Claude döntése): építési módban a `Shift` + kattintás
+  lerakja az alapot, és az építési mód aktív marad (újabb alap rakható; a
+  `Shift` nélküli lerakás a mai módon kilép, az Esc és a parancs-kattintás
+  visszavon). A kijelölt saját falusik közül, amelyik nem épít, azonnal az új
+  alapra megy (mint ma); amelyik már épít, a sorába fűzi (legfeljebb
+  `BUILD_QUEUE.max`). Ha a falusi alapja elkészül vagy eltűnik, a sorából a
+  következő, még épülő saját alapra megy (a fal mai láncolása marad, a sor
+  csak utána jön); üres sornál felszabadul, mint ma. Bármely más parancs és a
+  megállás a sort törli. Minden alap ára a lerakáskor vonódik le, mint ma; ha
+  nem futja, az alap nem kerül le, a mód aktív marad. A fal húzása nem kap
+  sort.
+- **Jelek mélysége** (hiba, az M26 nyitott apró hibája): az útpont-, a
+  támadómozgás-cél-, az őrjárat- és a gyülekezőpont-jelek eddig egyetlen,
+  közös mélységen rajzolódtak, így egy távoli jel egy közelebbi épület elé
+  kerülhetett. Javítás után minden jel a saját mezőjének mélységén van.
+- **Mentés:** `schemaVersion` 20, migrációval, valódi v19-mentéssel; új
+  mentett komponens: `buildQueue` (a sorban álló alapok azonosítói). A
+  dupla kattintás figyelése UI-állapot, nem mentjük.
+- **UI:** minden szöveg a `hu.ts`-ben (a fix billentyűk sora a dupla
+  kattintást és a `Shift`-es lerakást), a számok (`SELECTION`, `BUILD_QUEUE`)
+  a `constants.ts`-ben.
+- **Tesztek:** típus szerinti kijelölés (csak saját, csak azonos típus, csak a
+  képernyőn, `Shift` hozzáad, idegen entitásra sima kijelölés, két különböző
+  entitásra nem dupla); építési sor (a nem építő falusi azonnal indul, az
+  építő sorba fűzi, a korlát, sorrend, elkészült és lerombolt alap után a
+  következő, a fal láncolása előbb, más parancs és megállás törli, a mód
+  `Shift`-tel aktív marad, nem futó nyersanyagnál sincs alap); jelek mélysége
+  (két jel két mélységen); mentés oda-vissza és v19 → v20 migráció; a
+  szimulációk változatlanok.
+- Nem része: formáció (1.2), `Shift`-es sor gyűjtésre, támadásra és falra,
+  kijelölés-szűrő gombok a panelen, épület-sor jelölése a térképen, az AI
+  építési sora.
+- Keret (10.): az M27 keretei (új textúra nincs).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
