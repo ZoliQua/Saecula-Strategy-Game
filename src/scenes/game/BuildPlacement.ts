@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { BUILDING_SPECS, createBuilding } from '../../ecs/archetypes/building';
 import { evictUnitsFrom } from '../../ecs/evict';
+import type { Entity } from '../../ecs/components';
 import { clearUnitOrders } from '../../ecs/orders';
+import { BUILD_QUEUE } from '../../config/constants';
 import type { SelectionSystem } from '../../ecs/systems/SelectionSystem';
 import type { EcsWorld } from '../../ecs/world';
 import { ART_SCALE, BUILDING_BOTTOM_PAD } from '../../iso/art/canvas';
@@ -15,6 +17,19 @@ import { uiStore } from '../../ui/store';
 import { WallLinePlacement } from './WallLinePlacement';
 import { isShoreSite } from '../../game/shore';
 import { isBuilder } from '../../ecs/workers';
+
+/** Appends a site to a building villager's queue (M28), up to `BUILD_QUEUE.max`; a full queue leaves it out. */
+export function queueSite(world: EcsWorld, villager: Entity, siteId: number): boolean {
+  if (villager.buildCommand?.targetId === siteId) return false;
+  const queue = villager.buildQueue;
+  if (!queue) {
+    world.addComponent(villager, 'buildQueue', [siteId]);
+    return true;
+  }
+  if (queue.length >= BUILD_QUEUE.max || queue.includes(siteId)) return false;
+  queue.push(siteId);
+  return true;
+}
 
 /** Building placement: translucent ghost under the cursor and site creation. */
 export class BuildPlacement {
@@ -75,17 +90,23 @@ export class BuildPlacement {
     return type !== 'dock' || isShoreSite(this.mapData, origin, w, h);
   }
 
-  tryPlaceBuilding(origin: TileCoord, type: BuildingType): void {
+  /**
+   * Lays a site and sends the selected own villagers to it. With `queue`
+   * (a Shift placement, M28) the build tool stays active, and a villager
+   * already building queues the site after its current one instead of
+   * dropping it. Returns whether a site was laid.
+   */
+  tryPlaceBuilding(origin: TileCoord, type: BuildingType, queue = false): boolean {
     const spec = BUILDING_SPECS[type];
-    if (!this.canBuildType(type)) return;
-    if (!this.canPlaceBuilding(origin, spec.width, spec.height, type)) return;
+    if (!this.canBuildType(type)) return false;
+    if (!this.canPlaceBuilding(origin, spec.width, spec.height, type)) return false;
     const state = uiStore.getState();
     if (
       state.resources.food < spec.cost.food ||
       state.resources.wood < spec.cost.wood ||
       state.resources.gold < spec.cost.gold
     ) {
-      return;
+      return false;
     }
     state.setResources({
       food: state.resources.food - spec.cost.food,
@@ -101,13 +122,18 @@ export class BuildPlacement {
       hpMultiplier: this.getHpMultiplier(),
     });
     evictUnitsFrom(this.world, this.mapData, origin, { width: spec.width, height: spec.height });
-    // Every selected own villager drops its work and builds the new site.
+    // Every selected own villager drops its work and builds the new site; on a Shift placement one already building queues it.
     for (const v of this.selection.getAllSelected()) {
       if (!isBuilder(v) || v.owner?.playerId !== this.playerId || site.id === undefined) continue;
+      if (queue && v.buildCommand) {
+        queueSite(this.world, v, site.id);
+        continue;
+      }
       clearUnitOrders(this.world, v);
       this.world.addComponent(v, 'buildCommand', { targetId: site.id });
     }
-    state.setPlacementBuilding(null);
+    if (!queue) state.setPlacementBuilding(null);
+    return true;
   }
 
   updateGhost(): void {

@@ -59,7 +59,7 @@ export class ConstructionSystem {
       if (!b.buildCommand) continue; // released earlier this tick
       const site = sites.get(b.buildCommand.targetId);
       if (!site || !site.underConstruction) {
-        this.world.removeComponent(b as Entity, 'buildCommand');
+        this.nextOrRelease(b, sites);
         continue;
       }
       // A builder on blocked ground (another foundation laid over it) steps out first.
@@ -85,7 +85,8 @@ export class ConstructionSystem {
       );
       if (pct >= 1) {
         this.complete(site);
-        this.moveBuildersOn(site, builders);
+        sites.delete(site.id!);
+        this.moveBuildersOn(site, builders, sites);
       }
     }
   }
@@ -124,16 +125,37 @@ export class ConstructionSystem {
   /**
    * A finished wall segment hands its builders to the nearest unfinished
    * segment of the same owner nearby (so a dragged line is built through);
-   * anything else just releases them.
+   * then a builder takes its next queued site (M28), else it is released.
    */
-  private moveBuildersOn(done: Site, builders: Iterable<Builder>): void {
+  private moveBuildersOn(done: Site, builders: Iterable<Builder>, sites: ReadonlyMap<number, Site>): void {
     for (const b of [...builders]) {
       if (!b.buildCommand || b.buildCommand.targetId !== done.id) continue;
       const next =
         done.building.type === 'wall' ? this.nearestWallSite(done, b.position, b.owner.playerId) : null;
       if (next?.id !== undefined) b.buildCommand.targetId = next.id;
-      else this.world.removeComponent(b as Entity, 'buildCommand');
+      else this.nextOrRelease(b, sites);
     }
+  }
+
+  /**
+   * The builder's next queued site (M28) that is still an own, unfinished
+   * site; with none left the build command and the queue drop. Only the
+   * human's Shift placements fill a queue, so an AI builder is simply released.
+   */
+  private nextOrRelease(b: Builder, sites: ReadonlyMap<number, Site>): void {
+    const queue = (b as Entity).buildQueue;
+    while (queue && queue.length > 0) {
+      const id = queue.shift()!;
+      const site = sites.get(id);
+      if (site && site.owner?.playerId === b.owner.playerId) {
+        b.buildCommand.targetId = id;
+        b.movable.path = [];
+        if (queue.length === 0) this.world.removeComponent(b as Entity, 'buildQueue');
+        return;
+      }
+    }
+    if (queue) this.world.removeComponent(b as Entity, 'buildQueue');
+    this.world.removeComponent(b as Entity, 'buildCommand');
   }
 
   private nearestWallSite(done: Site, from: TileCoord, playerId: number): Site | null {

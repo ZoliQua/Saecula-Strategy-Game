@@ -97,6 +97,12 @@ export const WAYPOINTS = { max: 8 } as const;
  * No size cap: the selection has none either.
  */
 export const CONTROL_GROUPS = { count: 9, doubleTapMs: 400 } as const;
+
+/** Select by type (M28): two select clicks on the same entity within this many ms pick every own one of its type on screen. */
+export const SELECTION = { doubleClickMs: 350 } as const;
+
+/** Shift-placed sites a villager queues after its current build (M28). */
+export const BUILD_QUEUE = { max: 8 } as const;
 /** Controls before any change: the left click with Ctrl gives a command, and the wheel tells a trackpad from a mouse. */
 export const DEFAULT_CONTROLS = { commandGesture: 'ctrl', scrollMode: 'auto' } as const;
 /** Mouse-wheel / pinch zoom: factor exp(-deltaY * rate), at most one wheel notch (WHEEL_ZOOM_STEP) per event. */

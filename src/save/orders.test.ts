@@ -51,10 +51,23 @@ describe('save round trip with the M26 orders', () => {
     expect(restored.snapshot(FIXED_DATE)).toEqual(s1);
   });
 
-  it('malformed M26 and M27 orders are a corrupt save', () => {
+  it("a villager's build queue (M28) survives a save and load", () => {
+    const match = savableMatch();
+    match.run(1_000, STEP_MS);
+    const v = match.world.entities.find((e) => e.unit?.unitType === 'villager' && e.owner?.playerId === 1)!;
+    match.world.addComponent(v, 'buildQueue', [40, 41]);
+    const s1 = match.snapshot(FIXED_DATE);
+    const parsed = parseSave(JSON.stringify(s1));
+    if (!parsed.ok) throw new Error(`did not parse: ${parsed.reason}`);
+    const restored = resumeHeadlessMatch(parsed.save);
+    expect(restored.world.entities.find((e) => e.id === v.id)!.buildQueue).toEqual([40, 41]);
+    expect(restored.snapshot(FIXED_DATE)).toEqual(s1);
+  });
+
+  it('malformed M26, M27 and M28 orders are a corrupt save', () => {
     const match = savableMatch();
     const v = match.world.entities.find((e) => e.unit?.unitType === 'villager')!;
-    for (const bad of [{ attackMove: { target: { tx: 3 } } }, { waypoints: [{ ty: 1 }] }, { engage: {} }, { stance: 'aggressive' }, { patrol: { a: { tx: 1, ty: 1 } } }]) {
+    for (const bad of [{ attackMove: { target: { tx: 3 } } }, { waypoints: [{ ty: 1 }] }, { engage: {} }, { stance: 'aggressive' }, { patrol: { a: { tx: 1, ty: 1 } } }, { buildQueue: [1.5] }, { buildQueue: Array.from({ length: 9 }, (_, i) => i) }]) {
       const s = match.snapshot(FIXED_DATE);
       const e = s.entities.find((x) => x.id === v.id)!;
       Object.assign(e.components as Record<string, unknown>, bad);
