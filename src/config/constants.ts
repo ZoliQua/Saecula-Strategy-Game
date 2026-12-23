@@ -69,6 +69,8 @@ export const DEFAULT_COMMAND_KEYS = {
   stop: { code: 'KeyX', label: 'X' },
   /** M27: arms a patrol; the next select click on the map sends the selected fighters back and forth. */
   patrol: { code: 'KeyP', label: 'P' },
+  /** M29: centres the camera on the latest attack alert (again: the one before). */
+  alertJump: { code: 'KeyZ', label: 'Z' },
 } as const;
 /**
  * Self-defence and attack-move (M26): the human's idle fighters look for a
@@ -100,6 +102,23 @@ export const CONTROL_GROUPS = { count: 9, doubleTapMs: 400 } as const;
 
 /** Select by type (M28): two select clicks on the same entity within this many ms pick every own one of its type on screen. */
 export const SELECTION = { doubleClickMs: 350 } as const;
+
+/**
+ * Attack alerts (M29, real time): the human's unit or building losing hp
+ * farther than `distanceTiles` from the camera centre raises one, unless one
+ * was raised within `zoneTiles` in the last `zoneCooldownMs`, or any in the
+ * last `minGapMs`. Its minimap ring pulses for `pingMs`; the jump key steps
+ * through the newest `history` alerts younger than `keepMs`.
+ */
+export const ALERTS = {
+  distanceTiles: 10,
+  zoneTiles: 12,
+  zoneCooldownMs: 20_000,
+  minGapMs: 3000,
+  pingMs: 4000,
+  history: 5,
+  keepMs: 60_000,
+} as const;
 
 /** Shift-placed sites a villager queues after its current build (M28). */
 export const BUILD_QUEUE = { max: 8 } as const;

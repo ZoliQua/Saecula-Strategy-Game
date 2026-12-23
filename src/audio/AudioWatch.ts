@@ -1,10 +1,4 @@
-import {
-  ATTACK_NOTICE_DISTANCE_TILES,
-  ATTACK_NOTICE_INTERVAL_MS,
-  BUILDING_DAMAGE_INTERVAL_MS,
-  COMBAT_MUSIC_RADIUS,
-  GATHER_SOUND_INTERVAL_MS,
-} from '../config/audio';
+import { BUILDING_DAMAGE_INTERVAL_MS, COMBAT_MUSIC_RADIUS, GATHER_SOUND_INTERVAL_MS } from '../config/audio';
 import type { Entity } from '../ecs/components';
 import type { EcsWorld } from '../ecs/world';
 import { gameEvents } from '../game/events';
@@ -54,7 +48,8 @@ function soundTile(e: Entity & { position: TileCoord }): TileCoord {
 /**
  * Game sounds from watching the ECS (it never writes it) and the game
  * events: shots and impacts, blows, damage, deaths, construction,
- * gathering, and the human's notifications. Positions are entity tiles;
+ * gathering, and the human's notifications (the "under attack" horn is
+ * AttackAlerts', M29). Positions are entity tiles;
  * the sink applies falloff and fog. `combatNear()` reports hp loss close
  * to the camera this frame (the combat music trigger, Task 9), and
  * `movingUnits()` the human's units on the move (the music's intensity).
@@ -71,7 +66,6 @@ export class AudioWatch {
   private readonly health: ReturnType<typeof queries>['health'];
   private readonly gatherers: ReturnType<typeof queries>['gatherers'];
   private readonly movers: ReturnType<typeof queries>['movers'];
-  private lastAttackNotice = -Infinity;
   private near = false;
   private moving = 0;
 
@@ -193,11 +187,6 @@ export class AudioWatch {
       }
     } else if (!this.hitByShot(e)) {
       this.sink.playSFX('sword_hit', 1, at);
-    }
-    const mine = this.humanId !== undefined && e.owner?.playerId === this.humanId;
-    if (mine && distance > ATTACK_NOTICE_DISTANCE_TILES && nowMs - this.lastAttackNotice >= ATTACK_NOTICE_INTERVAL_MS) {
-      this.lastAttackNotice = nowMs;
-      this.sink.playSFX('notification_attacked');
     }
   }
 
