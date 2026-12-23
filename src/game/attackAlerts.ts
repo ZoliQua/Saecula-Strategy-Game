@@ -2,6 +2,7 @@ import { ALERTS } from '../config/constants';
 import type { Entity } from '../ecs/components';
 import type { EcsWorld } from '../ecs/world';
 import type { TileCoord } from '../iso/coordinates';
+import { gameEvents } from './events';
 
 /** One attack alert: where (a building's footprint centre), when (real ms), and whether a building was hit. */
 export interface AttackAlert {
@@ -25,13 +26,18 @@ const distance = (a: TileCoord, b: TileCoord): number => Math.hypot(a.tx - b.tx,
  * for a loss farther than ALERTS.distanceTiles from the camera centre,
  * unless an alert was raised within ALERTS.zoneTiles in the last
  * ALERTS.zoneCooldownMs, or any alert in the last ALERTS.minGapMs. A
- * first sighting (a load, a new unit) is no attack, nor is healing.
+ * first sighting (a load, a new unit) is no attack, nor is healing, nor
+ * the human deleting its own building (`buildingDeleted`). The king is
+ * left to KingWatch (M19), which already warns of its every hurt.
  */
 export class AttackAlerts {
   private readonly hp = new Map<Entity, number>();
+  /** Every alert younger than ALERTS.zoneCooldownMs (the zone and gap rules). */
   private readonly raised: AttackAlert[] = [];
+  /** Buildings the human deleted since the last update: their hp drop is no attack. */
+  private readonly deleted = new Set<number>();
   private readonly health;
-  private readonly unsubscribe: () => void;
+  private readonly unsubscribe: Array<() => void>;
 
   constructor(
     world: EcsWorld,
@@ -40,12 +46,16 @@ export class AttackAlerts {
     private readonly onAlert: (alert: AttackAlert) => void,
   ) {
     this.health = world.with('health', 'position', 'owner');
-    this.unsubscribe = this.health.onEntityRemoved.subscribe((e) => this.hp.delete(e));
+    this.unsubscribe = [
+      this.health.onEntityRemoved.subscribe((e) => this.hp.delete(e)),
+      gameEvents.on('buildingDeleted', ({ entityId }) => void this.deleted.add(entityId)),
+    ];
   }
 
   /** Once a frame after the systems; `realNowMs` is real time (no alert while paused). */
   update(realNowMs: number): void {
     if (this.humanId === undefined) return;
+    while (this.raised[0] && realNowMs - this.raised[0].atMs >= ALERTS.zoneCooldownMs) this.raised.shift();
     let cam: TileCoord | null = null;
     for (const e of this.health) {
       if (e.owner.playerId !== this.humanId) {
@@ -56,14 +66,15 @@ export class AttackAlerts {
       const cur = e.health.current;
       this.hp.set(e, cur);
       if (prev === undefined || cur >= prev) continue;
+      if ((e.id !== undefined && this.deleted.has(e.id)) || e.unit?.unitType === 'king') continue;
       cam ??= this.camera();
       const at = alertTile(e);
       if (distance(at, cam) <= ALERTS.distanceTiles || !this.allowed(at, realNowMs)) continue;
       const alert: AttackAlert = { at, atMs: realNowMs, building: !!e.building };
       this.raised.push(alert);
-      if (this.raised.length > ALERTS.history) this.raised.shift();
       this.onAlert(alert);
     }
+    this.deleted.clear();
   }
 
   private allowed(at: TileCoord, nowMs: number): boolean {
@@ -73,7 +84,7 @@ export class AttackAlerts {
   }
 
   destroy(): void {
-    this.unsubscribe();
+    for (const off of this.unsubscribe.splice(0)) off();
   }
 }
 

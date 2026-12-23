@@ -300,8 +300,7 @@ export class SystemRunner {
       const key = settingsStore.getState().keys.alertJump.label;
       showHudNotice(alert.building ? hu.hud.attackedBuilding(key) : hu.hud.attackedUnits(key));
       audio().playSFX('notification_attacked');
-      // The minimap and the jump key read performance.now() time.
-      uiStore.getState().pushAlert({ ...alert, atMs: performance.now() });
+      uiStore.getState().pushAlert(alert);
     });
     audio().setMusicScene('game', options.seed);
     this.updateListener();
@@ -397,7 +396,8 @@ export class SystemRunner {
     this.combatFx.update();
     this.updateListener();
     this.audioWatch.update(time);
-    this.attackAlerts.update(time);
+    // performance.now(): the clock the minimap ring and the jump key read.
+    this.attackAlerts.update(performance.now());
     audio().feedMusic(this.humanAge(), this.audioWatch.combatNear(), this.audioWatch.movingUnits());
   }
 

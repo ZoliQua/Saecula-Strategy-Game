@@ -139,3 +139,34 @@ describe('alert cursor (M29)', () => {
     expect(c.next([...list, at(9, 1600)], 1700)?.at.tx).toBe(9);
   });
 });
+
+describe('attack alerts: not attacks (M29 review)', () => {
+  it('deleting an own building far away raises no alert; the king is left to KingWatch', async () => {
+    const { gameEvents } = await import('./events');
+    const { world, raised, alerts } = setup();
+    const h = house(world, 40, 40);
+    const king = world.add({ id: nextId++, position: { tx: 60, ty: 60 }, unit: { unitType: 'king' }, health: { current: 80, max: 80 }, owner: { playerId: HUMAN } } as Entity);
+    alerts.update(0);
+    h.health!.current = 0;
+    gameEvents.emit('buildingDeleted', { playerId: HUMAN, entityId: h.id!, buildingType: 'house' });
+    hit(king);
+    alerts.update(100);
+    expect(raised).toHaveLength(0);
+    alerts.destroy();
+  });
+
+  it('a zone stays quiet for zoneCooldownMs even after more than ALERTS.history other alerts', () => {
+    const { world, raised, alerts } = setup();
+    const units = Array.from({ length: ALERTS.history + 1 }, (_, i) => unit(world, 40 + i * 30, 200));
+    alerts.update(0);
+    units.forEach((u, i) => {
+      hit(u);
+      alerts.update(100 + i * ALERTS.minGapMs);
+    });
+    expect(raised).toHaveLength(units.length);
+    const first = units[0]!;
+    hit(first);
+    alerts.update(100 + units.length * ALERTS.minGapMs);
+    expect(raised).toHaveLength(units.length);
+  });
+});
