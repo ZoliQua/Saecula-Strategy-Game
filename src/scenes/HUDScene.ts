@@ -4,6 +4,7 @@ import type { FogOfWarData } from '../map/FogOfWarData';
 import type { MapData } from '../map/MapData';
 import { Hud } from '../ui/HUD';
 import { Minimap } from '../ui/Minimap';
+import { wireCommandHotkeys } from './game/commandHotkeys';
 
 const MINIMAP_CSS_SIZE = 204;
 
@@ -21,6 +22,7 @@ export class HUDScene extends Phaser.Scene {
 
   create(): void {
     this.hud = new Hud(this.textures);
+    wireCommandHotkeys(this, (code) => this.hud?.pressHotkey(code) ?? false);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud?.destroy();
       this.hud = null;

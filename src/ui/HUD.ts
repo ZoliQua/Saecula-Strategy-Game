@@ -179,6 +179,11 @@ export class Hud {
     this.minimapSlot.replaceChildren(minimap.canvas);
   }
 
+  /** A command panel hotkey (M30); false when no shown button holds it. */
+  pressHotkey(code: string): boolean {
+    return this.commands.pressHotkey(code);
+  }
+
   update(deltaMs: number): void {
     this.minimap?.update(deltaMs);
   }

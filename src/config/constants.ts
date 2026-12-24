@@ -73,6 +73,15 @@ export const DEFAULT_COMMAND_KEYS = {
   alertJump: { code: 'KeyZ', label: 'Z' },
 } as const;
 /**
+ * The command panel's hotkeys (M30), one per button in grid order. A button
+ * keeps its place's key; one the player bound to a command stays the
+ * command's and that button goes without. WASD, the command keys and Y/Z
+ * (swapped between QWERTY and QWERTZ) are left out.
+ */
+export const COMMAND_HOTKEYS: readonly string[] = [
+  'KeyE', 'KeyR', 'KeyF', 'KeyG', 'KeyC', 'KeyB', 'KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyN', 'KeyM',
+];
+/**
  * Self-defence and attack-move (M26): the human's idle fighters look for a
  * visible enemy unit within max(range, `radius`) tiles every `scanMs`; a
  * fight that drags them more than `leash` tiles from where it began is
