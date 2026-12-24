@@ -2797,6 +2797,28 @@ változatlanok. Mentési változás nincs (`schemaVersion` 20 marad).
   `Shift`+billentyűs ötös képzés, billentyű a kijelölés-panel gombjaira (törlés,
   állás, kirakodás, piac), billentyűzet-kiosztás felismerése (a felirat a betű).
 - Keret (10.): az M29 keretei (új textúra nincs).
+- **Állapot (2026-12-24):** kész. `src/ui/commandHotkeys.ts`
+  (`commandHotkeys`: helyhez kötött kiosztás, a parancshoz kötött betű helye
+  üres marad; `hotkeyLabel`), `src/scenes/game/commandHotkeys.ts`
+  (`wireCommandHotkeys`, a parancs-billentyűk közös őrén: `onKeyCodes` a
+  `KeyActions.ts`-ben), a `CommandPanel.pressHotkey` ugyanazt a tiltás-utat
+  futtatja, mint a kattintás; a billentyű-jel a gomb sarkában és a súgóban.
+  Claude döntései a független átnézés után: lenyomott egérgomb mellett
+  (húzott kijelölés, falhúzás) a billentyű nem hat, mert egy kattintás sem
+  szakíthatná félbe; a semmit nem csináló billentyűt (üres panel, a 14. gomb
+  után, ismétlés) a játék nem veszi el a böngészőtől; a parancshoz kötött
+  sorbeli betű a parancsé (a panel figyelője nem nyúl hozzá). A
+  `CommandPanel` DOM-része (a gomb és a jel) nem egységtesztelt (a
+  tesztkörnyezetben nincs DOM), ezt a böngészős próba fedi. Az AI-kód
+  érintetlen, a szimulációk változatlanul zöldek; a mentési séma 20 marad.
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés, valódi
+  billentyűvel): kijelölt falusinál a 16 gombból 14 kap jelet (E…M); az `E`
+  a ház, az `R` a farm lerakását indítja, a `Ctrl`+`F` nem hat, az `Esc` a
+  lerakást bontja és nem nyitja meg a szünetet; a kijelölt városházán az `E`
+  egy falusit tesz a sorba; a `Megállás` `E`-re kötése után a városháza első
+  gombja jel nélkül marad, és az `E` nem képez; kijelölés nélkül az `E` nem
+  hat; `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba
+  nélkül. A teljes tesztcsomag 4726 teszt.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

@@ -331,8 +331,8 @@
 }
 .cmd-key {
   position: absolute; top: 3px; left: 4px; min-width: 13px; padding: 0 3px; border-radius: 4px;
-  font: 600 10px/14px var(--font-ui, Inter, sans-serif); color: var(--ink-2, #e8dcc8); text-align: center;
-  background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); pointer-events: none;
+  font: 700 11px/15px var(--font-ui, Inter, sans-serif); color: #fff3df; text-align: center; z-index: 1;
+  background: rgba(14, 10, 6, 0.78); box-shadow: inset 0 0 0 1px rgba(245, 168, 87, 0.55); pointer-events: none;
 }
 .tip-key { margin-left: 6px; color: var(--amber, #f5a857); font-weight: 600; }
 .cmd img { width: 84%; height: 84%; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }

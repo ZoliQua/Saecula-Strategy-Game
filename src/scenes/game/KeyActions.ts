@@ -49,19 +49,24 @@ export function onKeyAction(
 ): () => void {
   const store = options.store ?? settingsStore;
   const second = secondaryCode(action);
-  return onKeyCodes(scene, (code) => code === store.getState().keys[action].code || code === second, handler, options);
+  // Wrapped: a command key is always taken, whatever its handler returns.
+  const always = (e: KeyboardEvent): void => {
+    handler(e);
+  };
+  return onKeyCodes(scene, (code) => code === store.getState().keys[action].code || code === second, always, options);
 }
 
 /**
  * onKeyAction's guard for any key `accept` takes (read at each press): the
  * same skips (typing, Ctrl / Cmd / Alt, already handled, modal card, paused
- * scene), the same preventDefault, unwired on shutdown or by the returned
- * function. The command panel's hotkeys (M30) listen through it.
+ * scene), the same preventDefault (skipped when `handler` returns false:
+ * it did nothing), unwired on shutdown or by the returned function. The
+ * command panel's hotkeys (M30) listen through it.
  */
 export function onKeyCodes(
   scene: KeyActionHost,
   accept: (code: string) => boolean,
-  handler: (event: KeyboardEvent) => void,
+  handler: (event: KeyboardEvent) => boolean | void,
   options: KeyActionOptions = {},
 ): () => void {
   const target = options.target ?? window;
@@ -71,8 +76,7 @@ export function onKeyCodes(
     if (!accept(e.code)) return;
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
     if (!scene.sys.isActive() || modalOpen()) return;
-    e.preventDefault();
-    handler(e);
+    if (handler(e) !== false) e.preventDefault();
   };
   target.addEventListener('keydown', onKeyDown);
   let wired = true;

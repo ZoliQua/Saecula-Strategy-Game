@@ -135,6 +135,7 @@ npm run dev        # → http://localhost:5173
 | Select all of a type on screen | Double click an own unit or building (`Shift`: add) |
 | Queue buildings | `Shift` + click while placing; the build tool stays |
 | Jump to the latest attack alert | `Z` (again: the earlier ones) |
+| Command panel button (build, train, research) | `E` `R` `F` `G` `C` `B` `U` `I` `O` `J` `K` `L` `N` `M` (by position) |
 | Pause menu | `Esc` |
 
 All of these except `Esc`, the arrow keys, the group digits and `Shift` for waypoints can be changed under
@@ -185,6 +186,7 @@ each version contains.
 | M27 | Combat stances, patrol | 🔧 unreleased |
 | M28 | Select by type, build queue | 🔧 unreleased |
 | M29 | Attack alerts, minimap ring, jump to alert | 🔧 unreleased |
+| M30 | Command panel hotkeys | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

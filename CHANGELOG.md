@@ -23,6 +23,10 @@ raises the patch version.
 - **Map marks:** waypoint, attack-move, patrol and rally marks now each draw
   at their own tile's depth, so a far mark no longer shows in front of a
   nearer building.
+- **Command panel hotkeys:** each build, train and research button shows a
+  key in its corner (`E`, `R`, `F`, `G`, `C`, `B`, `U`, `I`, `O`, `J`, `K`, `L`,
+  `N`, `M`, by position). Pressing it does exactly what a click does, with the
+  same warnings. A key you bound to a command stays that command's.
 - **Attack alerts:** when one of your units or buildings is hit away from the
   camera, a notice says so, the alert horn sounds and a red ring pulses on the
   minimap at the spot. Two fronts give two alerts; one fight does not repeat
