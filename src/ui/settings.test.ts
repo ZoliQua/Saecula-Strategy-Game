@@ -257,6 +257,19 @@ describe('settings: stored key maps (fix round 1)', () => {
     expect(validBindings(t.keys)).toBe(true);
   });
 
+  it('an M30 blob without speed keeps its keys and gives speed its default (M31)', () => {
+    const { speed: _s, ...m30Keys } = DEFAULT_KEYS;
+    void _s;
+    const s = loadSettings(memory(JSON.stringify({ keys: m30Keys })));
+    expect(s.keys.speed).toEqual({ code: 'Comma', label: ',' });
+    expect(validBindings(s.keys)).toBe(true);
+    const onComma = { ...m30Keys, home: { code: 'Comma', label: ',' } };
+    const t = loadSettings(memory(JSON.stringify({ keys: onComma })));
+    expect(t.keys.home.code).toBe('Comma');
+    expect(t.keys.speed).toEqual(DEFAULT_KEYS.home);
+    expect(validBindings(t.keys)).toBe(true);
+  });
+
   it('a partial blob whose given codes take several defaults still fills every action', () => {
     const s = loadSettings(memory(JSON.stringify({ keys: { panUp: { code: 'KeyH', label: 'H' }, panDown: { code: 'KeyT', label: 'T' } } })));
     expect(validBindings(s.keys)).toBe(true);

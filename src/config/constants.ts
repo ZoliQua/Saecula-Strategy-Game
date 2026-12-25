@@ -71,6 +71,8 @@ export const DEFAULT_COMMAND_KEYS = {
   patrol: { code: 'KeyP', label: 'P' },
   /** M29: centres the camera on the latest attack alert (again: the one before). */
   alertJump: { code: 'KeyZ', label: 'Z' },
+  /** M31: steps the match speed (1× → 1,5× → 2× → 1×). */
+  speed: { code: 'Comma', label: ',' },
 } as const;
 /**
  * The command panel's hotkeys (M30), one per button in grid order. A button

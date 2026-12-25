@@ -287,6 +287,9 @@ export const hu = {
     attackedBuilding: (key: string) => `Támadás éri egy épületedet! (${key}: odaugrás)`,
     /** The alert jump key (M29) found no recent alert. */
     noRecentAlert: 'Nincs friss riasztás',
+    /** M31: after a speed change. */
+    speedChanged: (label: string) => `Sebesség: ${label}`,
+    speedTip: (key: string) => `Játéksebesség · kattintás vagy ${key}: a következő`,
     /** The attack-move key (M26) armed: the next click on the map sends the fighters. */
     attackMoveArmed: 'Támadó mozgás: kattints a térképen a célra (jobb klikk vagy Esc: mégse)',
     /** The patrol key (M27) armed: the next click on the map sets the far end. */
@@ -842,6 +845,7 @@ export const hu = {
       stop: 'Megállás',
       patrol: 'Őrjárat',
       alertJump: 'Ugrás a riasztásra',
+      speed: 'Sebesség',
     },
     keyGroups: { camera: 'Kamera', commands: 'Parancsok' },
     /** The command gesture: which modifier turns a left click into a command. */

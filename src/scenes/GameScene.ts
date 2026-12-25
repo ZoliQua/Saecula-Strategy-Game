@@ -40,7 +40,8 @@ import { CampaignRunner } from './game/CampaignRunner';
 import type { SaveData } from '../save/schema';
 import { liveMatchState, MatchSave, type SaveOutcome } from './game/MatchSave';
 import { MatchRecorder } from './game/MatchRecorder';
-import { gameDelta } from './game/gameClock';
+import { gameDelta, nextSpeed } from './game/gameClock';
+import { showHudNotice } from '../ui/HUD';
 import { applyRestoredView, cameraView, type LoadRequest } from './game/MatchRestore';
 import { prepareMatch, runnerFor, startFromSlot, type MatchStart, type MenuReturn } from './game/MatchStart';
 import type { GameOverData } from './GameOverScene';
@@ -107,6 +108,7 @@ export class GameScene extends Phaser.Scene {
     if (!prepared.ok) return this.backToMenu(prepared.back);
     const { start, art } = prepared.match;
     ({ setup: this.setup, matchId: this.matchId } = prepared.match);
+    uiStore.getState().setGameSpeed(this.setup.speed);
     this.players = prepared.match.players;
     uiStore.getState().setCiv(this.players.human()?.civ ?? DEFAULT_CIV);
     // Only once the match will run (the menu keeps player 1's colour): each civ's bases in its base owner's colour.
@@ -309,6 +311,11 @@ export class GameScene extends Phaser.Scene {
           }
           this.world.addComponent(ship, 'unloadIntent', { target: { tx: ship.position.tx, ty: ship.position.ty } });
         }
+      } else if (cmd.type === 'cycle-speed') {
+        // M31: the match runs on at the next speed; a save keeps it (setup.speed), the match log its start.
+        this.setup = { ...this.setup, speed: nextSpeed(this.setup.speed) };
+        uiStore.getState().setGameSpeed(this.setup.speed);
+        showHudNotice(hu.hud.speedChanged(hu.setup.speedLabel(this.setup.speed)), 'ok');
       } else if (cmd.type === 'set-stance') {
         if (human) setStance(this.world, this.runner.selection.getAllSelected(), human.id, cmd.stance);
       } else if (cmd.type === 'cancel-queue') {

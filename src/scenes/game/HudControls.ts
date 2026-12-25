@@ -11,6 +11,7 @@ import { wireControlGroups } from './ControlGroups';
 import { nextHome } from './homeTargets';
 import { wireIdleVillager } from './idleVillager';
 import { onKeyAction } from './KeyActions';
+import { wireSpeedKey } from './speedKey';
 
 export interface HudControlDeps {
   readonly world: EcsWorld;
@@ -25,7 +26,7 @@ export interface HudControlDeps {
  * minimap's ± zoom one notch, a villager row selects those villagers, and
  * the `scorePanel` / `villagerPanel` keys fold and switch the side panel;
  * M25: the control groups (Ctrl / Shift / digit) and the idle villager key;
- * M29: the attack alert jump key.
+ * M29: the attack alert jump key; M31: the match speed key.
  * Unwired on scene shutdown.
  */
 export function wireHudControls(scene: Phaser.Scene, d: HudControlDeps): void {
@@ -58,5 +59,6 @@ export function wireHudControls(scene: Phaser.Scene, d: HudControlDeps): void {
   wireControlGroups(scene, { world: d.world, selection: d.selection, camera: d.camera, humanId: d.humanId, onRecall: selectSound });
   wireIdleVillager(scene, { world: d.world, selection: d.selection, camera: d.camera, humanId: d.humanId, onSelect: selectSound });
   wireAlertJump(scene, { camera: d.camera });
+  wireSpeedKey(scene);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, offCommands);
 }

@@ -146,6 +146,8 @@ export interface UiState {
   wallPreview: { segments: number; wood: number } | null;
   /** In-game clock for the HUD (display only). */
   gameTimeMs: number;
+  /** The match's current speed (M31), for the HUD chip (display only). */
+  gameSpeed: number;
   /** Running Wonder countdowns, soonest first (empty in conquest-only matches). */
   wonders: readonly WonderClockInfo[];
   /** The time-victory clock (null: the match has no time limit). */
@@ -183,6 +185,7 @@ export interface UiActions {
   setPlacementBuilding: (type: BuildingType | null) => void;
   setWallPreview: (preview: { segments: number; wood: number } | null) => void;
   setGameTime: (ms: number) => void;
+  setGameSpeed: (speed: number) => void;
   setWonders: (wonders: readonly WonderClockInfo[]) => void;
   setTimeLimit: (info: TimeLimitInfo | null) => void;
   setHill: (info: HillClocksInfo | null) => void;
@@ -216,6 +219,7 @@ const INITIAL: UiState = {
   placementBuilding: null,
   wallPreview: null,
   gameTimeMs: 0,
+  gameSpeed: 1,
   wonders: [],
   timeLimit: null,
   hill: null,
@@ -252,6 +256,7 @@ export function createUiStore(): StoreApi<UiStore> {
     setPlacementBuilding: (type) => set({ placementBuilding: type, wallPreview: null }),
     setWallPreview: (preview) => set({ wallPreview: preview }),
     setGameTime: (ms) => set({ gameTimeMs: ms }),
+    setGameSpeed: (speed) => set({ gameSpeed: speed }),
     setWonders: (wonders) => set({ wonders }),
     setTimeLimit: (timeLimit) => set({ timeLimit }),
     setHill: (hill) => set({ hill }),
@@ -285,6 +290,7 @@ export function resetUiStore(store: StoreApi<UiStore> = uiStore, resources: Read
     placementBuilding: null,
     wallPreview: null,
     gameTimeMs: 0,
+    gameSpeed: 1,
     wonders: [],
     timeLimit: null,
     hill: null,

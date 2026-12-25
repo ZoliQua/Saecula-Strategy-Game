@@ -28,6 +28,8 @@ export type GameCommand =
   | { type: 'unload-transport'; unitId: number }
   /** Set the stance of the human's selected own fighters (M27). */
   | { type: 'set-stance'; stance: Stance }
+  /** M31: the HUD speed chip or the `speed` key: the next match speed. */
+  | { type: 'cycle-speed' }
   /** Buy or sell one lot of food or wood at the human's market (M17). */
   | { type: 'market-buy' | 'market-sell'; marketId: number; resource: MarketResource };
 
