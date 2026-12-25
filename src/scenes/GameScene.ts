@@ -312,6 +312,8 @@ export class GameScene extends Phaser.Scene {
           this.world.addComponent(ship, 'unloadIntent', { target: { tx: ship.position.tx, ty: ship.position.ty } });
         }
       } else if (cmd.type === 'cycle-speed') {
+        // A finished or frozen match has no speed to change (the chip may still be on screen).
+        if (this.gameOverTriggered || this.contextLost) return;
         // M31: the match runs on at the next speed; a save keeps it (setup.speed), the match log its start.
         this.setup = { ...this.setup, speed: nextSpeed(this.setup.speed) };
         uiStore.getState().setGameSpeed(this.setup.speed);

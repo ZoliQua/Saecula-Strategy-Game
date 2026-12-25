@@ -12,6 +12,10 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Játéksebesség meccs közben:** a `,` billentyű (átállítható) vagy az óra
+  melletti új sebesség-jelvényre kattintás a sebességet 1× → 1,5× → 2× → 1×
+  lépteti, értesítéssel. A mentés a pillanatnyi sebességet tartja meg, a
+  játéknapló az indulót.
 - **Típus szerinti kijelölés:** dupla klikk egy saját egységre a képernyőn
   látható összes azonos típusú egységet jelöli ki; saját épületre az összes
   azonos típusú épületet. `Shift`-tel a meglévő kijelöléshez adja őket.
