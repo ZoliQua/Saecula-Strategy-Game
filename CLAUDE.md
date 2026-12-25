@@ -2870,6 +2870,39 @@ része: sebesség váltása meccs közben” pontja ennyiben módosul.
   tartott billentyű és a `Ctrl`+`,` nem hat, a szünet menü alatt sem;
   `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
 
+### M32 — Kezelhetőség IX: ötös képzés és a sor visszavonása
+Ág: `feat/M32-train-batch` (az M31 ágára épül, amíg a PR #34 és #35 nincs
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-12-én „A további
+tervekkel… lényeg az, hogy a projekt menjen előre”-vel a következő lépést
+kérte; a scope Claude döntése (az M30 „Nem része: `Shift`+billentyűs ötös
+képzés” pontja, és a sor egyenkénti visszavonásának párja), a tulajdonos
+felülírhatja. Az AI nem használja, így az AI-meccsek, a szimulációk és a
+körmérkőzés bitre változatlanok. Mentési változás nincs (`schemaVersion` 20
+marad).
+- **Ötös képzés** (Claude döntése): a képző gomb `Shift` + kattintása, illetve
+  `Shift` + a gomb gyorsbillentyűje (M30) egy helyett `TRAIN_BATCH.size` (5)
+  egységet tesz a sorba, egyenként, ugyanazzal a szabállyal, mintha a játékos
+  ötször kattintott volna: a sor megtelése, a nyersanyag vagy a népesség
+  elfogyása az első hiányzónál megállítja, a már sorba tett egységek maradnak.
+  Ha egy sem fér a sorba, a mai tiltó értesítés jön; ha kevesebb, mint
+  amennyit kért, egy magyar értesítés mondja meg, hányat tett a sorba és miért
+  állt meg. Az építés- és kutatógombokon a `Shift` nem változtat (az építési
+  sor `Shift`-es lerakása, M28, változatlan).
+- **A sor visszavonása** (Claude döntése): a kijelölés-panel képzési során egy
+  elemre `Shift` + kattintás az egész sort visszavonja, a teljes árat
+  visszaadva (a sima kattintás továbbra is egy elemet von vissza).
+- **Súgó:** a képző gomb súgója és a sor címe megnevezi a `Shift`-es
+  változatot; a beállítások fix billentyű-sora is. Minden szöveg a `hu.ts`-ben,
+  a szám (`TRAIN_BATCH`) a `constants.ts`-ben.
+- **Tesztek:** a többes sorba tétel (öt fér; a sor, a nyersanyag és a népesség
+  megállítja, a már sorba tettek maradnak, az első hiány oka); csak a saját
+  épületre hat; a sor teljes visszavonása (a teljes ár visszajár, idegen épület
+  sora nem); a billentyű `Shift`-tel ötöt, anélkül egyet kér; a szimulációk
+  változatlanok.
+- Nem része: végtelen képzés, átállítható darabszám, `Shift` az építés- és
+  kutatógombokon, `Ctrl`-os változat, az AI képzése.
+- Keret (10.): az M31 keretei (új textúra nincs).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
