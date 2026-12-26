@@ -195,6 +195,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M33 | Az irányítás áttekintése a szünet menüben | 🔧 kiadatlan |
 | M34 | Képzés több kijelölt épületből | 🔧 kiadatlan |
 | M35 | Tétlen katonák, a falusiak önvédelme | 🔧 kiadatlan |
+| M36 | Városharang: a falusiak menedéke a városházán | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.

@@ -1,5 +1,6 @@
 import { setStance } from '../game/engage';
 import { clearUnitOrders } from '../ecs/orders';
+import { isShelter, releaseShelter, ringBell } from '../game/bell';
 import { buildingHpMultiplier } from '../game/modifiers';
 import Phaser from 'phaser';
 import { DEFAULT_CIV } from '../config/civs';
@@ -315,6 +316,17 @@ export class GameScene extends Phaser.Scene {
             ship.movable.progress = 0;
           }
           this.world.addComponent(ship, 'unloadIntent', { target: { tx: ship.position.tx, ty: ship.position.ty } });
+        }
+      } else if (cmd.type === 'ring-bell' || cmd.type === 'all-clear') {
+        // The town bell (M36): the human's own finished town centre only.
+        const tc = find(cmd.buildingId);
+        if (human && isShelter(tc, human.id)) {
+          if (cmd.type === 'ring-bell') {
+            const { sent, full } = ringBell(this.world, tc, human.id);
+            showHudNotice(sent > 0 ? hu.hud.bellRung(sent, full) : full > 0 ? hu.hud.bellNoRoom : hu.hud.bellNobody, sent > 0 ? 'ok' : 'alert');
+          } else {
+            showHudNotice(hu.hud.allClearDone(releaseShelter(this.world, this.mapData, tc, true)), 'ok');
+          }
         }
       } else if (cmd.type === 'cycle-speed') {
         // A finished or frozen match has no speed to change (the chip may still be on screen).

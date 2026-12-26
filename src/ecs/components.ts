@@ -25,6 +25,9 @@ export interface UnitTag {
   readonly unitType: UnitType;
 }
 
+/** The work a sheltering villager goes back to on the all-clear (M36): its gather node, build site or repair target. */
+export type ShelterResume = { kind: 'gather'; nodeId: number } | { kind: 'build'; siteId: number } | { kind: 'repair'; targetId: number };
+
 /** A unit carried in a transport (M14): its id and components, never a sprite or a cargo of its own. */
 export type CargoUnit = Omit<Entity, 'sprite' | 'cargo'>;
 
@@ -121,6 +124,12 @@ export interface Entity {
   patrol?: { a: TileCoord; b: TileCoord };
   /** Sites a villager builds after its current one (M28): ids, oldest first; the human's Shift placements. */
   buildQueue?: number[];
+  /**
+   * A villager answering the town bell (M36): the own town centre it heads for
+   * (or shelters in, kept in that building's cargo) and the work it resumes on
+   * the all-clear (null: none, it stands idle).
+   */
+  shelter?: { buildingId: number; resume: ShelterResume | null };
   /** Research in progress on this building (one at a time). */
   research?: { techId: TechId; elapsed: number; totalTime: number };
   owner?: { playerId: number };
@@ -152,7 +161,8 @@ export interface Entity {
   unloadIntent?: { target: TileCoord };
   /**
    * A transport's cargo (M14): the boarded units, whole, out of the world
-   * (not drawn, not fighting, not healed) until they are put ashore.
+   * (not drawn, not fighting, not healed) until they are put ashore; a town
+   * centre's sheltering villagers (M36) the same way, until the all-clear.
    */
   cargo?: { units: CargoUnit[] };
   /** A monk's conversion order (M11): channel time so far, restarted when the target escapes. */

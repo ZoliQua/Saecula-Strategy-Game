@@ -19,7 +19,8 @@ export function activityOf(v: Entity, nodes: ReadonlyMap<number, Entity>): Villa
   const task = villagerTask(v, nodes);
   if (task !== 'idle') return task;
   const moving = !!v.moveIntent || (v.movable?.path.length ?? 0) > 0;
-  return moving || v.attackIntent ? 'other' : 'idle';
+  // On its way to shelter (M36): busy, not idle.
+  return moving || v.attackIntent || v.shelter ? 'other' : 'idle';
 }
 
 /** `playerId`'s living villagers by activity. */

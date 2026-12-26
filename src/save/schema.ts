@@ -66,9 +66,10 @@ import {
  * v18 (M26): the human's attack-move (attackMove), queued waypoints (waypoints) and self-picked fight (engage).
  * v19 (M27): a fighter's stance (stance) and patrol (patrol).
  * v20 (M28): a villager's queued building sites (buildQueue).
+ * v21 (M36): a villager answering the town bell (shelter); a town centre's cargo holds the sheltering villagers.
  */
 
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 21;
 
 const nonNeg = num.nonnegative();
 /** Record keys are player or team ids in decimal. */
@@ -123,6 +124,19 @@ const COMPONENT_SHAPE = {
     stance: z.enum(['defensive', 'standGround']).optional(),
     patrol: z.object({ a: tile, b: tile }).strict().optional(),
     buildQueue: z.array(z.number().int().nonnegative()).max(BUILD_QUEUE.max).optional(),
+    shelter: z
+      .object({
+        buildingId: int,
+        resume: z
+          .discriminatedUnion('kind', [
+            z.object({ kind: z.literal('gather'), nodeId: int }).strict(),
+            z.object({ kind: z.literal('build'), siteId: int }).strict(),
+            z.object({ kind: z.literal('repair'), targetId: int }).strict(),
+          ])
+          .nullable(),
+      })
+      .strict()
+      .optional(),
     research: z.object({ techId, elapsed: num, totalTime: num }).strict().optional(),
     owner: z.object({ playerId: int }).strict().optional(),
     populationCost: z.object({ amount: num }).strict().optional(),

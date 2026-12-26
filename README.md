@@ -196,6 +196,7 @@ each version contains.
 | M33 | Controls overview in the pause menu | 🔧 unreleased |
 | M34 | Training spread over selected buildings | 🔧 unreleased |
 | M35 | Idle fighters key, villagers' self-defence | 🔧 unreleased |
+| M36 | Town bell: villagers shelter in the town centre | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

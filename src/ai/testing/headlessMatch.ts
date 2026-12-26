@@ -59,6 +59,7 @@ import { applyDifficulty } from '../createStrategy';
 import { buildMatchAIs } from '../matchAIs';
 import { aiModeContext } from '../modeContext';
 import { TransportSystem } from '../../ecs/systems/TransportSystem';
+import { BellSystem } from '../../ecs/systems/BellSystem';
 import { treatyActive, type TreatyGate } from '../../game/treaty';
 import { chooseEnemyPlayer, freeForAllMode, freeForAllTargets } from '../targetPlayer';
 
@@ -299,6 +300,8 @@ function assemble(parts: MatchParts): HeadlessMatch {
   // Game time for hit buildings (M18: no repair under fire), like the live runner.
   const gameNow = (): number => now;
   const systems = {
+    // The town bell (M36): only the human rings it, so it never acts in an AI-only match.
+    bell: new BellSystem(world, map, paths),
     pathfinding: new PathfindingSystem(world, map, paths),
     gathering: new GatheringSystem(world, map, players, paths),
     trade: new TradeSystem(world, map, players, paths),
@@ -335,6 +338,7 @@ function assemble(parts: MatchParts): HeadlessMatch {
     now += dt;
     paths.reset(dt);
     systems.landmarks.update(dt);
+    systems.bell.update();
     systems.pathfinding.update();
     systems.gathering.update(dt);
     systems.trade.update(dt);

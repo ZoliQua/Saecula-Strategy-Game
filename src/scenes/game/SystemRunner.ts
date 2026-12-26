@@ -69,6 +69,7 @@ import type { AgeId, CivId } from '../../types';
 import type { CameraController } from '../systems/CameraController';
 import { evictionTimer } from './artLoadPlan';
 import { TransportSystem } from '../../ecs/systems/TransportSystem';
+import { BellSystem } from '../../ecs/systems/BellSystem';
 import { chooseEnemyPlayer, freeForAllTargets } from '../../ai/targetPlayer';
 import { treatyClockFor, type TreatyClock, type TreatyGate } from '../../game/treaty';
 
@@ -124,6 +125,7 @@ export class SystemRunner {
   private readonly engage: EngageSystem | null;
   private readonly monks: MonkSystem;
   private readonly transports: TransportSystem;
+  private readonly bell: BellSystem;
   private readonly towers: TowerCombatSystem;
   private readonly projectiles: ProjectileSystem;
   private readonly projectileRender: ProjectileRenderSystem;
@@ -205,6 +207,7 @@ export class SystemRunner {
     this.pathfinding = new PathfindingSystem(world, mapData, this.paths);
     this.movement = new MovementSystem(world, players, mapData);
     this.transports = new TransportSystem(world, mapData);
+    this.bell = new BellSystem(world, mapData, this.paths);
     this.gathering = new GatheringSystem(world, mapData, players, this.paths);
     this.trade = new TradeSystem(world, mapData, players, this.paths);
     this.landmarks = new LandmarkSystem(world, players);
@@ -350,6 +353,7 @@ export class SystemRunner {
     // First: every later system sees this tick's landmark state (M17).
     this.landmarks.update(delta);
     this.engage?.update(delta);
+    this.bell.update();
     this.pathfinding.update();
     this.gathering.update(delta);
     this.trade.update(delta);

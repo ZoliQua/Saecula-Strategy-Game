@@ -12,6 +12,12 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Városharang:** a kijelölt saját, kész városháza „Harang” gombjára a
+  20 mezőn belüli falusiak abbahagyják a munkát, és a legközelebbi városházába
+  menekülnek, ahol van hely (városházánként 10). Amíg bent vannak, a városháza
+  nyilakat lő, minden két falusival erősebbet. A „Vége a riadónak” kiengedi
+  őket, és folytatják, amit abbahagytak. Az elesett városháza élve kiengedi a
+  falusiakat. A mentés sémája 21; a régi mentések ugyanúgy betöltődnek.
 - **Tétlen katonák és a falusiak önvédelme:** a tétlen falusi billentyű
   (alapból `.`) `Shift`-tel a következő tétlen katonát (hajót is) jelöli ki, és
   odaviszi a kamerát. A tétlen falusi visszaüt, ha ellenséges egység lép

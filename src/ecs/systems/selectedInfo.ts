@@ -44,7 +44,8 @@ export function infoKey(info: SelectedEntityInfo | null): string {
     const cp = info.constructionProgress === undefined ? '-' : Math.round(info.constructionProgress * 100);
     const rs = info.research ? `${info.research.techId}@${Math.round(info.research.progress * 100)}` : '-';
     const last = info.lastTownCenter ? 'L' : '-';
-    return `b:${info.id}:${info.ownerId}:${info.civ}:${info.textureKey ?? '-'}:${info.hp.current}/${info.hp.max}:${cp}:${tr}:${q}:${rs}:${last}${info.ally ? ':A' : ''}`;
+    const sh = info.shelter ? `:S${info.shelter.inside}/${info.shelter.heading}` : '';
+    return `b:${info.id}:${info.ownerId}:${info.civ}:${info.textureKey ?? '-'}:${info.hp.current}/${info.hp.max}:${cp}:${tr}:${q}:${rs}:${last}${sh}${info.ally ? ':A' : ''}`;
   }
   return `r:${info.id}:${info.amount}/${info.maxAmount}`;
 }

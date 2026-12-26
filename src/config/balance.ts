@@ -465,6 +465,26 @@ export const LANDMARK = {
   marketRate: { feeMul: 0.5, stepMul: 0.6 },
 } as const;
 
+/**
+ * The town bell (M36): the human's villagers near a town centre take shelter in
+ * the nearest own finished town centre with room; one with anyone inside shoots
+ * like a tower (range from the footprint centre), harder the more are inside.
+ * While occupied it also sees `sight` tiles (the villagers inside reveal
+ * nothing, and a town centre's own sight is shorter than its range).
+ */
+export const BELL = {
+  /** Villagers this many tiles (Chebyshev) from the ringing town centre's footprint answer the bell. */
+  radius: 20,
+  /** Villagers one town centre shelters (inside and on their way together). */
+  capacity: 10,
+  /** Pierce damage of a sheltering town centre's arrow: pierceBase + floor(inside / pierceEvery). */
+  pierceBase: 2,
+  pierceEvery: 2,
+  /** Range from the footprint centre (a fort: 7). */
+  range: 6,
+  cooldownMs: TOWER_COOLDOWN_MS, sight: 8,
+} as const;
+
 /** How long a finished Wonder must stand for its owner to win (Wonder victory, CLAUDE.md §4.8). */
 export const WONDER_HOLD_MS = 600_000;
 
