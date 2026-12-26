@@ -136,6 +136,8 @@ npm run dev        # → http://localhost:5173
 | Queue buildings | `Shift` + click while placing; the build tool stays |
 | Jump to the latest attack alert | `Z` (again: the earlier ones) |
 | Next match speed (1× → 1.5× → 2×) | `,` or click the speed chip by the clock |
+| Train 5 at once | `Shift` + click a train button (or `Shift` + its key) |
+| Cancel the whole training queue | `Shift` + click a queue item |
 | Command panel button (build, train, research) | `E` `R` `F` `G` `C` `B` `U` `I` `O` `J` `K` `L` `N` `M` (by position) |
 | Pause menu | `Esc` |
 
@@ -189,6 +191,7 @@ each version contains.
 | M29 | Attack alerts, minimap ring, jump to alert | 🔧 unreleased |
 | M30 | Command panel hotkeys | 🔧 unreleased |
 | M31 | Match speed during play | 🔧 unreleased |
+| M32 | Batch training, clear the queue | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

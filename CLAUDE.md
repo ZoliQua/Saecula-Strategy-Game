@@ -2902,6 +2902,25 @@ marad).
 - Nem része: végtelen képzés, átállítható darabszám, `Shift` az építés- és
   kutatógombokon, `Ctrl`-os változat, az AI képzése.
 - Keret (10.): az M31 keretei (új textúra nincs).
+- **Állapot (2026-12-26):** kész. `queueUnits` és `cancelAllQueued`
+  (`src/ecs/queueUnit.ts`), a `queue-unit` parancs `count` mezője és az új
+  `cancel-queue-all` parancs (a `GameScene` csak a saját épületre hajtja
+  végre), az értesítés szövege `src/scenes/game/trainBatch.ts`
+  (`batchNotice`); a `CommandPanel` a `Shift`-et a kattintásból és a
+  billentyűből (`wireCommandHotkeys` továbbadja) a képző gomb `batch`-ére
+  irányítja, az építés- és kutatógombnak nincs ilyen. A népesség-ellenőrzés
+  ugyanaz, mint öt gyors kattintásnál (a sorban álló egység nem számít bele,
+  a képzés végén a meglévő szabály dönt). Az AI-kód érintetlen, a szimulációk
+  változatlanul zöldek; a mentési séma 20 marad; a teljes tesztcsomag 4743
+  teszt. Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés,
+  valódi billentyű- és egéreseményekkel): a kijelölt városházán a `Shift`+`E`
+  öt falusit tesz a sorba (5 × 50 étel), a súgó „Shift: 5 egység” sort mutat;
+  a sor egy elemére sima kattintás egyet von vissza, `Shift`+kattintás az
+  egészet, teljes visszatérítéssel; a sima `E` egyet képez; két egységnyi
+  nyersanyaggal a `Shift`+kattintás kettőt tesz a sorba, és „2 egység került
+  a sorba — nincs elég nyersanyag” értesítést ad; `smoke:input` 5/5; a build
+  JS-csomagja 0,84 MB gzip; konzolhiba nélkül. A független átnézés fontos
+  hibát nem talált.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

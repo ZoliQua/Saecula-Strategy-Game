@@ -12,6 +12,11 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Ötös képzés:** a képző gombra `Shift` + kattintás (vagy `Shift` + a
+  billentyűje) öt egységet tesz a sorba, mintha ötször kattintanál; ha közben
+  a sor, a nyersanyag vagy a népesség elfogy, egy értesítés mondja meg, hány
+  került be és miért. A sor egy elemére `Shift` + kattintás az egész sort
+  visszavonja, teljes visszatérítéssel.
 - **Játéksebesség meccs közben:** a `,` billentyű (átállítható) vagy az óra
   melletti új sebesség-jelvényre kattintás a sebességet 1× → 1,5× → 2× → 1×
   lépteti, értesítéssel. A mentés a pillanatnyi sebességet tartja meg, a

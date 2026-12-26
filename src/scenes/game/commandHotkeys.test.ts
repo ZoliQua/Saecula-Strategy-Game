@@ -48,7 +48,7 @@ describe('command hotkey wiring (M30)', () => {
     expect(t.shifts).toEqual([false, true]);
   });
 
-  it('Shift changes nothing; Ctrl, Cmd, Alt, typing, a handled key and repeats are skipped', () => {
+  it('Shift is no block (it rides along); Ctrl, Cmd, Alt, typing, a handled key and repeats are skipped', () => {
     const t = setup();
     t.press('KeyR', { shiftKey: true });
     t.press('KeyR', { ctrlKey: true });

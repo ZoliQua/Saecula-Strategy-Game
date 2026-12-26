@@ -12,6 +12,10 @@ raises the patch version.
 
 ### Added
 
+- **Batch training:** `Shift` + click on a train button (or `Shift` + its
+  hotkey) queues five units, as five clicks would; if the queue, stock or
+  population runs out part-way, a notice says how many went in and why.
+  `Shift` + click on a queue item cancels the whole queue with a full refund.
 - **Match speed during play:** the `,` key (rebindable) or a click on the new
   speed chip beside the clock steps the match speed 1× → 1.5× → 2× → 1×, with
   a notice. A save keeps the current speed; the match log keeps the speed the

@@ -135,6 +135,8 @@ npm run dev        # → http://localhost:5173
 | Építési sor | `Shift` + kattintás lerakáskor; az építési mód aktív marad |
 | Ugrás a legutóbbi támadás-riasztásra | `Z` (újra: a korábbiak) |
 | Következő játéksebesség (1× → 1,5× → 2×) | `,` vagy kattintás az óra melletti jelvényre |
+| Öt egység képzése egyszerre | `Shift` + kattintás a képző gombra (vagy `Shift` + a billentyűje) |
+| A teljes képzési sor visszavonása | `Shift` + kattintás a sor egy elemére |
 | Parancspanel gombja (építés, képzés, kutatás) | `E` `R` `F` `G` `C` `B` `U` `I` `O` `J` `K` `L` `N` `M` (a gomb helye szerint) |
 | Szünet menü | `Esc` |
 
@@ -188,6 +190,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M29 | Támadás-riasztás, jel a minimapen, ugrás a helyszínre | 🔧 kiadatlan |
 | M30 | Gyorsbillentyűk a parancspanelen | 🔧 kiadatlan |
 | M31 | Játéksebesség meccs közben | 🔧 kiadatlan |
+| M32 | Ötös képzés, a sor visszavonása | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.
