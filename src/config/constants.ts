@@ -80,6 +80,8 @@ export const DEFAULT_COMMAND_KEYS = {
  * command's and that button goes without. WASD, the command keys and Y/Z
  * (swapped between QWERTY and QWERTZ) are left out.
  */
+/** Batch training (M32): Shift + a train button (click or hotkey) queues up to `size` units, one by one. */
+export const TRAIN_BATCH = { size: 5 } as const;
 export const COMMAND_HOTKEYS: readonly string[] = [
   'KeyE', 'KeyR', 'KeyF', 'KeyG', 'KeyC', 'KeyB', 'KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyN', 'KeyM',
 ];

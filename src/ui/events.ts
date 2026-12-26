@@ -10,8 +10,11 @@ import type { TechId, UnitType } from '../types';
  * imperative intents.
  */
 export type GameCommand =
-  | { type: 'queue-unit'; trainerId: number; unitType: UnitType }
+  /** `count` (M32): Shift-batch training; one when absent. */
+  | { type: 'queue-unit'; trainerId: number; unitType: UnitType; count?: number }
   | { type: 'cancel-queue'; trainerId: number; index: number }
+  /** M32: Shift + click on the queue cancels all of it. */
+  | { type: 'cancel-queue-all'; trainerId: number }
   | { type: 'research'; buildingId: number; techId: TechId }
   | { type: 'cancel-research'; buildingId: number }
   /** The delete button was armed showing `refundPct`; the game lowers the lock to the live rule if it must. */

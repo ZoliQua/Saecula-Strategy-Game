@@ -167,11 +167,13 @@ export class SelectionPanel {
       const fill = el('span', { class: 'q-fill', style: `height:${Math.round(entry.progress * 100)}%` });
       const item = el(
         'div',
-        { class: 'q-item', title: hu.units[entry.unitType] },
+        { class: 'q-item', title: hu.hud.queueItemTip(hu.units[entry.unitType]) },
         fill,
         el('img', { src: unitThumbnail(entry.unitType, sel.civ, color), alt: '' }),
       );
-      item.addEventListener('click', () => dispatchCommand({ type: 'cancel-queue', trainerId, index }));
+      item.addEventListener('click', (e) =>
+        dispatchCommand(e.shiftKey ? { type: 'cancel-queue-all', trainerId } : { type: 'cancel-queue', trainerId, index }),
+      );
       row.append(item);
     });
     return row;

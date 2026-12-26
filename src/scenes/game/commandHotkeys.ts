@@ -13,11 +13,12 @@ const ROW: ReadonlySet<string> = new Set(COMMAND_HOTKEYS);
  * drag or a wall line in progress, which a click could never interrupt).
  * A key the player bound to a command is the command's: it is not taken
  * here (no preventDefault, which would make the command's own listener
- * skip it), and the panel holds no button for it.
+ * skip it), and the panel holds no button for it. Shift rides along (M32:
+ * a train button queues a batch).
  */
 export function wireCommandHotkeys(
   scene: KeyActionHost,
-  press: (code: string) => boolean,
+  press: (code: string, shift: boolean) => boolean,
   options: KeyActionOptions & { readonly pointerDown?: () => boolean } = {},
 ): () => void {
   const pointerDown = options.pointerDown ?? (() => false);
@@ -27,7 +28,7 @@ export function wireCommandHotkeys(
     scene,
     (code) => ROW.has(code) && !bound(code),
     // A key that did nothing is not taken (no preventDefault).
-    (e) => !e.repeat && !pointerDown() && press(e.code),
+    (e) => !e.repeat && !pointerDown() && press(e.code, e.shiftKey === true),
     options,
   );
 }
