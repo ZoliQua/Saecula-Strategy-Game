@@ -282,6 +282,8 @@ export const hu = {
   hud: {
     /** The idle villager key (M25) found none. */
     noIdleVillager: 'Nincs tétlen falusi',
+    /** A Shift placement (M28) where every selected villager's build queue is full. */
+    buildQueueFull: 'Az építési sor megtelt',
     /** An attack alert (M29) far from the camera; `key` is the jump key's label. */
     attackedUnits: (key: string) => `Támadás éri az egységeidet! (${key}: odaugrás)`,
     attackedBuilding: (key: string) => `Támadás éri egy épületedet! (${key}: odaugrás)`,

@@ -150,6 +150,7 @@ export class ConstructionSystem {
       if (site && site.owner?.playerId === b.owner.playerId) {
         b.buildCommand.targetId = id;
         b.movable.path = [];
+        b.movable.progress = 0;
         if (queue.length === 0) this.world.removeComponent(b as Entity, 'buildQueue');
         return;
       }
