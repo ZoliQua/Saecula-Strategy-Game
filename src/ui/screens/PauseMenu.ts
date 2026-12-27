@@ -11,6 +11,8 @@ export interface PauseMenuHandlers {
   onSave(): void;
   onLoad(): void;
   onTechTree(): void;
+  /** M33: the controls overview card. */
+  onKeyGuide(): void;
   onSettings(): void;
   onQuit(): void;
 }
@@ -23,7 +25,7 @@ export function createPauseBackdrop(): HTMLElement {
 }
 
 /**
- * The pause card (Esc): resume, save, load, tech tree, settings and quit. Quitting
+ * The pause card (Esc): resume, save, load, tech tree, controls, settings and quit. Quitting
  * asks for an inline confirmation inside the card. Esc resumes, or,
  * while the confirmation shows, cancels it.
  */
@@ -48,6 +50,7 @@ export class PauseMenu {
     const save = this.action(GLYPHS.save, hu.pause.save, 'btn-ghost', () => handlers.onSave());
     const load = this.action(GLYPHS.load, hu.pause.load, 'btn-ghost', () => handlers.onLoad());
     const tree = this.action(GLYPHS.tree, hu.pause.techTree, 'btn-ghost', () => handlers.onTechTree());
+    const guide = this.action(GLYPHS.keys, hu.pause.keyGuide, 'btn-ghost', () => handlers.onKeyGuide());
     this.settingsBtn = this.action(GLYPHS.gear, hu.pause.settings, 'btn-ghost', () => handlers.onSettings());
     this.quitBtn = this.action(GLYPHS.door, hu.pause.quit, 'btn-ghost pause-quit', () => this.askQuit(true));
     this.actions = el(
@@ -57,6 +60,7 @@ export class PauseMenu {
       save,
       load,
       tree,
+      guide,
       this.settingsBtn,
       el('div', { class: 'pause-rule', 'aria-hidden': 'true' }),
       this.quitBtn,
