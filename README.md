@@ -77,6 +77,11 @@ in English and Hungarian.
   trees, winter lays snow on the ground and on every roof. Rain, thunderstorms
   with lightning, snowfall and fog come and go with their own sound; the
   weather effects can be switched off in the display settings.
+- 🦌 **Wildlife** — deer herds graze at the forest edges and bolt from passing
+  units, crows take off from the woods and cross the view, gulls circle over
+  the sea and fish leap from their schools. Only what you can see right now
+  shows; it is scenery only (no hunting, no effect on play) and can be
+  switched off in the display settings.
 - 🎵 **Procedural audio** — positional sound effects and generative music per
   age that grows more intense with the action on screen.
 - 💾 **Save and load** — five slots plus an autosave every five game minutes,
@@ -203,6 +208,7 @@ each version contains.
 | M35 | Idle fighters key, villagers' self-defence | 🔧 unreleased |
 | M36 | Town bell: villagers shelter in the town centre | 🔧 unreleased |
 | M37 | Seasons and weather | 🔧 unreleased |
+| M38 | Living world: deer, birds, fish | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

@@ -30,7 +30,12 @@ texture counts as width × height × 4 bytes for its image and its normal map.
 Terrain chunks are also listed separately, with how many are resident at
 full, mid and half resolution, as are the roof snow overlays (`snow~*`, own
 image only: they borrow their building's normal map) and the weather particle
-textures (`fx_weather_*`); the JSON also groups the total by texture key prefix.
+textures (`fx_weather_*`), and the wildlife textures (`wildlife_*`: the deer
+sheet with its normal map and shadow, the bird and fish frames, M38). Phaser
+reports a normal map at its image's size, so the total counts a half-size
+normal map (unit sheets, the deer) at full size; `wildlifeMB` counts each
+wildlife canvas at its own, uploaded size, `wildlifeTallyMB` in the total's
+convention. The JSON also groups the total by texture key prefix.
 
 The peak is checked against the texture budget: 256 MB on a land map and
 400 MB on a map with sea, where ships can be built (CLAUDE.md §10). The
@@ -71,7 +76,7 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 
 | Option | Meaning |
 |---|---|
-| `--scenario` | `distinct6` (128×128 Islands, 6 players), `twoCiv` (96×96, Hungarian + English), `medium4` (96×96, 4 players), `naval6` (128×128 Archipelago, 6 Hard players) |
+| `--scenario` | `distinct6` (128×128 Islands, 6 players), `twoCiv` (96×96, Hungarian + English), `medium4` (96×96, 4 players), `inland4` (96×96 Inland Sea, 4 players, M38), `naval6` (128×128 Archipelago, 6 Hard players) |
 | `--size` | Viewport, for example `1728x963` |
 | `--url` | Use an already running dev server instead of starting one on port 5199 |
 | `--gpu` | Keep Chromium's default GL backend |
@@ -82,5 +87,7 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 | `--season` | frametime only: fixed setup season (`cycle`, `spring`, `summer`, `autumn`, `winter`) |
 | `--weather` | frametime only: forced weather after the warm-up (`clear`, `rain`, `storm`, `snow`, `fog`), faded in at 16× before sampling |
 | `--onset` | frametime only (winter): frees and repaints every roof snow overlay every 2 s while sampling |
+| `--wildlife` | both: brings a deer herd into sight (`window.__wildlife('herd')`) and waits until the deer sheet is fully baked (140 frames); texmem then, on a map with sea, waits for a fish jump on a seen school; the wildlife stats are logged (M38). texmem does this after the town tour, frametime after the warm-up and the weather, and samples with the herd in view |
+| `--no-wildlife` | frametime only: turns the wildlife display setting off at the main menu, before the match starts — the fair baseline for `--wildlife` |
 
 Results are written as JSON to `scripts/perf/results/` (git-ignored).

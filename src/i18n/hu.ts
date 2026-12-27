@@ -925,6 +925,12 @@ export const hu = {
     weatherEffectsLabel: 'Effektek',
     weatherEffectsOn: 'Be',
     weatherEffectsOff: 'Ki',
+    /** The display tab (M38): wildlife on / off. */
+    wildlife: 'Élővilág',
+    wildlifeLabel: 'Vadak és madarak',
+    wildlifeOn: 'Be',
+    wildlifeOff: 'Ki',
+    wildlifeTip: 'Szarvasok, madarak és ugró halak. Csak díszítés: a játékmenetre nincs hatásuk.',
     mouse: 'Egér és érintőpad',
     actions: {
       panUp: 'Kamera fel',

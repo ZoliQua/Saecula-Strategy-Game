@@ -3353,6 +3353,162 @@ gyűjtés, harc), az AI, a szimulációk és a körmérkőzés bitre változatla
   egyszer felvillanhat; a `GameScene.ts` 502 soros; a kinézetet csak fej
   nélküli képernyőképek ellenőrizték (tesztjáték kell).
 
+### M38 — Élő világ: vadak, madarak, halak
+Ág: `feat/M38-living-world` (a `main`-ből, a PR #42 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-27-én („Merge majd folytassuk a következő
+lépéssel.”) a következő lépést kérte; a scope Claude döntése (a felkínált
+nehéz grafikai irányok közül a többi tulajdonosi döntést kér: a domborzat a 3.5
+módosítását, a népenkénti hajó- és királygrafika a 400 MB-os vízi keret emelését,
+a gazdagabb egység-animáció ugyanezt), a tulajdonos felülírhatja. **Csak
+megjelenés:** a vadak, a madarak és a halak nem ECS-entitások, nem
+kijelölhetők, nem vadászhatók, nem állják el az utat, és nem kerülnek a
+mentésbe; a játékmenet, az AI, a szimulációk és a körmérkőzés bitre
+változatlanok. A vadászat (4.6 „vadról”) későbbi, játékmenetet érintő lépés.
+- **Szarvascsordák** (Claude döntése): a térkép magjából, a játék
+  véletlengenerátorától független, saját generátorral
+  (`src/game/wildlife.ts`, tiszta függvény) meccsenként `WILDLIFE.herds`
+  méret szerint (kicsi / közepes / nagy) csorda, egyenként 3–5 szarvas (egy
+  bika agancsos, a többi tehén), füves mezőn, erdő szélén, legalább
+  `WILDLIFE.startClearTiles` mezőre minden kezdőhelytől, járható, épület
+  nélküli mezőn. Viselkedés (tiszta állapotgép, valós képkocka-időtől
+  független játékidőben, a játéksebességgel): legel (fej lent), áll, lassan
+  kószál az otthona `WILDLIFE.homeRadius` sugarú körében; ha bármely játékos
+  egysége `WILDLIFE.fleeTiles` mezőn belülre ér, a csorda elfut ellentétes
+  irányba (vágta), majd megnyugszik, és később visszaszivárog. Csak a
+  járható, épülettel nem foglalt mezőkre lép (a térkép járhatósága, útkeresés
+  nélkül, mezőről mezőre); ha az otthonára épület kerül, új otthont keres a
+  közelben.
+- **Madarak** (Claude döntése): kis rajok (5–9 madár) a kamera nézetében:
+  szárazföldön varjak, amelyek egy erdőfolt fölül felröppennek, ha egység lép
+  az erdő szélére, és időnként átszállnak a képen; tengeres térképen a víz
+  fölött sirályok körözve. A madár a világ fölött repül, a földön halvány
+  árnyékkal; szárnycsapás-animáció. Télen ritkább, zivatarban és havazásban
+  nincs (az M37 időjárásából).
+- **Halak** (Claude döntése): a látható halrajok (`TERRAIN.fish`) fölött
+  időnként egy hal kiugrik (ív, csobbanás-gyűrű, néhány csepp).
+- **Grafika:** procedurális, a meglévő egység-rig eszközeivel: a szarvas a
+  ló-rigből (`units/horse.ts`) származó, karcsúbb, hosszabb nyakú test,
+  agancs a bikán, pettyezett nyári bunda (télen szürkésebb, az M37 évszakából);
+  8 irány, legelés (2), lépés (6) és vágta (6) képkocka, egyetlen közös lap
+  bikának és tehénnek (nép és csapatszín nélkül), igény szerint, az első látott
+  szarvasnál sül. A madár és a hal kis rajzolt képkockasor. Fényezés a
+  világéval egyező (Light2D), a köd (fog of war) alatt: csak a játékos által
+  **éppen látott** mezőn látszik, a felderített, de nem látott mezőn nem.
+- **Kikapcsolható** (Claude döntése): a beállítások Megjelenítés lapján
+  „Élővilág: be / ki” (`localStorage`, alapból be). Kikapcsolva semmi nem
+  fut és nem sül.
+- **Mentés:** nincs változás (`schemaVersion` 22 marad). Betöltéskor a csordák
+  otthonai a magból ugyanott vannak, a pillanatnyi helyük újraindul.
+- **Hol fut:** csak az élő meccsben (`SystemRunner`); a menü, a bemutatók, a
+  fej nélküli meccs és az AI nem importálja. Minden szöveg a `hu.ts`-ben, a
+  számok (`WILDLIFE`, `BIRDS`, `FISH_JUMP`) a `visual.ts`-ben, mert csak
+  megjelenést szabályoznak.
+- **Tesztek:** a csorda-elhelyezés (determinisztikus, a magtól függ és a játék
+  véletlenétől nem, járható füves mező, távol a kezdőhelyektől, méretenkénti
+  szám); az állapotgép (legelés, kószálás a körön belül, menekülés a közeli
+  egységtől és megnyugvás, foglalt mezőre nem lép, épület az otthonon →
+  új otthon); a madár-rajok (időjárás és évszak szerinti gyakoriság, erdő
+  melletti egységre felröppenés, sirály csak vízen); a halugrás (csak látott
+  halrajon); a szarvaslap (minden képkocka megfesthető, a vásznon belül,
+  determinisztikus); a beállítás-blob régi formában; a láthatóság (csak a
+  látott mezőn); a szimulációk, a mentés és a rajz-rögzítések változatlanok.
+- Nem része: vadászat, háziállatok (juh a farmon), ragadozók, a minimapen
+  megjelenő vad, hang (madárfütty, szarvasbőgés), a vadak hatása az AI-ra vagy
+  az útkeresésre, népenkénti állatfajták.
+- Keret (10.): szárazföldön ≤ 256 MB, tengeres térképen ≤ 400 MB textúra (a
+  vízi legrosszabb eset az M37-ben 395,0 MB): az élővilág textúrái együtt
+  legfeljebb 2 MB, mérve a `scripts/perf/texmem.mjs`-szel. Képkocka-CPU: a
+  96×96, 4 játékosos eset p95-e legfeljebb 0,5 ms-mal nő (fej nélküli
+  mérés, a valódi Chrome-ablakos mérés a tulajdonosé, mint az M37-nél);
+  JS-bundle < 2 MB gzip.
+- **Állapot (2027-01-04):** kész, egy keret-kockázattal (lásd lent: a tengeres
+  textúra-keret). Csordák: `src/game/wildlife.ts` (`placeHerds`: a térkép magja
+  `WILDLIFE.salt`-tal, saját generátor, kicsi / közepes / nagy térképen 3 / 5 / 7
+  csorda, 3–5 szarvas, füves mező az erdő szélén, 14 mezőre a kezdőhelyektől és
+  12-re egymástól), `src/game/herd.ts` (`stepHerd`: legelés, állás, kószálás 5
+  mezőn belül, menekülés 5 mezőnél közelebbi egység elől, megnyugvás 9 mező
+  fölött, mezőről mezőre csak járható, épület nélküli mezőn; beépült otthonnál
+  új otthon 8 mezőn belül, sikertelen keresés után `calmMs` szünettel). Madarak és
+  halak: `src/game/birds.ts` (átszálló varjak, erdő széli egységre felröppenő
+  raj, tengeren körző sirályok; télen 0,4-es szorzó, zivatarban és havazásban
+  nincs; egyszerre legfeljebb `BIRDS.maxFlocks` 3), `src/game/fishJump.ts` (ív,
+  a csobbanáskor induló gyűrű, cseppek). Grafika: `src/iso/art/units/deer.ts`
+  (a ló-rig lábmodellje, karcsúbb test, hosszú nyak, nagy fül, fehér tükör fekete
+  farokkal, pettyek, a bikán ágas agancs), `deerSheet.ts` (bika és tehén, 5
+  irány tükrözéssel 8-ra, legelés 2 + lépés 6 + vágta 6, 140 képkocka; 460×624-es
+  lap, fél méretű normal map, negyed méretű árnyék, 1 506 960 B), `DeerArt.ts`
+  (az első látott szarvasnál sül), `sheetUpload.ts` (a `UnitArt`-tal közös
+  feltöltő), `src/iso/art/wildlifeArt.ts` (madár- és halképkockák, ~49 KB).
+  Bekötés: `src/ecs/systems/WildlifeSystem.ts`, `wildlife/BirdLayer.ts`,
+  `wildlife/FishJumpLayer.ts`, `wildlife/wildlifeView.ts` (tiszta láthatóság és
+  pásztázás); csak a `SystemRunner` hívja (a fej nélküli meccs, a menü és az AI
+  nem importálja, ezt a `m37RenderSurface.test.ts` őrzi), „Élővilág” kapcsoló a
+  Megjelenítés lapon (`settings.wildlife`, alapból be; kikapcsolva nincs
+  elhelyezés, pásztázás, sütés és tervezés, a csordák állapota megáll),
+  fejlesztői `window.__wildlife('herd' | 'stats')`. A mentési séma nem változott
+  (22), a szimulációk és a rajz-rögzítések bitre azonosak. Claude döntései: a
+  `WILDLIFE.scale` 0,82 → 0,8 (0,82-vel a lap 1,61 MB, a 1,6 MB-os célon túl);
+  a szarvaslap sütése szét van osztva (az első látáskor ~8–15 képkocka, egy
+  lépés legfeljebb ~3 ms, addig a szarvas rejtve; utána képkockánként
+  `WILDLIFE.paintBudgetMs` 2 ms, csak amíg szarvas látszik); a szarvas a
+  `LightManager.attachCaster`-rel vet árnyékot a nap irányába, mint az egységek
+  (a 77 KB-os `wildlife_deer#shadow` ezért marad); a `stepHerd` minden képkockán
+  lép (a 250 ms-os lépés vágtában ~0,7 mezős ugrást adna), a fenyegetések
+  `WILDLIFE.scanMs`-enként (250 ms) pásztázódnak; a víz pásztázása a következő
+  képkockára esik (egy képkockán legfeljebb egy pásztázás), a nézet mezőkeretére
+  korlátos, és amíg a kamera ugyanazon a mezőkereten áll, az előző eredmény
+  (halrajok, a sirályok tengere) megmarad, csak 8 pásztázásonként ellenőrzi újra; a madár és a hal `ART_SCALE`-en
+  festett (varjú 20×14, sirály 24×14, hal 16×9 világpixel), a madár képernyőn
+  nem lesz kisebb a világméret 0,7-szeresénél (`BIRDS.minScreenScale`), a sirály
+  köre úgy tolódik, hogy a *rajzolt* madár legyen a víz fölött; a `forestInView`
+  bemenet kimaradt (nem használta semmi); a téli szorzó által elutasított
+  felröppenés is elhasználja a zóna 30 s-os várakozását (különben télen
+  képkockánként újrasorsolódna); csak a játékos által látott, képernyőn lévő
+  egység riaszt varjat (rejtett felderítő nem árulja el magát), és csak akkor,
+  amikor új mezőre, az erdő szélére lép (az ott dolgozó favágó nem riaszt újra és
+  újra); a meccs végén a szarvaslap a félbehagyott sütésnél is felszabadul. Mérve
+  (`scripts/perf/`, 1280×720; az új `--wildlife` a csordát a képre hozza, megvárja
+  a 140 képkockát és tengeren egy halugrást; a `--no-wildlife` a meccs előtt
+  kikapcsolja a beállítást): JS-bundle **0,87 MB** gzip (M37: 0,86). Az
+  élővilág textúrái a feltöltött méretükön **1,48 MB** (1 556 368 B, ≤ 2 MB); a
+  `texmem` összeg szokása szerint, amely a fél méretű normal mapet is teljes
+  méretben számolja (a Phaser `setDataSource` az albedó méretét adja, az
+  egységlapoknál is), **2,31 MB**. Textúra (swiftshader, ugyanabban a
+  munkamenetben): `distinct6` 164,9 → 171,6 MB (a többletből a szarvas 2,2, a
+  hosszabb futás alatt épült falak 4,5 MB); `naval6 --ships --trade` élővilág
+  nélkül **399,9 MB** (0,1 MB tartalék a 400-ból), élővilággal 393,9 MB, de ez a
+  futás nem vethető össze: a 0,8-as nagyításnál 43 MB nem terep-textúra
+  felszabadult (az okát nem vizsgáltuk); a 1,2-es nagyításon a nem terep-textúrák
+  363,2 → 366,1 MB (szarvas 2,2, falak 0,5). **A tengeres legrosszabb eset a keret
+  szélén áll:** az élővilág 1,5 MB-ja (az összesítő szerint 2,3) a 399,9 MB-os
+  alaphoz adva ~401–402 MB volna; a forgatókönyv futásonkénti szórása (M37:
+  391,6–403,8 MB) nagyobb ennél. Képkocka-CPU (`frametime.mjs`, `medium4`, fej
+  nélküli Chrome GPU-val, 1 játékperc bemelegítés 4×-en, 30 s mintavétel, a
+  csordával a képen, felváltva, ismétlésenként a p95): élővilággal 6,5 / 6,6 /
+  7,1 / 7,1 ms (medián 6,85), nélküle 7,0 / 6,6 / 8,1 / 7,0 ms (medián 7,0) —
+  **a különbség −0,15 ms, a +0,5 ms-os kereten belül**; átlag 2,47 / 2,51 ms
+  (medián). A gép erősen terhelt volt (1 perces load 29–93), futásonként csak
+  60–243 képkocka, ezért a szórás (±0,8 ms) nagyobb, mint a mért különbség; a
+  `BIRDS.maxFlocks` és a `WILDLIFE.scanMs` nem változott. Tengeres térképen
+  (`frametime.mjs --scenario inland4`: 96×96 Beltenger, 4 Nehéz játékos, Chrome
+  for Testing GPU-val, 1 játékperc bemelegítés 4×-en, 30 s mintavétel, felváltva,
+  1800 képkocka futásonként, 1 perces load 70–346): p95 élővilággal 1,3 / 1,3 /
+  1,2 ms (medián 1,3), nélküle 1,2 / 1,3 / 1,1 ms (medián 1,2) — **+0,1 ms**;
+  átlag 0,98 / 1,00 / 0,83, illetve 0,95 / 1,00 / 0,91 ms (medián 0,98 / 0,95).
+  A mért nézetben (a csorda körül) nem volt látott tenger, így a víz
+  pásztázása a 2 s-os újraellenőrzéssel futott, sirály és halugrás nem volt a
+  képen. Ez a mérés más böngészővel készült, mint a fenti `medium4`, a kettő
+  számai nem vethetők össze. A teljes tesztcsomag
+  4990 teszt (3 kihagyott), `tsc` és `eslint` hibátlan, `smoke:input` 5/5 (az
+  első két próba a terhelés miatt a 180 s-os időkorlátba futott). Nyitva hagyott
+  apróságok: a tengeres textúra-keret (tulajdonosi döntés: elfogadja-e szélső
+  esetként, mint az M21-ben, vagy a szarvaslap csökkenjen); a víz pásztázásának
+  költségét látott tengerrel a nézetben (sirályokkal) frametime-mérés nem mérte; a beépült mezőről ugró szarvas egy
+  képkockára eltűnik (nem úszik be); a madár-láthatósági szabályt csak a
+  böngésző ellenőrizte; a kis élővilág-textúrák (~49 KB) a meccsek között
+  megmaradnak; a sirályokat és a halugrásokat csak fej nélküli képernyőképek
+  mutatták (tesztjáték kell).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

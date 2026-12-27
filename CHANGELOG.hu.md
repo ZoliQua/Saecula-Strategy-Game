@@ -12,6 +12,20 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Élővilág:** szarvascsordák (egy agancsos bika és a tehenei) legelnek,
+  kószálnak és pihennek az erdők szélén, és vágtában elfutnak, ha egy egység a
+  közelükbe ér, majd megnyugszanak és visszaszivárognak; télen szürkésebb a
+  bundájuk. Kis varjúrajok röppennek fel az erdőből, ha egység lép az erdő
+  szélére, és időnként átszállnak a képen; tengeres térképen sirályok köröznek
+  a víz fölött; a látott halrajokból halak ugranak ki csobbanás-gyűrűvel és
+  cseppekkel. A madaraknak halvány árnyéka van, télen ritkábbak, zivatarban és
+  havazásban nincsenek. Csak az látszik, amit éppen látsz (a felderített, de
+  nem látott terepen nem). A megjelenítési beállítások új „Élővilág”
+  kapcsolója. Csak megjelenés: az állatok nem egységek, nem jelölhetők ki, nem
+  vadászhatók, nem állják el az utat és nem kerülnek a mentésbe; a játékmenet,
+  az AI és a mentés (22-es séma) változatlan. A `perf:texmem` és a `perf:frame`
+  új kapcsolója a `--wildlife`, a `perf:frame`-é a `--no-wildlife` is, és új
+  `inland4` forgatókönyve (96×96 Beltenger, 4 játékos).
 - **Évszakok és időjárás:** a beállítóképernyő új „Évszak” sora: váltakozó
   (alapértelmezett: tavasz, nyár, ősz és tél, egyenként 15 játékperc,
   tavasszal indul) vagy egy rögzített évszak. Tavasszal élénkebb zöld és
