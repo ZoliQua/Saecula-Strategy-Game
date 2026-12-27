@@ -142,7 +142,8 @@ npm run dev        # → http://localhost:5173
 | Pause menu | `Esc` |
 
 All of these except `Esc`, the arrow keys, the group digits and `Shift` for waypoints can be changed under
-**Beállítások → Irányítás** (Settings → Controls).
+**Beállítások → Irányítás** (Settings → Controls). During a match, the pause menu's
+**Irányítás** (Controls) card lists every key and mouse gesture with your current bindings.
 
 ## Tech stack
 
@@ -192,6 +193,7 @@ each version contains.
 | M30 | Command panel hotkeys | 🔧 unreleased |
 | M31 | Match speed during play | 🔧 unreleased |
 | M32 | Batch training, clear the queue | 🔧 unreleased |
+| M33 | Controls overview in the pause menu | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

@@ -1,4 +1,4 @@
-import { COMMAND_HOTKEYS, TRAIN_BATCH } from '../../config/constants';
+import { COMMAND_HOTKEYS, CONTROL_GROUPS, TRAIN_BATCH } from '../../config/constants';
 import { hu } from '../../i18n/hu';
 import { commandHotkeys, hotkeyLabel } from '../commandHotkeys';
 import { KEY_ACTIONS, keysHint, PAN_ACTIONS, type CommandAction, type KeyAction, type KeyBindings } from '../keymap';
@@ -51,7 +51,9 @@ export function keyGuide(keys: KeyBindings, controls: Pick<ControlSettings, 'com
     camera: [
       { keys: [keysHint(keys)], label: R.pan, actions: PAN_ACTIONS },
       fixed([K.arrows], R.arrows),
+      fixed([K.edge], R.edge),
       fixed([K.wheel], hu.settings.scrollHint[controls.scrollMode]),
+      fixed([K.minimap], R.minimap),
       command(keys, 'home'),
       command(keys, 'alertJump'),
     ],
@@ -61,9 +63,9 @@ export function keyGuide(keys: KeyBindings, controls: Pick<ControlSettings, 'com
       fixed([K.shiftDrag], R.shiftDrag),
       fixed([K.doubleClick], R.doubleClick),
       fixed([K.shiftDoubleClick], R.shiftDoubleClick),
-      fixed([K.groupSave], R.groupSave),
-      fixed([K.groupAdd], R.groupAdd),
-      fixed([K.groupRecall], R.groupRecall),
+      fixed([K.groupSave(CONTROL_GROUPS.count)], R.groupSave),
+      fixed([K.groupAdd(CONTROL_GROUPS.count)], R.groupAdd),
+      fixed([K.groupRecall(CONTROL_GROUPS.count)], R.groupRecall),
       command(keys, 'idleVillager'),
     ],
     orders: [
@@ -78,6 +80,7 @@ export function keyGuide(keys: KeyBindings, controls: Pick<ControlSettings, 'com
       ...(panelKeys.length > 0 ? [fixed([panelKeys.join(' ')], R.panel)] : []),
       fixed([K.shiftTrain], R.shiftTrain(TRAIN_BATCH.size)),
       fixed([K.shiftPlace], R.shiftPlace),
+      fixed([K.wallDrag], R.wallDrag),
       fixed([K.queueClick], R.queueClick),
       fixed([K.shiftQueueClick], R.shiftQueueClick),
       fixed([K.esc], R.cancelPlace),

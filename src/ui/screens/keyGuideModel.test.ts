@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRAIN_BATCH } from '../../config/constants';
+import { CONTROL_GROUPS, TRAIN_BATCH } from '../../config/constants';
 import { hu } from '../../i18n/hu';
 import { DEFAULT_KEYS, KEY_ACTIONS, rebind, type KeyBindings } from '../keymap';
 import { GUIDE_GROUP_IDS, keyGuide } from './keyGuideModel';
@@ -65,6 +65,13 @@ describe('keyGuide (M33)', () => {
     const panel = (k: KeyBindings) => rowFor(keyGuide(k, CTRL), hu.keyGuide.rows.panel)?.keys[0];
     expect(panel(DEFAULT_KEYS)).toBe('E R F G C B U I O J K L N M');
     expect(panel(bind(DEFAULT_KEYS, 'stop', 'KeyE', 'E'))).toBe('R F G C B U I O J K L N M');
+  });
+
+  it('covers edge pan, the minimap and the wall line; group keys from the constant', () => {
+    const g = keyGuide(DEFAULT_KEYS, CTRL);
+    const K = hu.keyGuide.keys;
+    for (const k of [K.edge, K.minimap, K.wallDrag, K.groupRecall(CONTROL_GROUPS.count)]) expect(rows(g).some((r) => r.keys.includes(k))).toBe(true);
+    expect(K.groupRecall(CONTROL_GROUPS.count)).toBe('1–9');
   });
 
   it('names the batch size from the constant', () => {

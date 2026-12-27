@@ -12,6 +12,10 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Az irányítás áttekintése:** a szünet menü új **Irányítás** kártyája öt
+  csoportban (kamera, kijelölés, parancsok, építés és képzés, panelek) sorol fel
+  minden billentyűt és egérmozdulatot, a te billentyűiddel és
+  parancs-gesztusoddal.
 - **Ötös képzés:** a képző gombra `Shift` + kattintás (vagy `Shift` + a
   billentyűje) öt egységet tesz a sorba, mintha ötször kattintanál; ha közben
   a sor, a nyersanyag vagy a népesség elfogy, egy értesítés mondja meg, hány

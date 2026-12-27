@@ -2987,6 +2987,23 @@ a mentési séma (`schemaVersion` 20) változatlan.
 - Nem része: billentyű a kártyához, a kártya a főmenüből vagy a beállításokból,
   nyomtatható lap, billentyű-átkötés a kártyán, angol felület.
 - Keret (10.): az M32 keretei (új textúra nincs).
+- **Állapot (2026-12-27):** kész. `src/ui/screens/keyGuideModel.ts`
+  (`keyGuide`: öt csoport, 34 sor; a parancspanel sora ugyanúgy hagyja ki a
+  bármelyik művelethez kötött betűt, mint a `CommandPanel`; a csoportszámok a
+  `CONTROL_GROUPS`-ból, az ötös képzés a `TRAIN_BATCH`-ből), a kártya
+  `src/ui/screens/KeyGuide.ts` és `src/ui/keyguide.css` (a nyilak és a lapozó
+  billentyűk görgetnek), a szünet menü „Irányítás” gombja és a `PauseScene`
+  bekötése. Claude döntései a független átnézés után: a dupla kattintás sora az
+  épületeket is megnevezi, a parancspanel sora „helyük szerint” (a máshoz kötött
+  betű gombja jel nélkül marad), a csoportok sora megmondja, hogy a parancshoz
+  kötött szám a parancsé, és a kártyára felkerült a képernyőszéli
+  kamera-mozgatás, a kis térképre kattintás és a fal húzása. Az AI-kód és a
+  mentési séma (20) érintetlen; a teljes tesztcsomag 4757 teszt. Böngésző
+  (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a szünet menüben az
+  „Irányítás” gomb a „Fejlődési fa” után, a kártya öt csoporttal és 34 sorral, a
+  `,` a sebesség, a parancs sora „Jobb klikk / Ctrl+klikk”; a kártya teste
+  görget (PageDown), az Esc a szünet menübe visz; `smoke:input` 5/5; a build
+  JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét

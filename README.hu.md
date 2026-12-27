@@ -141,7 +141,8 @@ npm run dev        # → http://localhost:5173
 | Szünet menü | `Esc` |
 
 Az `Esc`, a nyilak, a csoportszámok és az útpontos `Shift` kivételével mindez átállítható a
-**Beállítások → Irányítás** menüben.
+**Beállítások → Irányítás** menüben. Meccs közben a szünet menü **Irányítás** kártyája
+minden billentyűt és egérmozdulatot felsorol, a te beállításaiddal.
 
 ## Technológia
 
@@ -191,6 +192,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M30 | Gyorsbillentyűk a parancspanelen | 🔧 kiadatlan |
 | M31 | Játéksebesség meccs közben | 🔧 kiadatlan |
 | M32 | Ötös képzés, a sor visszavonása | 🔧 kiadatlan |
+| M33 | Az irányítás áttekintése a szünet menüben | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.
