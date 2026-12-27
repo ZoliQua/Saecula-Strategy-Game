@@ -74,14 +74,14 @@ export const DEFAULT_COMMAND_KEYS = {
   /** M31: steps the match speed (1× → 1,5× → 2× → 1×). */
   speed: { code: 'Comma', label: ',' },
 } as const;
+/** Batch training (M32): Shift + a train button (click or hotkey) queues up to `size` units, one by one. */
+export const TRAIN_BATCH = { size: 5 } as const;
 /**
  * The command panel's hotkeys (M30), one per button in grid order. A button
  * keeps its place's key; one the player bound to a command stays the
  * command's and that button goes without. WASD, the command keys and Y/Z
  * (swapped between QWERTY and QWERTZ) are left out.
  */
-/** Batch training (M32): Shift + a train button (click or hotkey) queues up to `size` units, one by one. */
-export const TRAIN_BATCH = { size: 5 } as const;
 export const COMMAND_HOTKEYS: readonly string[] = [
   'KeyE', 'KeyR', 'KeyF', 'KeyG', 'KeyC', 'KeyB', 'KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyN', 'KeyM',
 ];
