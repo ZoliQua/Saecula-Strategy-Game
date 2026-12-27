@@ -177,6 +177,11 @@ export class CliffOccluders implements CoverSource {
     });
   }
 
+  /** Puts every occluder image on pipeline `key` (raised ground takes the season grade too, M37). */
+  setPipeline(key: string): void {
+    for (const img of this.images) img.setPipeline(key);
+  }
+
   /** Hides occluders outside the camera view (fewer objects for the renderer to walk). */
   update(view: ViewRect): void {
     for (const img of this.images) {

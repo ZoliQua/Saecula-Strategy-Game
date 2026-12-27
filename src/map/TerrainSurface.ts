@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { TERRAIN_LOOK } from '../config/visual';
+import { SEASON_LOOK, TERRAIN_LOOK } from '../config/visual';
+import { glslColor } from '../iso/art/lighting/seasonShader';
 import { LightManager } from '../iso/art/lighting/LightManager';
 import { sunAt } from '../iso/art/lighting/sun';
 import type { Relief } from './cliffRelief';
 import { surfaceLighting } from './surfaceLighting';
 import { packSurfaceMask } from './surfaceMask';
-import { TERRAIN_SURFACE_FRAG } from './terrainSurfaceShader';
+import { terrainSurfaceFrag } from './terrainSurfaceShader';
 import type { WaterMask } from './waterMask';
 
 /** Above the baked terrain chunks (−1000), below cast shadows (−990) and everything standing. */
@@ -53,7 +54,7 @@ export class TerrainSurface {
     const y = bounds.minY - pad - (relief?.maxHeight ?? 0);
     const w = bounds.maxX - bounds.minX + pad * 2;
     const h = bounds.maxY - bounds.minY + pad * 2 + (relief?.maxHeight ?? 0);
-    const base = new Phaser.Display.BaseShader(this.key, TERRAIN_SURFACE_FRAG, undefined, {
+    const base = new Phaser.Display.BaseShader(this.key, terrainSurfaceFrag(glslColor(SEASON_LOOK.coldShallow), glslColor(SEASON_LOOK.coldDeep)), undefined, {
       uTime: { type: '1f', value: 0 },
       uOrigin: { type: '2f', value: { x, y } },
       uGrid: { type: '2f', value: { x: gridCols, y: gridRows } },
@@ -66,6 +67,7 @@ export class TerrainSurface {
       uShadow: { type: '4f', value: { x: 0, y: 0, z: 0, w: 0 } },
       uLayers: { type: '2f', value: { x: relief ? 1 : 0, y: water ? 1 : 0 } },
       uLit: { type: '1f', value: 1 },
+      uWaterCold: { type: '1f', value: 0 },
     });
     const shader = scene.add.shader(base, x, y, w, h).setOrigin(0, 0).setDepth(SURFACE_DEPTH);
     shader.setSampler2D('iChannel0', this.key, 0, {
@@ -91,6 +93,11 @@ export class TerrainSurface {
     s.setUniform('uAmbient.value', v3(u.ambient));
     s.setUniform('uShadow.value', { x: u.shadow[0], y: u.shadow[1], z: u.shadow[2], w: 0 });
     s.setUniform('uLit.value', u.lit);
+  }
+
+  /** Winter water (M37): 0 = today's colours, 1 = cold grey-blue (no ice: shipping is unchanged). */
+  setWaterCold(v: number): void {
+    this.shader?.setUniform('uWaterCold.value', v);
   }
 
   destroy(): void {

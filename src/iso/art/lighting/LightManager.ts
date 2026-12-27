@@ -49,7 +49,7 @@ import type { BuildingType } from '../../../types';
 import { BUILDING_LIGHTS, type AnchoredLight } from './buildingLights';
 import { CastShadows } from './CastShadows';
 import { FlashPool, persistentBudget, selectPersistentLights } from './flashPool';
-import { ISO_LIGHT_PIPELINE, setSceneSun } from './IsoLightPipeline';
+import { ISO_LIGHT_PIPELINE, SEASON_FOLIAGE_PIPELINE, SEASON_LIGHT_PIPELINE, setSceneSun } from './IsoLightPipeline';
 import type { GlowPoint } from './normalLayer';
 import type { VolumePoint } from './shadowGeometry';
 import { shadowVector, sunAt, wrapPhase, type SunState } from './sun';
@@ -100,6 +100,13 @@ export function lightingActive(scene: Phaser.Scene): boolean {
   return renderer.pipelines.has(ISO_LIGHT_PIPELINE);
 }
 
+/** True when the season pipelines (M37) can replace the lit one in this scene. */
+export function seasonLightingActive(scene: Phaser.Scene): boolean {
+  if (!lightingActive(scene)) return false;
+  const pipes = (scene.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer).pipelines;
+  return pipes.has(SEASON_LIGHT_PIPELINE) && pipes.has(SEASON_FOLIAGE_PIPELINE);
+}
+
 /** Puts a world GameObject on the lit pipeline (no-op when lighting is off). */
 export function lit<T extends Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Pipeline>(go: T): T {
   if (lightingActive(go.scene)) go.setPipeline(ISO_LIGHT_PIPELINE);
@@ -125,6 +132,8 @@ export class LightManager {
   private readonly flashLights: Phaser.GameObjects.Light[] = [];
   /** Per-frame enable checks for building-anchored lights. */
   private readonly syncers = new Set<() => void>();
+  /** Weather dimming (M37): multiplies the ambient and the sun; 1 = the day cycle as is. */
+  private ambientScale = 1;
 
   static of(scene: Phaser.Scene): LightManager | null {
     return managers.get(scene) ?? null;
@@ -164,6 +173,15 @@ export class LightManager {
 
   getPhase(): number {
     return this.phase;
+  }
+
+  /**
+   * Scales the ambient light and the sun by `k` (M37 weather: rain and fog
+   * dim the scene). Default 1; only the match sets it, so the menu and the
+   * showcases are unaffected. Takes effect on the next update.
+   */
+  setAmbientScale(k: number): void {
+    this.ambientScale = Number.isFinite(k) ? Math.min(1.5, Math.max(0.2, k)) : 1;
   }
 
   addLight(o: LightOptions): LightHandle {
@@ -220,8 +238,9 @@ export class LightManager {
 
   private apply(deltaMs: number): void {
     const s = (this.state = sunAt(this.phase));
-    setSceneSun(this.scene, s.dir, s.color);
-    this.scene.lights.ambientColor.set(s.ambient[0], s.ambient[1], s.ambient[2]);
+    const k = this.ambientScale;
+    setSceneSun(this.scene, s.dir, k === 1 ? s.color : [s.color[0] * k, s.color[1] * k, s.color[2] * k]);
+    this.scene.lights.ambientColor.set(s.ambient[0] * k, s.ambient[1] * k, s.ambient[2] * k);
     const now = this.scene.time.now;
     const gain = NIGHT_LIGHT_GAIN.day + (NIGHT_LIGHT_GAIN.night - NIGHT_LIGHT_GAIN.day) * s.night;
     for (const sync of this.syncers) sync();

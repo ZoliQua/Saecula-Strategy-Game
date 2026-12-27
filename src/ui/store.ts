@@ -5,6 +5,8 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { START_RESOURCES } from '../config/balance';
 import { DEFAULT_CIV } from '../config/civs';
 import type { HillClocksInfo } from '../game/hillClocks';
+import type { Season } from '../game/seasons';
+import type { Weather } from '../game/weather';
 import type { MarketQuotes } from '../game/market';
 import type { WonderClockInfo } from '../game/wonderClocks';
 import type { VillagerActivity } from '../stats/villagerActivity';
@@ -95,6 +97,17 @@ export interface ObjectiveRowInfo {
   readonly hint?: string;
 }
 
+/**
+ * The season and weather chip by the HUD clock (M37, display only):
+ * `remainingMs` is the game time left of a cycling season, Infinity when
+ * the setup fixes the season.
+ */
+export interface SeasonChipInfo {
+  readonly season: Season;
+  readonly weather: Weather;
+  readonly remainingMs: number;
+}
+
 /** The time-victory clock on the HUD (HudSync, once a second). */
 export interface TimeLimitInfo {
   readonly remainingMs: number;
@@ -162,6 +175,8 @@ export interface UiState {
   alerts: readonly AttackAlert[];
   /** Treaty time left (M16; HudSync once a second): null with no treaty, 0 once it is over. */
   treatyLeftMs: number | null;
+  /** The season and weather by the clock (M37); null outside a match. */
+  seasonChip: SeasonChipInfo | null;
   /** A campaign mission's objectives (null outside the campaign). */
   objectives: { readonly title: string; readonly rows: readonly ObjectiveRowInfo[] } | null;
   /** Building whose delete button is armed (the next press deletes it), or null. */
@@ -207,6 +222,7 @@ export interface UiActions {
   setScores: (rows: readonly ScoreRowInfo[]) => void;
   setVillagerCounts: (counts: Readonly<Record<VillagerActivity, number>>) => void;
   setMarketQuotes: (quotes: MarketQuotes | null) => void;
+  setSeasonChip: (chip: SeasonChipInfo | null) => void;
 }
 
 export type UiStore = UiState & UiActions;
@@ -231,6 +247,7 @@ const INITIAL: UiState = {
   hill: null,
   alerts: [],
   treatyLeftMs: null,
+  seasonChip: null,
   objectives: null,
   deleteArmedId: null,
   deleteArmedPct: 0,
@@ -276,6 +293,7 @@ export function createUiStore(): StoreApi<UiStore> {
     setScores: (rows) => set({ scores: rows }),
     setVillagerCounts: (counts) => set({ villagerCounts: counts }),
     setMarketQuotes: (marketQuotes) => set({ marketQuotes }),
+    setSeasonChip: (seasonChip) => set({ seasonChip }),
   }));
 }
 
@@ -304,6 +322,7 @@ export function resetUiStore(store: StoreApi<UiStore> = uiStore, resources: Read
     hill: null,
     alerts: [],
     treatyLeftMs: null,
+    seasonChip: null,
     objectives: null,
     deleteArmedId: null,
     deleteArmedPct: 0,

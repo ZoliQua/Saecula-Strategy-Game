@@ -1,19 +1,29 @@
 // Texture memory per zoom (M10). Usage:
 //   node scripts/perf/texmem.mjs [--scenario distinct6|twoCiv|medium4|naval6] [--size 1280x720]
-//        [--zooms 1.2,1,0.8,0.65,0.5] [--settle 2500] [--url http://localhost:5173/] [--gpu] [--ships] [--trade]
+//        [--zooms 1.2,1,0.8,0.65,0.5] [--settle 2500] [--url http://localhost:5173/] [--gpu] [--ships] [--trade] [--winter] [--tour]
 // At every zoom the camera visits four map points; the worst total is kept.
 // --ships gives every player one ship of each type first (spawnShips; the naval worst case).
 // --trade gives every player age 2, a finished market, its landmark and a trade cart first (M17).
+// --winter starts the match in a fixed winter and forces snowfall (window.__weather('snow')), so the
+// roof snow overlays (snow~*) and the weather particle textures (fx_weather_*) are counted (M37);
+// every town centre is visited first (zoom 1 and 0.5) so the overlays fill their cache, and
+// each view point then settles longer (--settle, default 6000 ms) so the time-sliced snow paints finish.
+// Only the player's own (visible) buildings get snow in a town tour, so --winter then fills the cache
+// to SNOW_OVERLAY.max from the largest painted building silhouettes (fillSnow): the worst case.
+// --tour does the same town visits and settle without winter: the fair non-winter baseline.
 // The peak is checked against the budget: 256 MB on a land map, 400 MB on a map with sea (CLAUDE.md §10).
-import { aim, devServer, hasSea, spawnTrade, loadPlaywright, openPage, parseArgs, SCENARIOS, spawnShips, startMatch, TEXTURE_BUDGET_MB, textureTally, writeResult } from './lib.mjs';
+import { aim, devServer, fillSnow, hasSea, spawnTrade, loadPlaywright, openPage, parseArgs, SCENARIOS, spawnShips, startMatch, TEXTURE_BUDGET_MB, textureTally, writeResult } from './lib.mjs';
 
 const args = parseArgs();
 const scenario = String(args.scenario ?? 'distinct6');
-const setup = SCENARIOS[scenario];
-if (!setup) throw new Error(`unknown scenario ${scenario} (${Object.keys(SCENARIOS).join(', ')})`);
+const base = SCENARIOS[scenario];
+if (!base) throw new Error(`unknown scenario ${scenario} (${Object.keys(SCENARIOS).join(', ')})`);
 const [width, height] = String(args.size ?? '1280x720').split('x').map(Number);
 const zooms = String(args.zooms ?? '1.2,1,0.9,0.8,0.7,0.65,0.5').split(',').map(Number);
-const settle = Number(args.settle ?? 2500);
+const winter = !!args.winter;
+const tour = winter || !!args.tour;
+const setup = winter ? { ...base, season: 'winter' } : base;
+const settle = Number(args.settle ?? (tour ? 6000 : 2500));
 const POINTS = [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4], [0.5, 0.75]];
 
 const pw = await loadPlaywright();
@@ -34,6 +44,39 @@ try {
     console.log(`markets, landmarks and carts for ${tradeCivs.join(', ')}`);
     await page.waitForTimeout(8000);
   }
+  if (winter) {
+    await page.evaluate(() => window.__weather?.('snow'));
+    console.log('winter: snowfall forced');
+    await page.waitForTimeout(8000);
+  } else if (tour) {
+    await page.waitForTimeout(8000);
+  }
+  if (tour) {
+    // Every town in view once, so the roof snow overlays fill their cache (SNOW_OVERLAY.max) before the sweep.
+    const towns = await page.evaluate(() => {
+      const sc = window.__game.scene.getScene('GameScene');
+      return sc.world.entities.filter((e) => e.building?.type === 'town_center').map((e) => [e.position.tx, e.position.ty]);
+    });
+    for (const [tx, ty] of towns) {
+      for (const zoom of [1, 0.5]) {
+        await page.evaluate(
+          ([x, y, z]) => {
+            const cam = window.__game.scene.getScene('GameScene').cameras.main;
+            cam.setZoom(z);
+            cam.centerOn((x - y) * 32, (x + y) * 16);
+          },
+          [tx + 1, ty + 1, zoom],
+        );
+        await page.waitForTimeout(settle);
+      }
+    }
+    if (winter) {
+      const filled = await fillSnow(page);
+      console.log(`winter: snow cache filled from the ${filled} largest building textures (worst case)`);
+    }
+    const t = await textureTally(page);
+    console.log(`tour: ${t.snowCount} snow overlays (${t.snowMB} MB) after visiting ${towns.length} towns`);
+  }
   const rows = [];
   for (const zoom of zooms) {
     let worst = null;
@@ -44,14 +87,14 @@ try {
       if (!worst || t.totalMB > worst.totalMB) worst = t;
     }
     rows.push({ zoom, ...worst });
-    console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  chunks ${JSON.stringify(worst.chunks)}`);
+    console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  snow ${worst.snowMB} MB (${worst.snowCount})  weather ${worst.weatherMB} MB  chunks ${JSON.stringify(worst.chunks)}`);
   }
   const peak = rows.reduce((a, b) => (b.totalMB > a.totalMB ? b : a));
   const withinBudget = peak.totalMB <= budgetMB;
   console.log(`peak ${peak.totalMB} MB at zoom ${peak.zoom}; match start ${(loadMs / 1000).toFixed(1)} s`);
   console.log(`${withinBudget ? 'WITHIN' : 'OVER'} the ${sea ? 'water' : 'land'} map budget of ${budgetMB} MB`);
   if (!withinBudget) process.exitCode = 1;
-  const path = writeResult(`texmem-${scenario}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
+  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : tour ? '-tour' : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, tour, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {

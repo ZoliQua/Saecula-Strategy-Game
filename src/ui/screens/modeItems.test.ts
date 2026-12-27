@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSetupConfig, HILL_TEMPLATES, REGICIDE_TEMPLATES, SPEED_CHOICES, TREATY_MINUTES, VICTORY_MODES, withSetup, type VictoryMode } from '../../game/GameSetupConfig';
 import { MAP_TEMPLATES } from '../../map/generator';
-import { alliesItems, parseChoice, speedItems, startResourceItems, treatyItems, victoryItems, victoryResetMode, victoryRowView } from './modeItems';
+import { alliesItems, parseChoice, seasonItems, speedItems, startResourceItems, treatyItems, victoryItems, victoryResetMode, victoryRowView } from './modeItems';
 import { installDomStub } from '../testing/domStub.testkit';
 import { Segmented } from './Segmented';
 import { segPlace } from './segLayout';
@@ -20,6 +20,16 @@ describe('setup card mode rows (M16)', () => {
       ['deathmatch', 'Halálmeccs'],
     ]);
     expect(speedItems().map((i) => i.label)).toEqual(['1×', '1,5×', '2×']);
+  });
+
+  it('the season row offers the cycle then the four fixed seasons (M37)', () => {
+    expect(seasonItems().map((i) => [i.value, i.label])).toEqual([
+      ['cycle', 'Váltakozó'],
+      ['spring', 'Tavasz'],
+      ['summer', 'Nyár'],
+      ['autumn', 'Ősz'],
+      ['winter', 'Tél'],
+    ]);
   });
 
   it('item values parse back to the setup numbers', () => {

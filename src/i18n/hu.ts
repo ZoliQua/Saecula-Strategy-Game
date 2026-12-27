@@ -144,6 +144,9 @@ export const hu = {
     startResourceNames: { normal: 'Normál', high: 'Magas', deathmatch: 'Halálmeccs' },
     speed: 'Sebesség',
     speedLabel: (speed: number) => `${String(speed).replace('.', ',')}×`,
+    /** The season row (M37). */
+    season: 'Évszak',
+    seasonNames: { cycle: 'Váltakozó', spring: 'Tavasz', summer: 'Nyár', autumn: 'Ősz', winter: 'Tél' },
     mapFailed: 'Ezzel a térkép-maggal nem sikerült játszható térképet készíteni. Válassz másik magot vagy térképtípust.',
   },
   game: {
@@ -280,6 +283,14 @@ export const hu = {
     total: (n: number) => `${n} falusi összesen`,
   },
   hud: {
+    /** The season and weather chip next to the clock (M37): „Ősz · eső”. */
+    seasonNames: { spring: 'Tavasz', summer: 'Nyár', autumn: 'Ősz', winter: 'Tél' },
+    weatherNames: { clear: 'derült', rain: 'eső', storm: 'zivatar', snow: 'havazás', fog: 'köd' },
+    seasonChip: (season: string, weather: string) => `${season} · ${weather}`,
+    /** The chip's tooltip: whole game minutes left of the cycling season. */
+    seasonLeft: (minutes: number) => `Még ${minutes} perc az évszakból`,
+    /** The chip's tooltip when the season is fixed in the setup. */
+    seasonFixed: 'Rögzített évszak',
     /** The idle villager key (M25) found none. */
     noIdleVillager: 'Nincs tétlen falusi',
     /** The idle villager key with Shift (M35) found no idle fighter. */
@@ -908,6 +919,12 @@ export const hu = {
     teamPalette: 'Színkészlet',
     teamPalettes: { default: 'Alapértelmezett', colorblind: 'Színtévesztő-barát' },
     teamPaletteNote: 'A következő meccstől érvényes.',
+    /** The display tab (M37): weather effects on / off. */
+    weatherEffects: 'Időjárás-effektek',
+    weatherEffectsTip: 'Eső, hó, köd és villámlás. Kikapcsolva az évszak színei maradnak.',
+    weatherEffectsLabel: 'Effektek',
+    weatherEffectsOn: 'Be',
+    weatherEffectsOff: 'Ki',
     mouse: 'Egér és érintőpad',
     actions: {
       panUp: 'Kamera fel',

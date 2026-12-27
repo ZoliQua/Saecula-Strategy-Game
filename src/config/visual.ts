@@ -372,3 +372,148 @@ export const TERRAIN_STREAM = {
  * ALERTS.pingMs; `line` is its stroke width in CSS px.
  */
 export const ALERT_PING = { color: 0xff4a3a, periodMs: 1000, minRadius: 2.5, maxRadius: 10, line: 1.6 } as const;
+
+/** Season timeline (M37): each season lasts `lengthMs`; the last `blendMs` blend toward the next one. */
+export const SEASONS = { lengthMs: 900_000, blendMs: 60_000 } as const;
+
+/**
+ * Weather schedule (M37): spells of `spellMs`, cross-faded over `fadeMs`;
+ * `maxDrops` caps the particles; `odds` is the per-season chance of each
+ * weather for a spell (each row sums to 1; snow only in winter).
+ */
+export const WEATHER = {
+  spellMs: 180_000,
+  fadeMs: 20_000,
+  maxDrops: 600,
+  odds: {
+    spring: { clear: 0.45, rain: 0.35, storm: 0.05, snow: 0, fog: 0.15 },
+    summer: { clear: 0.6, rain: 0.15, storm: 0.2, snow: 0, fog: 0.05 },
+    autumn: { clear: 0.3, rain: 0.3, storm: 0.05, snow: 0, fog: 0.35 },
+    winter: { clear: 0.4, rain: 0, storm: 0, snow: 0.4, fog: 0.2 },
+  },
+} as const;
+
+/**
+ * Season colour grade targets (M37), all 0..1, mixed by the season blend
+ * (src/game/seasonGrade.ts): `greenToAutumn` turns greens yellow-rust-brown,
+ * `greenBoost` makes them lusher (spring), `snow` lays snow cover on grass,
+ * `bare` darkens deciduous foliage toward grey-brown, `waterCold` cools water
+ * to grey-blue. Summer is all zeros: today's picture.
+ */
+export const SEASON_GRADE = {
+  spring: { greenToAutumn: 0, greenBoost: 1, snow: 0, bare: 0, waterCold: 0 },
+  summer: { greenToAutumn: 0, greenBoost: 0, snow: 0, bare: 0, waterCold: 0 },
+  autumn: { greenToAutumn: 1, greenBoost: 0, snow: 0, bare: 0.25, waterCold: 0 },
+  winter: { greenToAutumn: 0, greenBoost: 0, snow: 1, bare: 0.7, waterCold: 1 },
+} as const;
+
+/**
+ * Season shader look (M37, SeasonLightPipeline): colours as 0xRRGGBB albedo
+ * (lit afterwards like any texel), noise scales in world px. Autumn foliage
+ * picks along `autumn` (gold → orange → rust → brown) by world-space noise,
+ * so neighbouring trees differ; autumn grass dries toward `dryGrass`;
+ * `bark` is the bare deciduous crown; `blossom` the spring specks on
+ * broadleaf crowns; `snow` the snow albedo, `snowShade` its cool edge.
+ */
+/** About the tree atlas size in px (trees.ts: 8 × 124 by 2 × 176): the season shader's fine noise in texels of the sprite. */
+export const SEASON_TEX_SIZE = [992, 352] as const;
+
+export const SEASON_LOOK = {
+  autumn: [0xd9a521, 0xd2691c, 0xa53a17, 0x7a4a22],
+  dryGrass: [0xa89a48, 0x8a8a3e],
+  bark: 0x58524b,
+  blossom: 0xf6dce4,
+  snow: 0xe4e7ec,
+  snowShade: 0xa3b3c9,
+  /** Size of the autumn colour patches on the forest (a tree crown is ~50 px). */
+  autumnPatchPx: 70,
+  /** Size of the snow cover's noisy edge and bare patches on the ground. */
+  snowEdgePx: 110,
+  /** Size of the snow clumps on tree tiers. */
+  snowClumpPx: 4,
+  /** Water tints for `waterCold` (TerrainSurface): shallow and deep grey-blue. */
+  coldShallow: 0x6f8a98,
+  coldDeep: 0x223646,
+} as const;
+
+/**
+ * Snow on roofs in winter (M37, src/iso/art/snowOverlayArt.ts): one
+ * overlay per building silhouette, `scale` × the texture, at most `max`
+ * kept (least recently used dropped first). Painting is resumable (one
+ * face or one row per unit) and gets `paintBudgetMs` of each frame, at
+ * least one unit, so winter arrives without a hitch. A face holds
+ * snow from `minUp` (world-up cosine of its normal: 1 flat, ~0.5 steep);
+ * `fullUp` and above it is fully covered, below it patchier. Ground plates
+ * keep `groundCover` of it (trodden). Noise cells are `patchPx` overlay px;
+ * `eaveLipPx` is the bright, thicker snow edge along a face's lower edges,
+ * `ridgePx` the thinner snow at its upper edges. Colours as 0xRRGGBB albedo
+ * (lit like the building): `color` in the sun, `shade` the cool side.
+ */
+export const SNOW_OVERLAY = {
+  max: 24,
+  scale: 0.5,
+  paintBudgetMs: 1.5,
+  minUp: 0.3,
+  fullUp: 0.8,
+  groundCover: 0.72,
+  patchPx: 3.2,
+  eaveLipPx: 1.6,
+  ridgePx: 0.9,
+  /** How strongly the roof cover's own detail (tile rows, shingles) shows through the snow. */
+  detail: 0.45,
+  color: 0xf2f5f9,
+  shade: 0xb8c6da,
+  edge: 0x9aaac2,
+} as const;
+
+/**
+ * Weather effects (M37, src/game/weatherFx.ts and WeatherFxSystem): per
+ * weather at full fade, `density` is the share of WEATHER.maxDrops alive,
+ * `ambient` the light scale (LightManager.setAmbientScale), `veil` the
+ * drifting fog veil's alpha, `wind` 0..1 (rain slant, snow drift, the wind
+ * loop). Lightning: game time is cut into `slotMs` slots; a slot holds a
+ * strike with chance `chance` × storm weight (none below `minStorm`), and
+ * the thunder follows `thunderMs` later on the game clock (so at 2× speed
+ * the gap halves, and it waits out a pause). The flash is a
+ * full-view white overlay, `flashMs` long, at most `flashAlpha`.
+ */
+export const WEATHER_FX = {
+  density: { clear: 0, rain: 0.55, storm: 1, snow: 0.6, fog: 0 },
+  ambient: { clear: 1, rain: 0.88, storm: 0.78, snow: 0.95, fog: 0.9 },
+  veil: { clear: 0, rain: 0.08, storm: 0.12, snow: 0.14, fog: 0.62 },
+  wind: { clear: 0.12, rain: 0.35, storm: 1, snow: 0.45, fog: 0.04 },
+  /** Veil colour by season (fog is frostier in winter, warmer in autumn). */
+  veilTint: { spring: 0xd3d9d6, summer: 0xd8dad6, autumn: 0xcfc8bb, winter: 0xe1e7ee },
+  lightning: {
+    slotMs: 7_000,
+    chance: 0.75,
+    minStorm: 0.5,
+    thunderMs: [600, 2_500],
+    flashMs: 140,
+    flashAlpha: 0.3,
+    // The lit world brightens with the flash: light scale × (1 + flash alpha × lightBoost).
+    lightBoost: 1.5,
+  },
+  /** Rain: streak life (ms), fall speed (screen px/s), slant at full wind (deg), splash share of the drops. */
+  rain: { lifeMs: [360, 520], speed: [900, 1_200], slantDeg: 24, splashShare: 0.18 },
+  /** Snow: flake life (ms), fall speed (screen px/s), sideways drift at full wind (px/s), sway amplitude (px/s). */
+  snow: { lifeMs: [5_000, 7_500], speed: [34, 70], driftPx: 46, swayPx: 16 },
+  /** Fog veil layers: texture scale and drift (screen px/s). */
+  veilLayers: [
+    { scale: 2.2, driftX: 7, driftY: 1.5, share: 0.6 },
+    { scale: 3.4, driftX: -4.5, driftY: 0.8, share: 0.5 },
+  ],
+} as const;
+
+/**
+ * Weather particle textures (M37, src/iso/art/weatherArt.ts), all tiny
+ * (< 0.3 MB together): sizes in texture px, colours 0xRRGGBB (unlit; the
+ * veil is white and tinted at run time). The fog texture tiles seamlessly;
+ * `fogCells` is its noise lattice per side, `fogOctaves` the noise layers.
+ */
+export const WEATHER_ART = {
+  rain: { w: 3, h: 30, color: 0xd6e4f2, alpha: 0.55 },
+  splash: { w: 12, h: 6, color: 0xe2ecf6, alpha: 0.55 },
+  snow: { size: 14, color: 0xfbfdff, alpha: 0.95 },
+  fog: { size: 256, fogCells: 4, fogOctaves: 4, alpha: 0.9 },
+} as const;

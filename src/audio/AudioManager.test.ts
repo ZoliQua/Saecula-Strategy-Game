@@ -370,3 +370,57 @@ describe('AudioManager', () => {
     expect(m.stats().music?.track).toBe('victory');
   });
 });
+
+describe('AudioManager loops (M37 weather)', () => {
+  const loops = (h: ReturnType<typeof fakeHost>) => h.sources.filter((s) => (s as unknown as { loop: boolean }).loop);
+
+  it('a loop waits for the unlock, then starts once and glides with new gains', () => {
+    const h = fakeHost(true);
+    const m = new AudioManager(h.host, { settings: createSettingsStore(null), now });
+    m.setLoop('weather_rain', 0.5);
+    m.update(16);
+    expect(loops(h)).toHaveLength(0);
+    h.unlock();
+    for (let i = 0; i < 500 && m.stats().bankReady < SFX_KEYS.length; i++) m.update(16);
+    m.update(16);
+    expect(loops(h)).toHaveLength(1);
+    m.setLoop('weather_rain', 0.8, 1.02);
+    m.update(16);
+    expect(loops(h)).toHaveLength(1);
+    expect((loops(h)[0] as unknown as { playbackRate: { value: number } }).playbackRate.value).toBe(1.02);
+  });
+
+  it('gain 0 fades the loop out and stops it; a later gain starts a new voice', () => {
+    const h = fakeHost(false);
+    const m = readyManager(h);
+    m.setLoop('weather_wind', 0.6);
+    m.update(16);
+    const first = loops(h)[0]!;
+    expect(first.stoppedAt).toBeNull();
+    m.setLoop('weather_wind', 0);
+    expect(first.stoppedAt).not.toBeNull();
+    m.update(16);
+    expect(loops(h)).toHaveLength(1);
+    m.setLoop('weather_wind', 0.3);
+    m.update(16);
+    expect(loops(h)).toHaveLength(2);
+  });
+
+  it('a zero gain before any start creates nothing, and destroy stops running loops', () => {
+    const h = fakeHost(false);
+    const m = readyManager(h);
+    m.setLoop('weather_rain', 0);
+    m.update(16);
+    expect(loops(h)).toHaveLength(0);
+    m.setLoop('weather_rain', 1);
+    m.update(16);
+    m.destroy();
+    expect(loops(h)[0]!.stoppedAt).not.toBeNull();
+  });
+
+  it('the weather beds are catalogue loops; thunder is a one-shot', () => {
+    expect(SFX_CATALOGUE.weather_rain.loop).toBe(true);
+    expect(SFX_CATALOGUE.weather_wind.loop).toBe(true);
+    expect(SFX_CATALOGUE.thunder.loop).toBeUndefined();
+  });
+});

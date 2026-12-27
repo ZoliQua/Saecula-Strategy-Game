@@ -67,10 +67,13 @@ export async function devServer(url, port = 5199) {
   return { url: target, stop: () => child.kill() };
 }
 
-/** A headless Chromium page at `width`×`height`; `gpu` keeps the default GL backend instead of SwiftShader. */
+/**
+ * A headless Chromium page at `width`×`height`; `gpu` keeps the default GL backend instead of SwiftShader.
+ * PERF_CHROMIUM (env) names a browser binary when Playwright's own revision is not installed.
+ */
 export async function openPage(pw, { width, height, gpu = false }) {
   const args = gpu ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  const browser = await pw.chromium.launch({ args });
+  const browser = await pw.chromium.launch({ args, executablePath: process.env.PERF_CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -191,6 +194,38 @@ export async function spawnTrade(page) {
 }
 
 /**
+ * M37 worst case: paints the roof snow overlay of the largest painted
+ * building silhouettes (by base texture area, team variants excluded) until
+ * the overlay cache holds SNOW_OVERLAY.max, with no frame budget. In play the
+ * cache fills from the buildings in view; this fills it from the biggest
+ * ones. Returns how many silhouettes were tried.
+ */
+export async function fillSnow(page) {
+  return page.evaluate(async () => {
+    const { snowOverlayTexture, snowOverlayCount } = await import('/src/iso/snowTextures.ts');
+    const { BUILDING_LIGHT } = await import('/src/iso/buildingTextures.ts');
+    const { SNOW_OVERLAY } = await import('/src/config/visual.ts');
+    const sc = window.__game.scene.getScene('GameScene');
+    const area = (k) => {
+      const s = sc.textures.get(k).source[0];
+      return (s?.width ?? 0) * (s?.height ?? 0);
+    };
+    const keys = [...BUILDING_LIGHT.keys()]
+      .filter((k) => !/@p\d+$/.test(k) && sc.textures.exists(k) && (BUILDING_LIGHT.get(k)?.roofs?.length ?? 0) > 0)
+      .sort((a, b) => area(b) - area(a));
+    const held = new Set();
+    let tried = 0;
+    for (const k of keys) {
+      if (snowOverlayCount() >= SNOW_OVERLAY.max) break;
+      tried++;
+      const key = snowOverlayTexture(sc, k, BUILDING_LIGHT.get(k).roofs, held, () => true);
+      if (key) held.add(key);
+    }
+    return tried;
+  });
+}
+
+/**
  * The texture budget (CLAUDE.md §10, MB; textures only): 256 on a land map,
  * 400 on a map with sea, where ships can be built (1.0 decision, 2026-11-13).
  */
@@ -224,7 +259,9 @@ export async function aim(page, zoom, fx, fy) {
 /**
  * Texture memory as the texture manager holds it: width × height × 4 of
  * every source and data source (normal maps), in MB; terrain chunks of
- * the running map separately, and stream counts per resolution level.
+ * the running map separately, the M37 roof snow overlays (snow~*, own
+ * albedo only) and weather particle textures (fx_weather_*), and stream
+ * counts per resolution level.
  */
 export async function textureTally(page) {
   return page.evaluate(() => {
@@ -234,17 +271,34 @@ export async function textureTally(page) {
     const mine = chunks.slots[0]?.keys.full.replace(/_\d+$/, '_') ?? 'terrain_chunk_';
     let all = 0;
     let terrain = 0;
+    let snow = 0;
+    let snowCount = 0;
+    let weather = 0;
+    const groups = {};
     for (const key of g.textures.getTextureKeys()) {
       const t = g.textures.get(key);
       let bytes = 0;
-      for (const s of [...t.source, ...(t.dataSource ?? [])]) bytes += (s.width || 0) * (s.height || 0) * 4;
+      // A snow overlay borrows its base's normal map (the same source): count only its own albedo.
+      const sources = key.startsWith('snow~') ? t.source : [...t.source, ...(t.dataSource ?? [])];
+      for (const s of sources) bytes += (s.width || 0) * (s.height || 0) * 4;
       if (key.startsWith('terrain_chunk_') && !key.startsWith(mine)) continue;
       all += bytes;
+      const group = key.startsWith('snow~') ? 'snow' : key.split(/[~@]/)[0].split('_').slice(0, 2).join('_');
+      groups[group] = (groups[group] ?? 0) + bytes;
       if (key.startsWith(mine)) terrain += bytes;
+      if (key.startsWith('snow~')) {
+        snow += bytes;
+        snowCount++;
+      }
+      if (key.startsWith('fx_weather_')) weather += bytes;
     }
     const st = chunks.stats();
     const mb = (b) => Math.round((b / 1048576) * 10) / 10;
-    return { totalMB: mb(all), terrainMB: mb(terrain), chunks: { full: st.full, mid: st.mid ?? 0, half: st.half } };
+    const top = Object.entries(groups)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 25)
+      .map(([k, v]) => [k, mb(v)]);
+    return { totalMB: mb(all), terrainMB: mb(terrain), snowMB: mb(snow), snowCount, weatherMB: mb(weather), groups: Object.fromEntries(top), chunks: { full: st.full, mid: st.mid ?? 0, half: st.half } };
   });
 }
 

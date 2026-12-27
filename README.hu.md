@@ -71,6 +71,11 @@ A játék felülete **magyar**; a kód angol, a dokumentáció angol és magyar.
   hatással.
 - 🌗 **Élő világ** — dinamikus 2D fények normal map-ekkel, napszakváltás,
   vetett árnyékok, háborús köd, építési és összeomlási animációk.
+- ❄️ **Évszakok és időjárás** — tavasz, nyár, ősz és tél követi egymást 15
+  játékpercenként (vagy választhatsz egy rögzített évszakot): ősszel színesek a
+  fák, télen hó lepi a földet és minden tetőt. Eső, villámló zivatar, havazás és
+  köd jön és megy, saját hanggal; az időjárás-effektek a megjelenítési
+  beállításokban kikapcsolhatók.
 - 🎵 **Procedurális hang** — térbeli hangeffektek és koronkénti generatív
   zene, amely a játék intenzitásával együtt erősödik.
 - 💾 **Mentés és betöltés** — öt mentési hely és ötpercenkénti automatikus
@@ -196,6 +201,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M34 | Képzés több kijelölt épületből | 🔧 kiadatlan |
 | M35 | Tétlen katonák, a falusiak önvédelme | 🔧 kiadatlan |
 | M36 | Városharang: a falusiak menedéke a városházán | 🔧 kiadatlan |
+| M37 | Évszakok és időjárás | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.

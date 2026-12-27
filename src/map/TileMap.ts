@@ -9,7 +9,11 @@ import { marchRelief } from './cliffRelief';
 import { rockFootprints, type RockFootprint } from './rockFootprints';
 import { CliffOccluders } from './CliffOccluders';
 import type { CliffField } from '../iso/art/cliffArt';
-import { lit } from '../iso/art/lighting/LightManager';
+import { lit, seasonLightingActive } from '../iso/art/lighting/LightManager';
+import { ISO_LIGHT_PIPELINE, SEASON_FOLIAGE_PIPELINE, SEASON_LIGHT_PIPELINE, setSceneSeason } from '../iso/art/lighting/IsoLightPipeline';
+import type { SeasonGrade } from '../game/seasonGrade';
+import type { SeasonTarget } from './seasonTarget';
+import { setSeasonPipelinesActive } from '../iso/art/lighting/seasonGate';
 import { ChunkStreamer } from './ChunkStreamer';
 import { TerrainBake } from './TerrainBake';
 import { mapWorldBounds, type WorldBounds } from './worldBounds';
@@ -54,7 +58,7 @@ interface Decor {
  * drifting cloud shadows. Call update() every frame for the ambient
  * animation (tree sway, clouds, fog fades).
  */
-export class TileMap {
+export class TileMap implements SeasonTarget {
   public readonly width: number;
   public readonly height: number;
 
@@ -70,6 +74,8 @@ export class TileMap {
   /** Cloud drift in texture px. */
   private readonly cloudDrift = { x: 0, y: 0 };
   private readonly fog: FogLayer;
+  /** Terrain and trees on the season pipelines (M37); false = the plain lit pipeline. */
+  private seasonPipes = false;
   private highlight: Phaser.GameObjects.Graphics | null = null;
   private selection: Phaser.GameObjects.Graphics | null = null;
 
@@ -167,7 +173,37 @@ export class TileMap {
       .setFlipX(hash2(tx, ty, 204) > 0.5)
       .setDepth(tileDepth({ tx, ty }) + DECOR_DEPTH_OFFSET);
     lit(sprite);
+    if (this.seasonPipes && kind === 'bush') sprite.setPipeline(SEASON_FOLIAGE_PIPELINE);
     this.decor.set(id, { sprite, kind });
+  }
+
+  /** True when this scene can draw the season grade (WebGL, lighting on, pipelines registered). */
+  seasonReady(): boolean {
+    return seasonLightingActive(this.scene);
+  }
+
+  /** The season grade the season pipelines draw with (M37). */
+  setGrade(g: SeasonGrade): void {
+    setSceneSeason(this.scene, g);
+  }
+
+  /** Cools the water toward grey-blue (0..1, winter). */
+  setWaterCold(v: number): void {
+    this.surface.setWaterCold(v);
+  }
+
+  /** Terrain chunks, raised ground, trees and bushes on the season pipelines (true) or the plain lit one. */
+  setSeasonPipelines(on: boolean): void {
+    if (!this.seasonReady() || on === this.seasonPipes) return;
+    this.seasonPipes = on;
+    // Before the objects switch: the next render prepares the season uniforms first.
+    setSeasonPipelinesActive(this.scene, on);
+    const ground = on ? SEASON_LIGHT_PIPELINE : ISO_LIGHT_PIPELINE;
+    const foliage = on ? SEASON_FOLIAGE_PIPELINE : ISO_LIGHT_PIPELINE;
+    this.chunks.setPipeline(ground);
+    this.occluders?.setPipeline(ground);
+    this.forest.setPipeline(foliage);
+    for (const d of this.decor.values()) if (d.kind === 'bush') d.sprite.setPipeline(foliage);
   }
 
   /** What draws over units standing behind it (raised rock, trees), for X-ray silhouettes. */
@@ -298,6 +334,8 @@ export class TileMap {
   }
 
   destroy(): void {
+    // Phaser reuses the scene object for the next match: start it on the plain pipelines.
+    setSeasonPipelinesActive(this.scene, false);
     this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.cullBeforeRender, this);
     this.chunks.destroy();
     this.occluders?.destroy();

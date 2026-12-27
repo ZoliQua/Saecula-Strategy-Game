@@ -110,6 +110,16 @@ describe('MatchLog', () => {
     expect(records[0]?.setup).toMatchObject({ allies: 0, treatyMin: 0, startResources: 'normal', speed: 1 });
   });
 
+  it('a record written before M37 (setup without the season) reads as summer', async () => {
+    const store = memoryStore();
+    const old = record(6);
+    const { season: _season, ...oldSetup } = old.setup;
+    store.data.set(matchKey(old.matchId), JSON.stringify({ ...old, setup: oldSetup }));
+    const { records, corrupt } = await new MatchLog(store).readAll();
+    expect(corrupt).toBe(0);
+    expect(records[0]?.setup.season).toBe('summer');
+  });
+
   it('a record written before M18 (stats without the repair count, gathered-by-type or built-by-type) reads with 0 repairs and zeros', async () => {
     const store = memoryStore();
     const stats = { gathered: 1, killValue: 0, unitsTrained: 0, unitsLost: 0, buildingsBuilt: 0, buildingsLost: 0, ageUpAtMs: [] };

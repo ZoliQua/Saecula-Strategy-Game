@@ -2,6 +2,7 @@ import { BAKED_SHADE_KEEP, LIGHTING_ENABLED } from '../../../config/visual';
 import { poly } from '../canvas';
 import { deriveNormals, type DeriveOptions, DEFAULT_DERIVE } from './deriveNormals';
 import type { AnchoredLight } from './buildingLights';
+import { snowRelevant, type RoofPolygon } from './roofFaces';
 import type { VolumePoint } from './shadowGeometry';
 import { cylinderNormal, normalCss, type Vec3 } from './viewSpace';
 
@@ -31,7 +32,12 @@ export interface LitArt {
   readonly lights: readonly AnchoredLight[];
   /** Chimney tops emitting smoke (front-corner relative, world px). */
   readonly smoke: ReadonlyArray<readonly [number, number]>;
+  /** Face log for snow on roofs (roofFaces.ts), texture px; absent or empty: nothing holds snow. */
+  readonly roofs?: readonly RoofPolygon[];
 }
+
+/** How fill() logs a face: an ordinary face, a ground plate, or not at all (the soft foot shadow). */
+export type FaceTag = 'face' | 'ground' | 'skip';
 
 /** Scales a baked light factor towards 1 when dynamic lighting does the shading. */
 export function baked(light: number): number {
@@ -47,9 +53,12 @@ export function baked(light: number): number {
 export class NormalLayer {
   readonly canvas: HTMLCanvasElement | null;
   private readonly ctx: CanvasRenderingContext2D | null;
+  /** Faces in painter's order (snow on roofs); null when not recording. Logged with lighting off too. */
+  private readonly faces: RoofPolygon[] | null;
 
-  /** `readback`: CPU-backed canvas (cheap getImageData in finish()). */
-  constructor(width: number, height: number, readback = false) {
+  /** `readback`: CPU-backed canvas (cheap getImageData in finish()); `record`: keep the face log (roofs()). */
+  constructor(width: number, height: number, readback = false, record = false) {
+    this.faces = record ? [] : null;
     if (!LIGHTING_ENABLED) {
       this.canvas = null;
       this.ctx = null;
@@ -62,8 +71,14 @@ export class NormalLayer {
     this.ctx = readback ? canvas.getContext('2d', { willReadFrequently: true }) : canvas.getContext('2d');
   }
 
+  /** The logged faces from the first that holds snow on ([] when not recording or none does). */
+  roofs(): RoofPolygon[] {
+    return this.faces ? snowRelevant(this.faces) : [];
+  }
+
   /** Fills a polygon (texture px) with a constant normal. */
-  fill(pts: readonly Pt[], n: Vec3): void {
+  fill(pts: readonly Pt[], n: Vec3, tag: FaceTag = 'face'): void {
+    if (this.faces && tag !== 'skip') this.faces.push(tag === 'ground' ? { pts: [...pts], n, ground: true } : { pts: [...pts], n });
     const ctx = this.ctx;
     if (!ctx) return;
     poly(ctx, pts);
@@ -73,6 +88,7 @@ export class NormalLayer {
 
   /** Upright cylinder (column, trunk, tower) covering a screen rect. */
   cylinder(x: number, y: number, w: number, h: number): void {
+    this.faces?.push({ pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], n: null });
     const ctx = this.ctx;
     if (!ctx) return;
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -86,6 +102,7 @@ export class NormalLayer {
 
   /** Cylinder normals clipped to a polygon (domes, helms, round props). */
   cylinderPoly(pts: readonly Pt[], x: number, w: number): void {
+    this.faces?.push({ pts: [...pts], n: null });
     const ctx = this.ctx;
     if (!ctx) return;
     ctx.save();
@@ -107,6 +124,7 @@ export class NormalLayer {
    * cylinder gradient runs across x..x+w.
    */
   cylinderStroke(lines: ReadonlyArray<readonly Pt[]>, width: number, x: number, w: number): void {
+    if (this.faces) for (const line of lines) this.faces.push({ pts: [...line], n: null, stroke: width });
     const ctx = this.ctx;
     if (!ctx) return;
     const g = ctx.createLinearGradient(x, 0, x + w, 0);

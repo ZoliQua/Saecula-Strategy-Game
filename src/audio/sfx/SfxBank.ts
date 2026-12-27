@@ -1,6 +1,6 @@
 import { SFX_RENDER_CHUNK_SAMPLES, SFX_RENDER_SEED } from '../../config/audio';
 import { SFX_CATALOGUE, SFX_KEYS, type SfxKey, type SoundKey } from './catalogue';
-import { SfxRenderer } from './synth';
+import { seamlessLoop, SfxRenderer } from './synth';
 
 /**
  * The decoded sound buffers by key. The catalogue renders in small chunks
@@ -63,7 +63,9 @@ export class SfxBank {
     return null;
   }
 
-  private store(key: SfxKey, samples: Float32Array<ArrayBuffer>): void {
+  private store(key: SfxKey, rendered: Float32Array<ArrayBuffer>): void {
+    // An ambient bed loops: its ends are cross-faded into one seamless cycle.
+    const samples = SFX_CATALOGUE[key].loop ? seamlessLoop(rendered, this.ctx.sampleRate) : rendered;
     const buffer = this.ctx.createBuffer(1, samples.length, this.ctx.sampleRate);
     buffer.copyToChannel(samples, 0);
     this.buffers.set(key, buffer);

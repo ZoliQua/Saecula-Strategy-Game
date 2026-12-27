@@ -22,6 +22,7 @@ import { isFriendly } from '../game/diplomacy';
 import { createEcsWorld, type EcsWorld } from '../ecs/world';
 import { DAY_START_PHASE } from '../config/visual';
 import { LightManager } from '../iso/art/lighting/LightManager';
+import { MatchWeather } from './game/MatchWeather';
 import { tileToScreen } from '../iso/coordinates';
 import type { MapData } from '../map/MapData';
 import { TerrainBake } from '../map/TerrainBake';
@@ -75,6 +76,8 @@ export class GameScene extends Phaser.Scene {
   private readonly storage = new SaveStorage(browserSaveStore());
   private lighting!: LightManager;
   private gameElapsedMs = 0;
+  /** Season colour grade and weather timeline (M37), driven by game time. */
+  private seasons: MatchWeather | null = null;
   /** Dev builds only (window.__timeScale): game time runs this much faster than real time. */
   private timeScale = 1;
   private gameOverTriggered = false;
@@ -220,6 +223,7 @@ export class GameScene extends Phaser.Scene {
           },
           this.players,
           { saveNow: (slot) => this.saveTo(slot), loadSlot: (slot) => this.loadSlot(slot) },
+          (w) => this.seasons?.forceWeather(w),
         );
       });
       disposeDev = () => {
@@ -241,6 +245,9 @@ export class GameScene extends Phaser.Scene {
 
     const wonderHoldMs = wonderHoldFor(config.victory);
     this.gameElapsedMs = restored?.gameTimeMs ?? 0;
+    // From game time, so a restored winter save shows winter on its first frame.
+    this.seasons = new MatchWeather(this, this.tileMap, this.lighting, (a) => this.runner.setSnow(a), config);
+    this.seasons.update(0, this.gameElapsedMs);
     const time = timeRuleFor(config.victory, this.runner.stats, () => this.gameElapsedMs);
     this.campaign = config.mission ? new CampaignRunner(this.world, this.players, config.mission, { done: restored?.campaign?.done ?? [], stats: this.runner.stats }) : null;
     if (this.campaign && !restored) CampaignRunner.publishStart(this.players);
@@ -413,6 +420,7 @@ export class GameScene extends Phaser.Scene {
 
     const prevSecond = Math.floor(this.gameElapsedMs / 1000);
     this.gameElapsedMs += delta;
+    this.seasons?.update(realDelta, this.gameElapsedMs);
     if (Math.floor(this.gameElapsedMs / 1000) !== prevSecond) {
       uiStore.getState().setGameTime(this.gameElapsedMs);
       this.hudSync.secondTick();

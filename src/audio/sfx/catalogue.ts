@@ -38,6 +38,10 @@ export const SFX_KEYS = [
   // M14
   'ship_launch',
   'ship_splash',
+  // M37: weather (the two beds loop, see SfxSpec.loop)
+  'weather_rain',
+  'weather_wind',
+  'thunder',
 ] as const;
 
 export type SfxKey = (typeof SFX_KEYS)[number];
@@ -55,6 +59,8 @@ export interface SfxSpec {
   /** Playback gain, 0..1. */
   readonly gain: number;
   readonly recipe: SynthRecipe;
+  /** A seamless ambient bed (M37 weather): the bank cross-fades its ends, AudioManager.setLoop plays it. */
+  readonly loop?: true;
 }
 
 type Shape = Pick<SynthLayer, 'attackMs' | 'decayMs' | 'sustain' | 'releaseMs' | 'durationMs'>;
@@ -115,6 +121,11 @@ const notice = (recipe: SynthLayer[], gain: number): SfxSpec => ({
   gain,
   recipe: { layers: recipe },
 });
+
+/** A held, even bed for a loop (the bank cross-fades its ends into a seamless loop). */
+const bed = (gain: number): Shape & { gain: number } => ({ attackMs: 40, decayMs: 1, sustain: 1, releaseMs: 40, durationMs: 1500, gain });
+
+const ambientLoop = (recipe: SynthLayer[], gain: number): SfxSpec => ({ ...sfx(recipe, gain, 1, 0), loop: true });
 
 // Note frequencies (Hz).
 const C4 = 261.63;
@@ -380,5 +391,33 @@ export const SFX_CATALOGUE: Readonly<Record<SfxKey, SfxSpec>> = {
     ],
     0.6,
     BATTLE_SFX_LIMITS.cannon_impact,
+  ),
+  // M37: steady rain — a soft high hiss over a duller wash, no rumble.
+  weather_rain: ambientLoop(
+    [
+      { wave: 'noise', freq: [7000, 7000], ...bed(0.42), filter: { type: 'bandpass', freq: 3600, q: 0.45 } },
+      { wave: 'noise', freq: [1600, 1600], ...bed(0.32), filter: { type: 'highpass', freq: 260, q: 0.6 } },
+    ],
+    0.5,
+  ),
+  // M37: wind — a hollow, slowly breathing band (the gusts come from the gain at play time).
+  weather_wind: ambientLoop(
+    [
+      { wave: 'noise', freq: [500, 760], ...bed(0.8), filter: { type: 'bandpass', freq: 480, q: 1.1 } },
+      { wave: 'noise', freq: [260, 260], ...bed(0.5), filter: { type: 'highpass', freq: 90, q: 0.6 } },
+    ],
+    0.45,
+  ),
+  // M37: distant thunder — a dull crack, then a long rolling rumble.
+  thunder: sfx(
+    [
+      { wave: 'noise', freq: [3200, 700], ...hit(6, 220, 300), filter: { type: 'lowpass', freq: 2600, q: 0.7 }, gain: 0.3 },
+      { wave: 'noise', freq: [520, 140], attackMs: 90, decayMs: 1150, sustain: 0, releaseMs: 200, durationMs: 1420, filter: SUB_CUT, gain: 0.95, delayMs: 40 },
+      { wave: 'noise', freq: [300, 110], attackMs: 140, decayMs: 900, sustain: 0, releaseMs: 180, durationMs: 1150, filter: SUB_CUT, gain: 0.7, delayMs: 330 },
+      { wave: 'sine', freq: [64, SFX_SUB_FLOOR_HZ], ...hit(30, 900, 1100), gain: 0.22, delayMs: 60 },
+    ],
+    0.6,
+    2,
+    1500,
   ),
 };

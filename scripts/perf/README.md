@@ -14,6 +14,10 @@ run:
 npm i --no-save playwright && npx playwright install chromium
 ```
 
+If Playwright is installed but its own browser revision is not, point
+`PERF_CHROMIUM` at a Chromium binary (for example an older Playwright
+headless shell).
+
 ## Texture memory
 
 ```sh
@@ -24,7 +28,9 @@ The script starts a match, then visits four map points at every zoom
 (`--zooms 1.2,1,0.9,0.8,0.7,0.65,0.5`) and keeps the worst total. Each
 texture counts as width × height × 4 bytes for its image and its normal map.
 Terrain chunks are also listed separately, with how many are resident at
-full, mid and half resolution.
+full, mid and half resolution, as are the roof snow overlays (`snow~*`, own
+image only: they borrow their building's normal map) and the weather particle
+textures (`fx_weather_*`); the JSON also groups the total by texture key prefix.
 
 The peak is checked against the texture budget: 256 MB on a land map and
 400 MB on a map with sea, where ships can be built (CLAUDE.md §10). The
@@ -71,5 +77,10 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 | `--gpu` | Keep Chromium's default GL backend |
 | `--ships` | texmem only: one ship of each type per player before measuring |
 | `--trade` | texmem only: every player at age 2 with a finished market, its landmark and a trade cart (M17) |
+| `--winter` | texmem only: a fixed winter with forced snowfall; visits every town centre, then fills the roof snow cache (`SNOW_OVERLAY.max`) from the largest building silhouettes — the snow worst case (M37). Settles 6 s per view point |
+| `--tour` | texmem only: the same town visits and settle time without winter, the fair baseline for `--winter` |
+| `--season` | frametime only: fixed setup season (`cycle`, `spring`, `summer`, `autumn`, `winter`) |
+| `--weather` | frametime only: forced weather after the warm-up (`clear`, `rain`, `storm`, `snow`, `fog`), faded in at 16× before sampling |
+| `--onset` | frametime only (winter): frees and repaints every roof snow overlay every 2 s while sampling |
 
 Results are written as JSON to `scripts/perf/results/` (git-ignored).

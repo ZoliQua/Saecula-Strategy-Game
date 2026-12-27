@@ -1,5 +1,6 @@
 import { playerWallet, uiWallet } from '../../ecs/research';
 import type { PlayerManager } from '../../game/PlayerManager';
+import { WEATHER_KINDS, type Weather } from '../../game/weather';
 import type { SlotId } from '../../save/storage';
 import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughtsOverlay';
 
@@ -10,13 +11,16 @@ import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughts
  * hook (window.__timeScale(n), 0.25..16) and a resource grant
  * (window.__grant(playerId, amount): `amount` more of each resource)
  * and save hooks (window.__saveNow(slot) / window.__loadSlot(slot), slot
- * 1..5 or 'auto'). Returns the cleanup.
+ * 1..5 or 'auto') and a weather override (window.__weather('storm'),
+ * any of WEATHER_KINDS, or no argument for the seeded schedule; M37).
+ * Returns the cleanup.
  */
 export function mountDevTools(
   sources: () => readonly AIThoughtSource[],
   setTimeScale: (scale: number) => void,
   players: PlayerManager,
   saves: { saveNow(slot: SlotId): Promise<unknown>; loadSlot(slot: SlotId): Promise<unknown> },
+  forceWeather: (w: Weather | null) => void = () => undefined,
 ): () => void {
   const overlay = new AIThoughtsOverlay(sources);
   const w = window as unknown as {
@@ -25,6 +29,7 @@ export function mountDevTools(
     __grant?: (playerId: number, amount: number) => void;
     __saveNow?: (slot?: SlotId) => Promise<unknown>;
     __loadSlot?: (slot?: SlotId) => Promise<unknown>;
+    __weather?: (w?: string) => void;
   };
   w.__aiThoughts = (on) => overlay.toggle(on);
   w.__timeScale = (n) => setTimeScale(Math.min(16, Math.max(0.25, n)));
@@ -38,6 +43,11 @@ export function mountDevTools(
   };
   w.__saveNow = (slot = 1) => saves.saveNow(slot);
   w.__loadSlot = (slot = 1) => saves.loadSlot(slot);
+  w.__weather = (name) => {
+    const forced = WEATHER_KINDS.find((k) => k === name);
+    if (name !== undefined && !forced) return;
+    forceWeather(forced ?? null);
+  };
   return () => {
     overlay.destroy();
     setTimeScale(1);
@@ -46,5 +56,6 @@ export function mountDevTools(
     delete w.__grant;
     delete w.__saveNow;
     delete w.__loadSlot;
+    delete w.__weather;
   };
 }

@@ -12,6 +12,20 @@ raises the patch version.
 
 ### Added
 
+- **Seasons and weather:** a new "Évszak" (Season) row on the setup screen:
+  cycling (the default: spring, summer, autumn and winter, 15 game minutes
+  each, starting in spring) or one fixed season. Spring brings fresher green
+  and blossom, autumn gold, orange and rust trees, winter snow on the ground
+  and on every roof, bare broadleaf trees and colder water. Rain,
+  thunderstorms with lightning and thunder, snowfall (winter only) and fog
+  follow a schedule set by the map seed, with rain and wind sound; rain and
+  fog dim the light a little. A chip beside the clock shows the season and the
+  weather ("Ősz · eső"), its tooltip the minutes left of the season. The
+  display settings have a new "Időjárás-effektek" (weather effects) switch;
+  off, there are no particles, lightning, dimming or weather sound, and the
+  season colours stay. Looks only: movement, sight, gathering, combat and
+  the AI are unchanged. Campaign missions and older saves play in summer and
+  look as before. Saves move to schema 22. `perf:texmem` takes `--winter`.
 - **Town bell:** select your own finished town centre and press "Harang":
   your villagers within 20 tiles drop their work and take shelter in the
   nearest town centre with room (10 each). While anyone is inside, the town

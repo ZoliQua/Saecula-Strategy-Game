@@ -4,6 +4,7 @@ import { AVAILABLE_CIVS, CLASSIC_CIVS, DEFAULT_CIV } from '../config/civs';
 import { MAP_TEMPLATES, type MapTemplate } from '../map/generator';
 import { createRng } from '../map/random';
 import { MODE_DEFAULTS } from './matchModes';
+import { SEASON_SETTINGS, type SeasonSetting } from './seasons';
 import type { CivId, Resources } from '../types';
 
 export { AVAILABLE_CIVS, MODE_DEFAULTS };
@@ -89,6 +90,8 @@ export type { StartResourcesId };
 export const TREATY_MINUTES: readonly TreatyMinutes[] = TREATY.minutes;
 export const START_RESOURCE_IDS: readonly StartResourcesId[] = ['normal', 'high', 'deathmatch'];
 export const SPEED_CHOICES: readonly GameSpeed[] = GAME_SPEEDS;
+/** A new skirmish's season (M37): the cycle, starting in spring. */
+export const DEFAULT_SEASON: SeasonSetting = 'cycle';
 
 export const MIN_AI = 1;
 export const MAX_AI = 5;
@@ -116,6 +119,8 @@ export interface GameSetupConfig {
   readonly startResources: StartResourcesId;
   /** Game-speed multiplier (M16). */
   readonly speed: GameSpeed;
+  /** Seasons (M37): 'cycle' runs spring → winter, otherwise one fixed season. Looks only. */
+  readonly season: SeasonSetting;
 }
 
 export type AiCivChoice = 'mixed' | CivId;
@@ -139,6 +144,7 @@ export function defaultSetupConfig(seed: number = randomSeed()): GameSetupConfig
     seed: clampSeed(seed),
     victory: DEFAULT_VICTORY,
     ...MODE_DEFAULTS,
+    season: DEFAULT_SEASON,
   };
 }
 
@@ -165,8 +171,8 @@ export function clampAiCount(count: number): number {
 
 /**
  * Applies a partial change and returns a valid config: unsupported
- * template / difficulty / civ / victory / treaty / start-resource / speed
- * values fall back to the working ones (or defaults), as does a victory
+ * template / difficulty / civ / victory / treaty / start-resource / speed /
+ * season values fall back to the working ones (or defaults), as does a victory
  * mode the template does not allow (victoryAllowed, M19); numbers are clamped
  * (allies to 0..aiCount - 1, so a smaller AI count re-clamps them).
  * For setup input only: loading a save never passes through it.
@@ -188,6 +194,7 @@ export function withSetup(base: GameSetupConfig, change: Partial<GameSetupConfig
     treatyMin: TREATY_MINUTES.includes(next.treatyMin) ? next.treatyMin : MODE_DEFAULTS.treatyMin,
     startResources: START_RESOURCE_IDS.includes(next.startResources) ? next.startResources : MODE_DEFAULTS.startResources,
     speed: SPEED_CHOICES.includes(next.speed) ? next.speed : MODE_DEFAULTS.speed,
+    season: SEASON_SETTINGS.includes(next.season) ? next.season : DEFAULT_SEASON,
     ...(next.mission !== undefined && (SCENARIO_IDS as readonly string[]).includes(next.mission) ? { mission: next.mission } : {}),
   };
 }
