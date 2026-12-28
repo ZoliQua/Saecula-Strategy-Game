@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ART_SCALE } from '../iso/art/canvas';
 import { BUSH_VARIANTS, FISH_VARIANTS, ROCK_VARIANTS } from '../iso/art/decor';
 import { hash2, tileVariant } from '../iso/art/palette';
+import { SwayBush } from './SwayBush';
 import { TERRAIN_LOOK } from '../config/visual';
 import { TerrainSurface } from './TerrainSurface';
 import { buildWaterMask, hasWater } from './waterMask';
@@ -166,8 +167,11 @@ export class TileMap implements SeasonTarget {
     const jx = (hash2(tx, ty, 201) - 0.5) * 10;
     const jy = (hash2(tx, ty, 202) - 0.5) * 5;
     const scale = 1 / ART_SCALE;
-    const sprite = this.scene.add
-      .image(sx + jx, sy + jy, key)
+    const sprite = (
+      kind === 'bush'
+        ? this.scene.add.existing(new SwayBush(this.scene, sx + jx, sy + jy, key, hash2(tx, ty, 205) * Math.PI * 2))
+        : this.scene.add.image(sx + jx, sy + jy, key)
+    )
       .setOrigin(0.5, DECOR_ORIGIN_Y.get(key) ?? 0.85)
       .setScale(scale)
       .setFlipX(hash2(tx, ty, 204) > 0.5)
@@ -219,6 +223,15 @@ export class TileMap implements SeasonTarget {
   /** See CliffOccluders.buildingDepth (`depth` unchanged without cliffs). */
   buildingDepthBesideCliffs(fx: number, fy: number, w: number, h: number, depth: number): number {
     return this.occluders?.buildingDepth(fx, fy, w, h, depth) ?? depth;
+  }
+
+  /** Standing, explored deciduous trees near `view` (falling leaves, M40; see ForestLayer). */
+  forEachLeafTree(
+    view: { x: number; y: number; right: number; bottom: number },
+    margin: number,
+    fn: (x: number, crownY: number, crownW: number, tx: number, ty: number, baseY: number) => void,
+  ): void {
+    this.forest.forEachLeafTree(view, margin, fn);
   }
 
   /** Re-reads terrain for one tile (e.g. a depleted resource). */

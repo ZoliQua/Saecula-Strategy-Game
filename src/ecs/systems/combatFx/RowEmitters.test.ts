@@ -32,4 +32,19 @@ describe('RowEmitters', () => {
     rows.emitParticleAt(0, 999 * 16);
     expect(made[0]?.depth).toBeCloseTo(999.6);
   });
+
+  it('takes the row from depthY when given (a leaf starts in the crown, draws on its tree row); default is y', () => {
+    const made: FakeEmitter[] = [];
+    const rows = new RowEmitters(() => {
+      const e = new FakeEmitter();
+      made.push(e);
+      return e as unknown as Phaser.GameObjects.Particles.ParticleEmitter;
+    });
+    rows.emitParticleAt(5, 100, 1, 320); // emitted at y 100, row of y 320 = 20
+    const e = made.find((m) => m.emitted.length > 0);
+    expect(e?.depth).toBeCloseTo(20.6);
+    expect(e?.emitted[0]).toEqual([5, 100]);
+    rows.emitParticleAt(5, 320, 1);
+    expect(made.filter((m) => m.emitted.length > 0)).toHaveLength(1);
+  });
 });

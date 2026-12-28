@@ -209,6 +209,7 @@ A Saecula jelenlegi verziója **0.9.2**. Az egyes verziók tartalmát a
 | M37 | Évszakok és időjárás | 🔧 kiadatlan |
 | M38 | Élő világ: szarvasok, madarak, halak | 🔧 kiadatlan |
 | M39 | A mozgás és a munka nyomai: hajónyom, por, lábnyom | 🔧 kiadatlan |
+| M40 | Szél a lombokban: hajló fák és bokrok, hulló őszi levelek | 🔧 kiadatlan |
 | Következő | A tesztjátékok alapján | 🔜 |
 
 Tudatosan nem része: többjátékos mód, mobil érintéses irányítás, hosszú sztori-kampány.

@@ -12,6 +12,20 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Szél a lombokban:** a fák és a bokrok a szélben hajlanak a merev billegés
+  helyett: a sprite teteje dől és ring, a törzs alja áll, minden fa a saját
+  fázisával, a széllökések hullámként futnak végig az erdőn. A hajlást a GPU
+  számolja (csúcsárnyaló a fényezett csővezetékekben), újrafestés és új
+  fatextúra nélkül. A szél az időjárásból jön: derültben, ködben és havazásban
+  gyenge, esőben közepes, zivatarban erős; az iránya meccsenként rögzített,
+  így a lombok és a hulló levelek egy irányba dőlnek (az eső dőlése nem
+  változott, nagyjából egyezik velük). Ősszel
+  sárga, narancs és barna levelek hullanak a látott lombhullató fákról, és
+  a széllel sodródnak (zivatarban több, télen nincs); az „Időjárás-effektek”
+  kapcsolót követik, a ringás mindig él. Csak megjelenés: a játékmenet, az
+  AI és a mentés (22-es séma) változatlan. A `perf:texmem` új kapcsolója az
+  `--autumn` (és kiírja a `windMB`-t), a `perf:frame`-é a `--forest` és a
+  `--no-wind`.
 - **A mozgás és a munka nyomai:** a mozgó hajók mögött kétágú, V alakú
   habcsík és orrhullám-fröccs jelenik meg (a hajótípus szerinti méretben,
   lassan kevésbé erősen, télen hidegebb színnel); a lovas egységek és a

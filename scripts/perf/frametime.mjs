@@ -1,7 +1,7 @@
 // Frame CPU time (M10): main-thread ms from Phaser's pre-step to post-render, per frame. Usage:
 //   node scripts/perf/frametime.mjs [--scenario medium4|inland4] [--size 1280x720] [--warmup 10] [--seconds 30]
 //        [--timescale 4] [--url http://localhost:5173/] [--gpu] [--season summer|winter|…] [--weather storm|snow|…]
-//        [--wildlife | --no-wildlife] [--tracks [--no-trail-fx]]
+//        [--wildlife | --no-wildlife] [--tracks [--no-trail-fx]] [--forest] [--no-wind]
 // --season fixes the setup season (M37; default: the scenario's, i.e. cycling); --weather forces the
 // weather after the warm-up (window.__weather) and waits until it has faded in, before sampling.
 // --wildlife (M38) brings a deer herd into sight after the warm-up (and the weather), waits until the
@@ -11,12 +11,17 @@
 // --tracks (M39) brings movers into sight after the warm-up and the weather (bringTracks; with sea on the map,
 // ships too), waits 10 s so prints, dust and wakes are live and logs window.__trails('stats') before and after
 // sampling; --no-trail-fx (with --tracks) turns the system off right after (the fair baseline: the same movers).
+// --forest (M40) looks at the densest group of leaf trees (bringForest) after the warm-up and the weather, so the
+// sway and the falling leaves are at their worst; --no-wind turns the wind system off (window.__wind('off'): no
+// leaves, and the foliage bend set to 0) right after, the fair baseline (the same view). window.__wind('stats') is logged before and after sampling.
 // --onset (with a winter season) frees every roof snow overlay and brings the snow back every 2 s
 // while sampling, so the time-sliced overlay paints of winter's start fall inside the sample.
 // The match first runs `warmup` game minutes faster (window.__timeScale) so armies exist, then is
 // sampled at normal speed. Software GL (the default headless backend) inflates render time: compare
 // runs made the same way, or pass --gpu on a machine with a GPU. Without a GPU the game renders a few
 // frames a second, so a long warm-up takes very long there: use --warmup 0 (or a small value).
+import { loadavg } from 'node:os';
+import { bringForest } from './libWind.mjs';
 import { bringTracks, stopTracks, waitTracksLive, hasSea, bringWildlife, devServer, loadPlaywright, openPage, parseArgs, SCENARIOS, setWildlife, startMatch, writeResult } from './lib.mjs';
 
 const args = parseArgs();
@@ -35,6 +40,8 @@ const wildlifeOn = !!args.wildlife;
 const wildlifeOff = !!args['no-wildlife'];
 const tracksOn = !!args.tracks;
 const trailFxOff = !!args['no-trail-fx'];
+const forestOn = !!args.forest;
+const windOff = !!args['no-wind'];
 if (trailFxOff && !tracksOn) throw new Error('--no-trail-fx needs --tracks');
 if (wildlifeOn && wildlifeOff) throw new Error('--wildlife and --no-wildlife exclude each other');
 
@@ -72,6 +79,14 @@ try {
         .reduce((a, e) => a + e.getAliveParticleCount(), 0),
     );
     console.log(`weather forced: ${weather}, ${alive} particles alive`);
+  }
+  let windBefore = null;
+  if (forestOn) await bringForest(page);
+  if (windOff) await page.evaluate(() => window.__wind?.('off'));
+  if (forestOn || windOff) {
+    await page.waitForTimeout(10_000);
+    windBefore = await page.evaluate(() => window.__wind?.('stats') ?? null);
+    console.log(`wind before sampling${windOff ? ' (leaves off)' : ''}: ${JSON.stringify(windBefore)}`);
   }
   const wildlife = wildlifeOn ? await bringWildlife(page) : null;
   let trailsBefore = null;
@@ -112,6 +127,7 @@ try {
       entities: sc.world.entities.length,
       gameMinutes: sc.gameElapsedMs / 60_000,
       wildlifeAfter: window.__wildlife?.('stats') ?? null,
+      windAfter: window.__wind?.('stats') ?? null,
       trailsAfter: window.__trails?.('stats') ?? null,
       // M38: whether the wildlife water scan found seen sea in the sampled view (gulls, fish jumps).
       seaInView: sc.runner?.wildlife ? sc.runner.wildlife.seaTile !== null : null,
@@ -120,9 +136,10 @@ try {
   const round = (x) => Math.round(x * 100) / 100;
   console.log(`${r.frames} frames: avg ${round(r.avg)} ms, p95 ${round(r.p95)} ms, worst ${round(r.worst)} ms; ${r.entities} world entities (resources included) at ${round(r.gameMinutes)} game min`);
   if (tracksOn) await stopTracks(page);
+  if (r.windAfter) console.log(`wind after sampling: ${JSON.stringify(r.windAfter)}, load ${loadavg().map((x) => x.toFixed(1)).join(' ')}`);
   if (r.trailsAfter) console.log(`trails after sampling: ${JSON.stringify(r.trailsAfter)}`);
   if (r.wildlifeAfter) console.log(`wildlife after sampling: ${JSON.stringify(r.wildlifeAfter)}, sea in view: ${r.seaInView}`);
-  const path = writeResult(`frametime-${scenario}${season ? '-' + season : ''}${weather ? '-' + weather : ''}${onset ? '-onset' : ''}${tracksOn ? (trailFxOff ? '-tracks-off' : '-tracks') : ''}${wildlifeOn ? '-wildlife' : wildlifeOff ? '-nowildlife' : ''}-${width}x${height}`, { scenario, setup, season, weather, onset, wildlife: wildlifeOn ? 'on' : wildlifeOff ? 'off' : 'default', wildlifeStats: wildlife, tracks: tracksOn ? (trailFxOff ? 'off' : 'on') : 'none', trailsBefore, viewport: [width, height], warmupMin, seconds, gpu: !!args.gpu, ...r, errors });
+  const path = writeResult(`frametime-${scenario}${season ? '-' + season : ''}${weather ? '-' + weather : ''}${onset ? '-onset' : ''}${tracksOn ? (trailFxOff ? '-tracks-off' : '-tracks') : ''}${forestOn ? '-forest' : ''}${windOff ? '-nowind' : ''}${wildlifeOn ? '-wildlife' : wildlifeOff ? '-nowildlife' : ''}-${width}x${height}`, { scenario, setup, season, weather, onset, wildlife: wildlifeOn ? 'on' : wildlifeOff ? 'off' : 'default', wildlifeStats: wildlife, forest: forestOn, wind: windOff ? 'off' : 'on', windBefore, loadavg: loadavg(), tracks: tracksOn ? (trailFxOff ? 'off' : 'on') : 'none', trailsBefore, viewport: [width, height], warmupMin, seconds, gpu: !!args.gpu, ...r, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {

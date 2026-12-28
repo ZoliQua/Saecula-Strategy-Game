@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
+import { WIND } from '../../../config/visual';
 import type { SeasonGrade } from '../../../game/seasonGrade';
+import { windDirection, wrapTime, type WindDir } from '../../../game/wind';
 import { buildIsoLightFrag } from './isoLightFrag';
+import { buildIsoLightVert } from './isoLightVert';
 import { seasonPipelinesActive } from './seasonGate';
 import type { Vec3 } from './viewSpace';
 
@@ -30,6 +33,40 @@ export function setSceneSeason(scene: Phaser.Scene, grade: SeasonGrade): void {
   seasonByScene.set(scene, { ...grade });
 }
 
+/** Wind the sway vertex shader uses while rendering a scene (M40). */
+export interface SceneWind {
+  strength: number;
+  dir: WindDir;
+}
+
+const windByScene = new WeakMap<Phaser.Scene, SceneWind>();
+const windClockByScene = new WeakMap<Phaser.Scene, number>();
+/** Scenes without a set wind (the main-menu diorama) keep today's gentle clear-weather sway. */
+const DEFAULT_WIND: SceneWind = { strength: WIND.strength.clear, dir: windDirection(0) };
+
+/** Sets the wind strength and direction the sway uses while rendering `scene` (M40). */
+export function setSceneWind(scene: Phaser.Scene, wind: SceneWind): void {
+  windByScene.set(scene, { strength: wind.strength, dir: { x: wind.dir.x, y: wind.dir.y } });
+}
+
+/** Drops the scene's wind: the sway falls back to the default (clear weather, seed-0 direction). */
+export function clearSceneWind(scene: Phaser.Scene): void {
+  windByScene.delete(scene);
+}
+
+/** Sets the sway clock (real ms) of `scene`, wrapped seamlessly to `WIND.sway.wrapSec`. */
+export function setSceneWindClock(scene: Phaser.Scene, timeMs: number): void {
+  windClockByScene.set(scene, wrapTime(timeMs));
+}
+
+/** True for the lit pipelines whose vertex shader decodes sway tags (not Phaser's MultiPipeline). */
+export function isSwayPipeline(p: unknown): p is IsoLightPipeline {
+  return p instanceof IsoLightPipeline;
+}
+
+/** Camera top-left in world px, for the gust's world position. Created lazily: some tests stub Phaser. */
+let viewOrigin: Phaser.Math.Vector2 | null = null;
+
 /** Rotations below this are ignored for normals (tree sway) to keep batches. */
 const ROTATION_EPS = 0.12;
 
@@ -39,7 +76,7 @@ export class IsoLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipel
 
   /** Phaser's PipelineManager constructs config pipelines with the Game. */
   constructor(game: Phaser.Game, fragShader: string = buildIsoLightFrag(false), name: string = ISO_LIGHT_PIPELINE) {
-    super({ game, fragShader, name });
+    super({ game, fragShader, vertShader: buildIsoLightVert(), name });
   }
 
   override onRender(scene: Phaser.Scene, camera: Phaser.Cameras.Scene2D.Camera): void {
@@ -49,6 +86,12 @@ export class IsoLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipel
     const c = sun?.color ?? [0, 0, 0];
     this.set3f('uSunDir', d[0], d[1], d[2]);
     this.set3f('uSunColor', c[0], c[1], c[2]);
+    const wind = windByScene.get(scene) ?? DEFAULT_WIND;
+    this.set4f('uWind', windClockByScene.get(scene) ?? 0, wind.strength, wind.dir.x, wind.dir.y);
+    viewOrigin ??= new Phaser.Math.Vector2();
+    camera.getWorldPoint(0, 0, viewOrigin);
+    const zoom = camera.zoom > 0 ? camera.zoom : 1;
+    this.set4f('uWindView', viewOrigin.x, viewOrigin.y, 1 / zoom, zoom);
     this.normalKey = '';
   }
 

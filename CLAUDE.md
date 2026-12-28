@@ -3625,6 +3625,130 @@ rajz-rögzítések bitre változatlanok.
   Chrome-ablakos 60 FPS-mérés (1.0 feltétel 2.) továbbra is a tulajdonosé; a
   kinézetet csak fej nélküli képernyőképek ellenőrizték (tesztjáték kell).
 
+### M40 — Szél a lombokban
+Ág: `feat/M40-wind` (az M39 ágára épül, amíg a PR #44 nincs merge-elve).
+Változat: kiadatlan. A tulajdonos 2026-12-28-án „Merge majd folytasd éjszaka,
+akár lehet 2 lépés is”-sel két lépést kért; ez a második, a scope Claude
+döntése, a tulajdonos felülírhatja. A felhőárnyékok (`TileMap`) és a kéményfüst
+már megvannak; a fák ma merev egészként billegnek a tövük körül (a CPU-n, a
+`ForestLayer.drawRow`-ban), a bokrok mozdulatlanok, és ősszel sem hullik levél. **Csak megjelenés:** a játékmenet, az AI, a szimulációk, a körmérkőzés, a
+mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlanok.
+- **Ringó lombok** (Claude döntése): a merev billegés helyett a fák
+  (`ForestLayer`) és a bokrok hajlanak: a csúcsukon enyhén ringanak, a tövük áll (csak a sprite felső része mozdul, a
+  törzs alja nem csúszik el); fánként eltérő fázissal (a világbeli helyből), hogy
+  ne mozduljon az erdő egy tömbben. A mozgás GPU-n, a csúcsárnyalóban történik,
+  újrafestés és új textúra nélkül, a fény- és évszak-csővezetékekkel együtt (a
+  nyári, régi csővezeték is ringat). A vetett árnyék és a kijelölési alak
+  marad.
+- **A szél ereje** (Claude döntése): az időjárásból jön (M37): derültben és
+  ködben gyenge, esőben közepes, zivatarban erős, havazásban gyenge; az
+  áttűnés az időjárás áttűnésével együtt halad (`WEATHER.fadeMs`). Egy közös
+  széllökés-görbe (lassú hullám a térképen át) erősíti időnként, hogy hullámként
+  fusson végig az erdőn. A szél iránya meccsenként rögzített (a magból), a
+  lombok, a hulló levelek és az eső dőlése egy irányba mutat (az eső dőlése
+  csak akkor, ha olcsón illeszthető — különben marad).
+- **Hulló levelek** (Claude döntése): ősszel (az évszak-súly szerint, áttűnéssel)
+  a nézetben lévő lombhullató fák alól sárga–rozsda–barna levelek hullanak és
+  sodródnak a szél irányába, korlátos számmal (`WIND.leaves.max`); zivatarban
+  több, havazásban és télen nincs. Csak a látott mezőkön, a kamera nézetében.
+- **Kapcsoló** (Claude döntése): a hulló levelek az „Időjárás-effektek”
+  kapcsolóhoz tartoznak (kikapcsolva nincs); a ringás mindig él, mint a
+  felhőárnyékok, mert olcsó és nem takar semmit.
+- **Felépítés:** tiszta, Phaser nélküli döntési modul (`src/game/wind.ts`: a
+  szél ereje az időjárásból, a széllökés-görbe, az irány a magból, a ringás
+  kitérése egy fára); a számok egy új `src/config/visualWind.ts`-ben (a
+  `visual.ts` újraexportálja); a csúcsárnyaló-rész a meglévő csővezetékekben
+  (`IsoLightPipeline` és társai); a levelek egy csak a `SystemRunner` által
+  hívott rendszerben, a `m37RenderSurface.test.ts` `RENDER_ONLY` listáján.
+- **Tesztek:** a szél ereje időjárásonként és áttűnéskor, a széllökés
+  determinisztikus és korlátos, az irány a magból, a kitérés a tövön 0 és a
+  csúcson a legnagyobb, a fánkénti fázis eltér; a levelek csak ősszel, a
+  kapcsolóval, a korláttal, ködben (fog of war) nincs; a csővezeték-paraméterek
+  (a ringás 0 szélben azonosság); a szimulációk és a rajz-rögzítések
+  változatlanok.
+- Nem része: fű ringása, a terep-darabok mozgása, zászlók, a szél hatása a
+  lövedékekre vagy a hajókra, a minimap, hang (a szél zaja az M37-é).
+- Keret (10.): új textúra legfeljebb 0,5 MB (a levelek); a 96×96, 4 játékosos
+  eset képkocka-CPU p95-e legfeljebb 0,5 ms-mal nő (fej nélküli mérés, az M38–M39
+  protokollja); JS-bundle < 2 MB gzip.
+- **Állapot (2027-01-11):** kész, egy mérési megjegyzéssel (lásd a képkocka-CPU-nál).
+  Szél: `src/game/wind.ts` (tiszta: `windStrength` az időjárásból és áttűnéséből,
+  `windDirection` a magból, `swayDx` a kitérésre, széllökés-görbe), a számok a
+  `src/config/visualWind.ts`-ben (`WIND`; a `visual.ts` újraexportálja): erő
+  derült 0,25 / köd 0,15 / eső 0,55 / zivatar 1 / havazás 0,3, az irány ±50°-os
+  kúpban a képernyő +x irányától, egy fa csúcsán a kilengés `lean` 0,09 + `bias`
+  0,03 (a nyári, régi billegéssel azonos nagyságrend), két rezgés (1,1 és 3,1 rad/s,
+  0,75 / 0,25 súllyal), a bokor `bushScale` 0,6, a széllökés `amp` 0,6, 900 px-es
+  hullámhosszal. **A CPU-s forgatás megtalálása:** a spec írásakor azt hittük,
+  hogy a fák mozdulatlanok; valójában a `ForestLayer.drawRow` merev egészként
+  forgatta őket a CPU-n (a régi képlet a `cpuRotation`-ban maradt, tartaléknak).
+  A fák most két egymásra rakott négyszöget kapnak (`treeQuads`: a törzs alja és a
+  korona, `splitFrac` 0,42-nél osztva, a kitérés a magasság négyzetével nő, így a
+  törzs alja áll és a felső rész hajlik), a bokor egyet (`SwayBush`); a hajlást
+  a csúcsárnyaló végzi (`isoLightVert.ts`): a kitérést és a fázist a tint-effect és a
+  textúra-index attribútumban viszi a csúcs (`WIND.tag` 8 + kitérés), az új
+  textúra és újrafestés nélkül, a három fényezett csővezetékben (`IsoLightPipeline`
+  és a két évszak-csővezeték); fény nélkül (`LIGHTING_ENABLED` hamis) és más
+  csővezetéken a régi forgatás fut (`swayLightsActive`). Hulló levelek:
+  `WindFxSystem` (a `SystemRunner` köti be, csak az élő meccsben), `wind/leafPlan.ts`,
+  `wind/LeafLayer.ts`, `iso/art/leafArt.ts` (`wind_leaves`, 4 kocka, 11×7 világ-px sötét
+  peremmel, 4928 bájt). Értékek (a kódban): `perSec` 16 (zivatarban `stormBoost` 2×,
+  legalább `minWind` 0,35 szél), legfeljebb `max` 90 él, képkockánként
+  `maxPerFrame` 3 új, élettartam 2,4–3,8 s, esés 36–80 px, sodródás 34 px/s,
+  `spinDegPerSec` 90–260, billenés `tumbleRate` 4–7 rad/s, legalább `tumbleMin`
+  0,4 magassággal (a 0,25-ös első érték mellett a levél túl sokszor állt élével a
+  nézőnek, szikrának látszott); `holdSizeBelowZoom` 0,75 alatt a levél nő, hogy a
+  képernyőn ugyanakkora maradjon (0,5-ös nagyításnál 1,5×); a látott lombhullató
+  fák listáját `treeCacheMs` 250 ms-ig használja újra. **Claude döntései:** a
+  levelek és a ringás **valós időben** járnak (a Phaser a részecskét is valós
+  időben mozgatja, és a ringás órája is az), így 2× játéksebességnél a levelek
+  nem gyorsulnak, de a lombbal egy ütemben maradnak; a levél a fája
+  tövének során rajzolódik, így a korona mögé is, elé is kerülhet; a fejlesztői
+  `window.__wind('stats' | 'off' | 'on')` a perf-mérés alapvonala (kikapcsolva a
+  hajlás 0, nincs levél). A rajz-rögzítések és a szimulációk bitre változatlanok.
+  Mérve (`scripts/perf/`, 1280×720, fej nélküli Chrome for Testing; a gép terhelt:
+  1 perces load 2,7–6,6 a futások elején): JS-bundle **0,84 MB** gzip (881 600 bájt, < 2 MB). Textúra (swiftshader, új `texmem.mjs --autumn`: rögzített
+  ősz, zivatar, a városházák bejárása, majd a legsűrűbb lombhullató fa-csoport, a
+  köd felemelve, így a levelek élnek): `distinct6 --autumn` csúcs **195,5 MB** (0,65-ös
+  nagyítás; `--tour` alapvonallal ugyanennyi, nagyításonként azonos), a `wind_*`
+  textúrák **0,005 MB** (új `windMB`, ≤ 0,5 MB) ≤ 256 MB; `naval6 --ships --trade`
+  **391,5 MB** ≤ 400 MB (M39: 391,5). Képkocka-CPU (`frametime.mjs`, `medium4`,
+  fej nélküli Chrome GPU-val, 1 játékperc bemelegítés 4×-en, a köd felemelve és a
+  legsűrűbb fa-csoportra nézve — új `--forest` —, 10 s várakozás, 30 s mintavétel,
+  ~1790 képkocka futásonként; felváltva bekapcsolt szél és `--no-wind`; ismétlésenként
+  a p95, mellette az átlag): **őszi zivatar, erdő a nézetben** (a legrosszabb eset: ringás
+  és 90 hulló levél), 6 pár: szél be p95 5,3 / 3,5 / 4,9 / 6,7 / 4,4 / 5,7 ms (medián
+  5,1), szél ki 3,6 / 3,5 / 6,0 / 4,7 / 4,6 / 3,6 ms (medián 4,1) — **+1,0 ms a
+  p95 mediánjában**, a +0,5 ms-os célon felül; az átlag 2,50 / 2,34 / 2,38 / 2,55 /
+  2,44 / 2,51 (medián 2,47), illetve 2,35 / 2,39 / 2,57 / 2,35 / 2,41 / 2,36
+  (medián 2,38) — **+0,1 ms**. A hat párból kimaradt egy pár nélküli,
+  bekapcsolt szelű futás (04:49, p95 3,8, átlag 1,94); vele a p95 mediánjának
+  különbsége +0,8 ms. A pároknál a különbség előjele vegyes (2 pár
+  negatív, 1 nulla), és a szél nélküli futások p95-e önmagában 3,5–6,0 ms között ingadozik,
+  tehát a p95 különbsége a mérés szórásán (±1–2 ms) belül van; a kiegyensúlyozott
+  átlag szerint a költség ~0,1 ms. **Nyár, derült** (a ringás és a csúcsárnyaló ága
+  minden fán, levél nélkül), 3 pár: szél be p95 3,4 / 3,4 / 4,7 (medián 3,4), ki
+  5,1 / 3,7 / 6,5 (medián 5,1); átlag 2,05 / 2,03 / 2,01 (2,03), illetve 2,17 / 1,94 /
+  2,44 (2,17): nincs mérhető többlet (a p95 itt a ki-oldalon szór nagyobbat). A régi,
+  CPU-s forgatás (az M39 commitja, `2bebe84`, nyár, derült, 3 futás; a nézet ott a
+  legsűrűbb erdőmező-csoport, mert a levélfa-lekérdezés még nincs meg): p95 4,9 /
+  3,4 / 3,6 (medián 3,6), átlag 2,22 / 2,15 / 2,11 (2,15) — az M40 nyári futásai
+  (medián p95 3,4, átlag 2,03) nem lassabbak nála; a két nézet nem azonos, ezért
+  csak nagyságrendi összevetés. Az eső dőlése nem változott (a terv döntése:
+  a cseppek már jobbra lefelé esnek, nagyjából a szél irányába). **A hulló levelek `max` / `perSec` értéke ezért
+  nem változott** (a grafika az első; a levél olvashatósága a független átnézés
+  után lett beállítva); ha a valódi Chrome-ablakos mérés a zivatarban is
+  túllépi a keretet, a `WIND.leaves.max` és a `perSec` csökkentése, utána a
+  fa egy négyszögre (lineáris hajlás) egyszerűsítése a következő lépés
+  (tulajdonosi döntés). A teljes tesztcsomag **5143 teszt** (3 kihagyott; 469 fájl),
+  `tsc` és `eslint src` hibátlan, `smoke:input` 5/5. Ismert, nyitva hagyott
+  apróságok: a levél a fája sorának mélységén él (egy közelebbi tárgy elé vagy
+  mögé hibásan kerülhet, kicsi és rövid életű); a bokor a vágott vagy
+  forgatott képkockán és tárolóban a sima úton marad; a mérőeszköz a
+  `--forest`-tel a ködöt felemeli (a kezdő pillanatban az ember alig fedezett fel
+  erdőt), a két futás ugyanígy mér; a valódi Chrome-ablakos 60 FPS-mérés
+  (1.0 feltétel 2.) a tulajdonosé.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

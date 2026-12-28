@@ -1,6 +1,6 @@
 // Texture memory per zoom (M10). Usage:
 //   node scripts/perf/texmem.mjs [--scenario distinct6|twoCiv|medium4|naval6] [--size 1280x720]
-//        [--zooms 1.2,1,0.8,0.65,0.5] [--settle 2500] [--url http://localhost:5173/] [--gpu] [--ships] [--trade] [--winter] [--tour] [--wildlife] [--tracks [--no-trail-fx]]
+//        [--zooms 1.2,1,0.8,0.65,0.5] [--settle 2500] [--url http://localhost:5173/] [--gpu] [--ships] [--trade] [--winter] [--tour] [--wildlife] [--tracks [--no-trail-fx]] [--autumn]
 // At every zoom the camera visits four map points; the worst total is kept.
 // --ships gives every player one ship of each type first (spawnShips; the naval worst case).
 // --trade gives every player age 2, a finished market, its landmark and a trade cart first (M17).
@@ -16,7 +16,11 @@
 // (wildlife_*) are then counted in every row (wildlifeMB) and the stats are logged.
 // --tracks (M39) brings movers into sight after the town tour (bringTracks; with sea, ships too), waits
 // 10 s so prints, dust and wakes are live; the trail textures (trail_*) are counted in every row (trailMB).
+// --autumn (M40) starts the match in a fixed autumn, forces a storm (window.__weather('storm')) and, after the town
+// tour, looks at the densest group of leaf trees (bringForest, fog lifted) so falling leaves are alive; the wind textures
+// (wind_*) are counted in every row (windMB). Like --winter and --tour it visits the towns first (settle 6 s).
 // The peak is checked against the budget: 256 MB on a land map, 400 MB on a map with sea (CLAUDE.md §10).
+import { bringForest, windTally } from './libWind.mjs';
 import { aim, bringTracks, stopTracks, waitTracksLive, bringWildlife, devServer, fillSnow, hasSea, spawnTrade, loadPlaywright, openPage, parseArgs, SCENARIOS, spawnShips, startMatch, TEXTURE_BUDGET_MB, textureTally, writeResult } from './lib.mjs';
 
 const args = parseArgs();
@@ -26,8 +30,10 @@ if (!base) throw new Error(`unknown scenario ${scenario} (${Object.keys(SCENARIO
 const [width, height] = String(args.size ?? '1280x720').split('x').map(Number);
 const zooms = String(args.zooms ?? '1.2,1,0.9,0.8,0.7,0.65,0.5').split(',').map(Number);
 const winter = !!args.winter;
-const tour = winter || !!args.tour;
-const setup = winter ? { ...base, season: 'winter' } : base;
+const autumn = !!args.autumn;
+if (autumn && winter) throw new Error('--autumn and --winter exclude each other');
+const tour = winter || autumn || !!args.tour;
+const setup = winter ? { ...base, season: 'winter' } : autumn ? { ...base, season: 'autumn' } : base;
 const settle = Number(args.settle ?? (tour ? 6000 : 2500));
 const POINTS = [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4], [0.5, 0.75]];
 
@@ -52,6 +58,10 @@ try {
   if (winter) {
     await page.evaluate(() => window.__weather?.('snow'));
     console.log('winter: snowfall forced');
+    await page.waitForTimeout(8000);
+  } else if (autumn) {
+    await page.evaluate(() => window.__weather?.('storm'));
+    console.log('autumn: storm forced');
     await page.waitForTimeout(8000);
   } else if (tour) {
     await page.waitForTimeout(8000);
@@ -82,6 +92,11 @@ try {
     const t = await textureTally(page);
     console.log(`tour: ${t.snowCount} snow overlays (${t.snowMB} MB) after visiting ${towns.length} towns`);
   }
+  const forest = autumn ? await bringForest(page) : null;
+  if (forest) {
+    await page.waitForTimeout(10_000);
+    console.log(`wind after the forest view: ${JSON.stringify(await page.evaluate(() => window.__wind?.('stats') ?? null))}`);
+  }
   const wildlife = args.wildlife ? await bringWildlife(page, { sea }) : null;
   let tracks = null;
   if (args.tracks) {
@@ -100,11 +115,11 @@ try {
     for (const [fx, fy] of POINTS) {
       await aim(page, zoom, fx, fy);
       await page.waitForTimeout(settle);
-      const t = await textureTally(page);
+      const t = { ...(await textureTally(page)), windMB: await windTally(page) };
       if (!worst || t.totalMB > worst.totalMB) worst = t;
     }
     rows.push({ zoom, ...worst });
-    console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  snow ${worst.snowMB} MB (${worst.snowCount})  weather ${worst.weatherMB} MB  wildlife ${worst.wildlifeMB} MB (tally ${worst.wildlifeTallyMB})  trail ${worst.trailMB} MB  chunks ${JSON.stringify(worst.chunks)}`);
+    console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  snow ${worst.snowMB} MB (${worst.snowCount})  weather ${worst.weatherMB} MB  wildlife ${worst.wildlifeMB} MB (tally ${worst.wildlifeTallyMB})  trail ${worst.trailMB} MB  wind ${worst.windMB} MB  chunks ${JSON.stringify(worst.chunks)}`);
   }
   if (args.tracks) await stopTracks(page);
   const peak = rows.reduce((a, b) => (b.totalMB > a.totalMB ? b : a));
@@ -112,7 +127,7 @@ try {
   console.log(`peak ${peak.totalMB} MB at zoom ${peak.zoom}; match start ${(loadMs / 1000).toFixed(1)} s`);
   console.log(`${withinBudget ? 'WITHIN' : 'OVER'} the ${sea ? 'water' : 'land'} map budget of ${budgetMB} MB`);
   if (!withinBudget) process.exitCode = 1;
-  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : tour ? '-tour' : ''}${wildlife ? '-wildlife' : ''}${tracks ? (tracks.fxOff ? '-tracks-off' : '-tracks') : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, tour, wildlife, tracks, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
+  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : autumn ? '-autumn' : tour ? '-tour' : ''}${wildlife ? '-wildlife' : ''}${tracks ? (tracks.fxOff ? '-tracks-off' : '-tracks') : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, autumn, forest, tour, wildlife, tracks, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {

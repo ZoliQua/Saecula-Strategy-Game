@@ -35,7 +35,7 @@ sheet with its normal map and shadow, the bird and fish frames, M38). Phaser
 reports a normal map at its image's size, so the total counts a half-size
 normal map (unit sheets, the deer) at full size; `wildlifeMB` counts each
 wildlife canvas at its own, uploaded size, `wildlifeTallyMB` in the total's
-convention; `trailMB` counts the M39 trail textures (`trail_*`). The JSON also groups the total by texture key prefix.
+convention; `trailMB` counts the M39 trail textures (`trail_*`); `windMB` (with `--autumn`) the M40 leaf sheet (`wind_*`). The JSON also groups the total by texture key prefix.
 
 The peak is checked against the texture budget: 256 MB on a land map and
 400 MB on a map with sea, where ships can be built (CLAUDE.md §10). The
@@ -90,6 +90,9 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 | `--wildlife` | both: brings a deer herd into sight (`window.__wildlife('herd')`) and waits until the deer sheet is fully baked (140 frames); texmem then, on a map with sea, waits for a fish jump on a seen school; the wildlife stats are logged (M38). texmem does this after the town tour, frametime after the warm-up and the weather, and samples with the herd in view |
 | `--tracks` | both: brings movers into sight (`bringTracks`: 4 knights, a trade cart, a cannon and 4 swordsmen for the human, and on a map with sea a fishing boat, a galley and a frigate; a page-side timer sends them between two tiles about 8 apart every 3 s) and waits at least 10 s (up to 90 s in texmem, 60 s in frametime) until prints, dust or wakes are live; `window.__trails('stats')` is logged before and after sampling (M39). texmem does this after the town tour, frametime after the warm-up and the weather. It changes the match, like `--ships`. Foot prints need winter (`--winter` for texmem, `--season winter` for frametime); on sea the camera moves to the ships if the nearest sea is more than 10 tiles from the view |
 | `--no-trail-fx` | with `--tracks`: `window.__trails('off')` right after the movers are brought — the fair baseline (the same movers, the system off). It then waits a fixed 10 s, while the run with the trails on waits until a trace is live (up to 60 s in `frametime.mjs`, 90 s in `texmem.mjs`), so on a slow machine the two runs of a pair can differ in elapsed game time |
+| `--autumn` | texmem only: a fixed autumn with a forced storm (`window.__weather('storm')`); visits every town centre (settle 6 s), then looks at the densest group of deciduous trees (`bringForest` in `libWind.mjs`, fog lifted so the trees are seen, two swordsmen beside it) so falling leaves are alive; `windMB` is counted in every row (M40) |
+| `--forest` | frametime only: the same `bringForest` view after the warm-up and the weather, waits 10 s and logs `window.__wind('stats')` before and after sampling (M40) |
+| `--no-wind` | frametime only: `window.__wind('off')` right after (bend 0, no leaves; the sway branch in the shader still runs) — the fair baseline for the wind (M40). A run of the M39 commit (`2bebe84`) shows the old CPU rotation |
 | `--no-wildlife` | frametime only: turns the wildlife display setting off at the main menu, before the match starts — the fair baseline for `--wildlife` |
 
 Results are written as JSON to `scripts/perf/results/` (git-ignored).

@@ -3,17 +3,17 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /*
- * M37–M39 render surface: the seasons' look, the weather effects, the
- * wildlife and the trails are visual only. The headless match, the AI and the gameplay modules must
+ * M37–M40 render surface: the seasons' look, the weather effects, the
+ * wildlife, the trails and the wind are visual only. The headless match, the AI and the gameplay modules must
  * not load them, or a sim would pull Phaser-side code (and could change
  * with the art). This test walks the runtime import graph (type-only
  * imports aside) from those entry points and fails when it reaches one of
- * the M37–M39 render modules.
+ * the M37–M40 render modules.
  */
 
 const SRC = join(process.cwd(), 'src');
 
-/** M37–M39 render, audio and art modules (relative to src/). */
+/** M37–M40 render, audio and art modules (relative to src/). */
 const RENDER_ONLY = [
   'scenes/game/SeasonDirector.ts',
   'scenes/game/MatchWeather.ts',
@@ -37,6 +37,14 @@ const RENDER_ONLY = [
   'ecs/systems/trails/WorkLayer.ts',
   'ecs/systems/trails/trailView.ts',
   'iso/art/trailArt.ts',
+  'iso/art/lighting/isoLightVert.ts',
+  'iso/art/lighting/swayQuad.ts',
+  'map/forestSway.ts',
+  'map/SwayBush.ts',
+  'ecs/systems/WindFxSystem.ts',
+  'ecs/systems/wind/LeafLayer.ts',
+  'ecs/systems/wind/leafPlan.ts',
+  'iso/art/leafArt.ts',
 ];
 
 const isSource = (f: string) => f.endsWith('.ts') && !/\.(test|testkit|sim\.test)\.ts$/.test(f) && !f.endsWith('.d.ts');
@@ -78,7 +86,7 @@ function reachable(entries: string[]): Map<string, string[]> {
 
 const rel = (p: string) => relative(SRC, p).split(sep).join('/');
 
-describe('M37–M39 render modules stay out of headless and gameplay code', () => {
+describe('M37–M40 render modules stay out of headless and gameplay code', () => {
   const entries = [
     ...filesIn(join(SRC, 'ai')),
     ...filesIn(join(SRC, 'game')),
