@@ -3054,6 +3054,45 @@ változatlanok; a mentési séma (`schemaVersion` 20) nem változik.
   egy kijelölt laktanyánál minden a régi; `smoke:input` 5/5; a build JS-csomagja
   0,84 MB gzip; konzolhiba nélkül. A független átnézés fontos hibát nem talált.
 
+### M35 — Kezelhetőség XII: tétlen katonák és a falusiak önvédelme
+Ág: `feat/M35-idle-army-villager-defence` (az M34 ágára épül, amíg a PR #39
+nincs merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-17-én „#39 merge,
+folytasd a fejlesztést.”-tel a következő lépést kérte; a scope Claude döntése
+(az M26–M27 „Nem része: a falusiak önvédelme” pontja, és a tétlen falusi
+billentyű katonai párja), a tulajdonos felülírhatja. Mindkettő csak az élő meccs
+emberi játékosára hat (az M26 `EngageSystem`-je, illetve egy billentyű), így az
+AI-meccsek, a szimulációk és a körmérkőzés bitre változatlanok. Mentési
+változás nincs (`schemaVersion` 20 marad: az `engage` komponens már mentett). Az
+M26 és az M27 „Nem része: a falusiak önvédelme” pontja ennyiben módosul.
+- **Tétlen katonák** (Claude döntése): a „Tétlen falusi” billentyű (alapból `.`)
+  `Shift`-tel a következő tétlen saját harcoló egységet (az M26 `isFighter` és
+  `isIdle` szabálya: nincs parancsa, nem mozog; hajó is) jelöli ki, körben,
+  azonosító szerint, és a kamerát rá igazítja; ha nincs, magyar értesítés
+  („Nincs tétlen katona”). Új billentyű nincs (minden betű foglalt), így a
+  beállítás-blob sem változik. A haldokló és a hajóban utazó egység kimarad.
+- **A falusiak önvédelme** (Claude döntése): az ember tétlen falusija (az
+  `isIdle` szabálya: nem gyűjt, nem épít, nem javít, nem mozog)
+  `AUTO_ENGAGE.scanMs` időnként keres egy ellenséges **egységet**
+  `AUTO_ENGAGE.villagerRadius` mezőn belül (az M26 szabályai: látott, nem
+  szövetséges, nem fegyverszünet alatti, nem haldokló, megtámadható), és a
+  legközelebbit megtámadja; épületre nem indul. A póráz
+  `AUTO_ENGAGE.villagerLeash` mező; utána visszamegy oda, ahol a harcot kezdte,
+  és `AUTO_ENGAGE.leashCooldownMs` ideig nem keres újra (mint a katonáknál). A
+  dolgozó falusi nem áll meg (a munkája a játékos döntése), és harci állása
+  nincs (az állás-gombok továbbra is csak harcoló egységnél látszanak).
+- **UI:** a beállítások Irányítás lapja és az irányítás-kártya (M33) a
+  `Shift`-es változatot mutatja; minden szöveg a `hu.ts`-ben, a számok
+  (`AUTO_ENGAGE`) a `constants.ts`-ben.
+- **Tesztek:** tétlen katona (körbejárás, csak saját, csak tétlen harcoló, a
+  falusi és a dolgozó katona nem, nincs tétlen → értesítés, a `Shift` nélküli
+  lenyomás a falusit adja); falusi önvédelem (a mellé lépő ellenséges egységet
+  megtámadja; épületet, ködben lévőt, szövetségest, fegyverszünet alattit és a
+  sugáron kívülit nem; a dolgozó falusi nem; póráz és visszatérés; csak a
+  megadott játékosra hat); a szimulációk változatlanok.
+- Nem része: a falusiak menekülése, harang (garrison), a dolgozó falusi
+  önvédelme, átállítható tétlen-katona billentyű, az AI falusijai.
+- Keret (10.): az M34 keretei (új textúra nincs).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
