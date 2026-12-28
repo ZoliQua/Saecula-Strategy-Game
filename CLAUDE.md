@@ -3509,6 +3509,122 @@ változatlanok. A vadászat (4.6 „vadról”) későbbi, játékmenetet érint
   megmaradnak; a sirályokat és a halugrásokat csak fej nélküli képernyőképek
   mutatták (tesztjáték kell).
 
+### M39 — A mozgás és a munka nyomai
+Ág: `feat/M39-tracks-work` (a `main`-ből, a PR #43 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-28-án „Merge majd folytasd éjszaka, akár lehet
+2 lépés is”-sel a következő lépést kérte; a scope Claude döntése, a tulajdonos
+felülírhatja. A felkínált „csata és pusztulás látványa” nagy része már megvan
+(`CombatFxSystem`: torkolattűz, füst, becsapódás, nyílvessző, perzselés;
+`BuildingFxSystem`: füst, tűz, ledőlés, romhalmaz; `AmbientFxSystem`:
+kéményfüst), ezért az M39 a valódi hiányokat pótolja. **Csak megjelenés:** a
+játékmenet, az AI, a szimulációk, a körmérkőzés, a mentési séma (22) és a
+rajz-rögzítések bitre változatlanok.
+- **Hajók nyomvonala** (Claude döntése): a mozgó hajó mögött kétágú, V alakú
+  habcsík, amely `TRACKS.wake.lifeMs` (1,25 s) alatt elhalványul, és orrhullám-fröccs; a
+  méret a hajótípustól függ (halászhajó kicsi, fregatt nagy), a sűrűség a
+  sebességtől. Álló hajónál nincs. A télen hidegebb víz színéhez igazodik
+  (M37 évszak-áttűnés).
+- **Por a mozgó lovasok és kocsik mögött** (Claude döntése): a mozgó lovas
+  egység (az `isCavalry` osztály, a király és a kereskedőkocsi is) száraz
+  szárazföldön kis porfelhőket hagy; esőben, zivatarban és havazásban nincs por
+  (helyette télen hó-porzás). A gyalogos nem porzik.
+- **Nyomok a hóban** (Claude döntése): télen (az évszak-áttűnés hó-súlya
+  `TRACKS.snowMin` fölött) a szárazföldön mozgó egységek lábnyomot, a kocsik
+  és az ágyú keréknyomot hagynak, amely `TRACKS.lifeMs` alatt elhalványul;
+  egyszerre legfeljebb `TRACKS.max` nyom (a legrégebbi esik ki). A szarvasok
+  (M38) is nyomot hagynak.
+- **Munka közben** (Claude döntése): a fát vágó falusi mellől faforgács, a
+  bányászó mellől kőpor és aranyszikra, a bogyót szedő és az arató mellől
+  apró levél- vagy pelyvaszem pattan a munka ütemére; a halászhajó mellől
+  csobbanás. Csak a nézetben, ritkítva (`WORK_FX.everyMs`), korlátos számmal.
+- **Köd és láthatóság:** mindez csak az emberi játékos által éppen látott
+  mezőkön jelenik meg (`fogData.isVisible`), és csak a kamera nézetében.
+- **Kapcsoló** (Claude döntése): nincs új kapcsoló; a harci és az épület-effektek
+  mintájára mindig él (olcsó, pooled részecskék és képek).
+- **Felépítés:** egy új, csak a `SystemRunner` által hívott rendszer
+  (`TrailFxSystem`) és tiszta, tesztelt döntési modulok (`src/game/tracks.ts`:
+  mikor és hova kerül nyom vagy por; `src/game/workFx.ts`: a munka üteme); a
+  számok egy új `src/config/visualTracks.ts`-ben (a `visual.ts`
+  újraexportálja). A `m37RenderSurface.test.ts` `RENDER_ONLY` listája az új
+  rendszert és rajzolóit is őrzi (a fej nélküli meccs, a menü és az AI nem
+  importálja).
+- **Tesztek:** a döntési modulok (hajó: mozgásban van, álló nincs, méret típus
+  szerint; por: lovas és kocsi száraz időben, gyalogos nem, eső és hó alatt nem;
+  hónyom: csak a hó-súly fölött, élettartam, a korlát a legrégebbit dobja;
+  munka: ütem, csak a megfelelő munkán, ritkítás); ködben nincs semmi; a
+  rajzolók textúrái determinisztikusak és a keretben maradnak; a szimulációk és a
+  rajz-rögzítések változatlanok.
+- Nem része: lábnyom sárban vagy homokban, épületek munka-animációja (forgó
+  szélmalom, vízikerék), lengő zászló, új hang, hajó-fröccs ágyúlövéskor, nyom a
+  minimapen, a fej nélküli meccs.
+- Keret (10.): az új textúrák együtt ≤ 1 MB; a 96×96, 4 játékosos eset
+  képkocka-CPU p95-e legfeljebb 0,5 ms-mal nő (fej nélküli mérés, ugyanazzal a
+  protokollal mint az M38); JS-bundle < 2 MB gzip.
+- **Állapot (2027-01-09):** kész. Rendszer: `src/ecs/systems/TrailFxSystem.ts`
+  (csak a `SystemRunner` hívja), rajzolók `src/ecs/systems/trails/`
+  (`PrintLayer`, `WakeLayer`, `WorkLayer`, `trailView`), döntések
+  `src/game/tracks.ts` és `src/game/workFx.ts`, a textúrák
+  `src/iso/art/trailArt.ts` (`trail_*` kulcsok), a számok
+  `src/config/visualTracks.ts` (`TRACKS`, `WORK_FX`); fejlesztői kampó:
+  `window.__trails('stats' | 'off' | 'on')`. A képernyőképek utáni hangolás
+  (Claude döntése): nyom-alfa 0,75; teli készletnél a legrégebbi lábnyomok és hajónyom-ágak a keret 70 %-ától elhalványulnak (`pressureFrom`), így az újrahasznosított nyom sosem tűnik el teljes fénnyel; a hajónyom élettartama 1250 ms, két ága a
+  tatnál `halfAngleDeg` 18°-ban nyílik (a Kelvin-hullám ~19,5°-át követve) és
+  `widen` 2,4-szeresére szélesedik; orrfröccs legfeljebb 8 képkockánként
+  (`sprayMaxPerFrame`); a `spreadPxPerSec` megszűnt (az ág oldalirányú sodródása
+  a hajó saját képernyő-sebességéből és a szögből jön). Por csak a lovas
+  egységeknél, a királynál és a kereskedőkocsinál van (az ágyú, amely csak
+  keréknyomot hagy, nem porzik). Mérőeszköz (`scripts/perf/`, 1280×720): a
+  `--tracks` (texmem és frametime) mozgó egységeket hoz a nézetbe
+  (`bringTracks`: az embernek 4 lovag, egy kereskedőkocsi, egy ágyú, 4
+  kardforgató, tengeres térképen egy halászhajó, egy gálya és egy fregatt is;
+  egy oldalon futó időzítő 3 másodpercenként két, kb. 8 mezőre lévő mező között
+  küldi őket; előbb a kamerát az ember városházára állítja), megvárja, amíg
+  lábnyom, por vagy hajónyom él, és kiírja a `__trails('stats')` értékét; a
+  `--no-trail-fx` ugyanazzal a meccsel, de kikapcsolt rendszerrel az
+  egyenlő feltételű pár; a texmem a `trailMB`-t is kiírja. Lábnyomhoz tél kell
+  (`--winter`, illetve `--season winter`). JS-bundle **0,86 MB** gzip (876 kB;
+  M38: 0,87). A nyomtextúrák együtt **7072 B (0,01 MB)**, jóval az 1 MB-os
+  keret alatt (a hajónyom, a por és a lábnyom egy kis közös vászon). Textúra
+  (swiftshader, 1280×720, a gép terhelt volt, 1 perces load 14–30): `distinct6
+  --winter` 199,7 MB → `--tracks` 216,5 MB, de a `--tracks --no-trail-fx` párja
+  216,1 MB: a +16,4 MB a mérőeszköz behozott egységeié és a hosszabb futásé (a
+  `distinct6`-ra nem bontottuk le), nem a nyomoké; a nyomok hozzájárulása a két
+  futás közti különbség, **+0,4 MB** (zaj). `naval6 --ships --trade`: 391,5 MB → `--tracks`
+  **403,0 MB** (`OVER` a 400 MB-ból), és a `--tracks --no-trail-fx` ugyanennyi,
+  403,2 MB: a +11,5 MB a behozott lovag (7,2 MB) és ágyú (4,1 MB) egységlapja az
+  embernek (a `--ships --trade` alapfutásban ezek a lapok nincsenek meg), a
+  nyomtextúrák 0,01 MB-ja ebből nem látszik. Vagyis **a tengeres
+  legrosszabb eset nyomokkal is 391,5 MB + 0,01 MB, a keretén belül**; a
+  `--tracks` jelzés csak az 1,0-s nagyításon (403,0, illetve kikapcsolt rendszerrel
+  403,2 MB; az 1,2-esen 398,2 MB) a mérőeszköz egységlapjai miatt lépi
+  át a 400-at (a `texmem` kilépési kódja ilyenkor 1: ez a mérőeszköz
+  következménye, nem a nyomoké). Ismert korlát: a `distinct6 --winter --tracks` texmem-futása a
+  `bringTracks` javítása (a kamera az ember városházára áll) előtt készült, és a
+  mozgók akkor nem voltak a nézetben (`prints` 0); az élő nyomokat a javított
+  szkripttel csak a frametime-futások mutatták (220 lábnyom, 37 porfelhő). Képkocka-CPU
+  (`frametime.mjs`, fej nélküli Chrome for Testing GPU-val, 1 játékperc
+  bemelegítés 4×-en, 10 s várakozás a nyomokra, 30 s mintavétel, felváltva
+  `--tracks` és `--tracks --no-trail-fx`, 3 pár, ~1790–1800 képkocka futásonként,
+  1 perces load 16–25 a futások elején; ismétlésenként a p95): `medium4`,
+  `--season winter` (220 élő lábnyom a keret telítésénél, 37 porfelhő,
+  10 mozgó egység): nyomokkal 2,5 / 1,7 / 2,7 ms (medián 2,5), nélkül 2,2 / 2,2 /
+  3,0 ms (medián 2,2) — **+0,3 ms**; átlag 1,13 / 1,25 / 1,31, illetve 0,95 /
+  1,05 / 1,19 ms (medián 1,25, illetve 1,05: +0,2 ms). `inland4` (96×96 Beltenger,
+  13 mozgó egység, köztük halászhajó, gálya és fregatt; 96–98 élő hajónyom, 31–33
+  porfelhő; a kamera a hajókra állt): nyomokkal 2,1 / 2,2 / 1,8 ms (medián 2,1),
+  nélkül 2,0 / 1,6 / 1,6 ms (medián 1,6) — **+0,5 ms**, a +0,5 ms-os keret szélén;
+  átlag 1,32 / 1,49 / 1,23, illetve 1,22 / 0,91 / 1,00 ms (medián 1,32, illetve
+  1,00: +0,3 ms). A mért p95 minden futásban 3,0 ms alatt volt; a futásonkénti
+  szórás (±0,5 ms) akkora, mint a mért különbség, ezért a `TRACKS.max`,
+  `TRACKS.wake.max` és a por `maxPerFrame` értéke nem változott. A teljes
+  tesztcsomag 5045 teszt (3 kihagyott), `tsc` és `eslint src` hibátlan,
+  `smoke:input` 5/5 (a `--chrome` Chrome for Testing-gel a terhelés miatt kétszer
+  a 180 s-os időkorlátba futott, az alapértelmezett Chrome-mal lefutott).
+  Nyitva hagyott apróságok: a 128×128-as, 6 játékosos legrosszabb esetben
+  (`TRACKS.max` 220 lábnyom, 140 hajónyom) a képkocka-CPU-t nem mértük; valódi
+  Chrome-ablakos 60 FPS-mérés (1.0 feltétel 2.) továbbra is a tulajdonosé; a
+  kinézetet csak fej nélküli képernyőképek ellenőrizték (tesztjáték kell).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

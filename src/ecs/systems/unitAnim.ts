@@ -9,7 +9,13 @@ export const DYING_MS = 900;
 /** Each death frame shows this long; the corpse then lies still and fades. */
 const DEATH_FRAME_MS = 120;
 const IDLE_FRAME_MS = 700;
-const WORK_FRAME_MS = 150;
+/** Each work frame shows this long. */
+export const WORK_FRAME_MS = 150;
+
+/** Per-entity animation phase (ms), so units do not swing in lockstep. */
+export function animPhase(id: number | undefined): number {
+  return ((id ?? 0) * 397) % 10_000;
+}
 /** Strike frames (2, 3, 4) after the blow lands, ms since the swing. */
 const STRIKE_END_MS = [110, 220, 340] as const;
 /** Wind-up frames (0, 1) shown during the last part of the cooldown. */
@@ -39,7 +45,7 @@ export interface UnitAnimState {
  */
 export function unitAnimState(entity: Entity, now: number, siteOf?: SiteLookup): UnitAnimState {
   const heading = entity.movable?.facing ?? 'SE';
-  const phase = ((entity.id ?? 0) * 397) % 10_000;
+  const phase = animPhase(entity.id);
   if (entity.dying) {
     const elapsed = DYING_MS - entity.dying.ttlMs;
     return { anim: 'death', i: Math.min(ANIM_FRAMES.death - 1, Math.max(0, Math.floor(elapsed / DEATH_FRAME_MS))), heading };

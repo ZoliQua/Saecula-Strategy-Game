@@ -2,8 +2,15 @@ import { playerWallet, uiWallet } from '../../ecs/research';
 import type { PlayerManager } from '../../game/PlayerManager';
 import { WEATHER_KINDS, type Weather } from '../../game/weather';
 import type { WildlifeStats } from '../../ecs/systems/WildlifeSystem';
+import type { TrailStats } from '../../ecs/systems/trails/trailView';
 import type { SlotId } from '../../save/storage';
 import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughtsOverlay';
+
+/** The render-only effects the dev hooks reach. */
+export interface DevFx {
+  readonly wildlife: { debugBringHerd(): boolean; stats(): WildlifeStats };
+  readonly trails: { setDevEnabled(on: boolean): void; stats(): TrailStats };
+}
 
 /**
  * Dev builds only (GameScene imports this module behind
@@ -15,7 +22,10 @@ import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughts
  * 1..5 or 'auto') and a weather override (window.__weather('storm'),
  * any of WEATHER_KINDS, or no argument for the seeded schedule; M37) and
  * the wildlife hooks (window.__wildlife('herd') brings the nearest herd
- * into sight, window.__wildlife('stats') counts what shows; M38).
+ * into sight, window.__wildlife('stats') counts what shows; M38) and the
+ * trail hooks (window.__trails('stats') counts the live marks and recent
+ * emissions; 'off' / 'on' switch the trails for a perf baseline, not a
+ * setting and not saved; M39).
  * Returns the cleanup.
  */
 export function mountDevTools(
@@ -24,7 +34,7 @@ export function mountDevTools(
   players: PlayerManager,
   saves: { saveNow(slot: SlotId): Promise<unknown>; loadSlot(slot: SlotId): Promise<unknown> },
   forceWeather: (w: Weather | null) => void = () => undefined,
-  wildlife: () => { debugBringHerd(): boolean; stats(): WildlifeStats } | null = () => null,
+  fx: () => DevFx | null = () => null,
 ): () => void {
   const overlay = new AIThoughtsOverlay(sources);
   const w = window as unknown as {
@@ -35,6 +45,7 @@ export function mountDevTools(
     __loadSlot?: (slot?: SlotId) => Promise<unknown>;
     __weather?: (w?: string) => void;
     __wildlife?: (cmd?: string) => boolean | WildlifeStats | null;
+    __trails?: (cmd?: string) => TrailStats | null;
   };
   w.__aiThoughts = (on) => overlay.toggle(on);
   w.__timeScale = (n) => setTimeScale(Math.min(16, Math.max(0.25, n)));
@@ -54,9 +65,15 @@ export function mountDevTools(
     forceWeather(forced ?? null);
   };
   w.__wildlife = (cmd = 'stats') => {
-    const sys = wildlife();
+    const sys = fx()?.wildlife;
     if (!sys) return null;
     return cmd === 'herd' ? sys.debugBringHerd() : sys.stats();
+  };
+  w.__trails = (cmd = 'stats') => {
+    const sys = fx()?.trails;
+    if (!sys) return null;
+    if (cmd === 'off' || cmd === 'on') sys.setDevEnabled(cmd === 'on');
+    return sys.stats();
   };
   return () => {
     overlay.destroy();
@@ -68,5 +85,6 @@ export function mountDevTools(
     delete w.__loadSlot;
     delete w.__weather;
     delete w.__wildlife;
+    delete w.__trails;
   };
 }
