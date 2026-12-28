@@ -12,6 +12,10 @@ raises the patch version.
 
 ### Added
 
+- **Training from several buildings:** with several of your finished buildings
+  of one type selected (for example every barracks, by double-click), each unit
+  you train goes to the one with the shortest queue, and `Shift` spreads the
+  batch of five over them. A building busy researching is skipped.
 - **Controls overview:** a new **Irányítás** (Controls) card in the pause menu
   lists every key and mouse gesture in five groups (camera, selection, orders,
   building and training, panels), with your current bindings and command

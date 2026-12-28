@@ -12,6 +12,10 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Képzés több épületből:** ha több azonos típusú, kész saját épület van
+  kijelölve (például dupla kattintással minden laktanya), minden képzett egység
+  a legrövidebb sorú épületbe kerül, a `Shift`-es ötös képzés pedig szétoszlik
+  köztük. A kutató épület kimarad.
 - **Az irányítás áttekintése:** a szünet menü új **Irányítás** kártyája öt
   csoportban (kamera, kijelölés, parancsok, építés és képzés, panelek) sorol fel
   minden billentyűt és egérmozdulatot, a te billentyűiddel és

@@ -3018,7 +3018,7 @@ változatlanok; a mentési séma (`schemaVersion` 20) nem változik.
 - **Elosztás** (Claude döntése): ha a kijelölésben több saját, kész, azonos
   típusú épület van, mint az elsődleges (a panel ezét mutatja), a képző gomb (és
   billentyűje) minden egységet abba teszi, amelyiknek a legrövidebb a sora
-  (egyenlőségnél a kijelölés sorrendje dönt). A kutató, a teli sorú és a
+  (egyenlőségnél az, amelyik a világban előbb jött létre). A kutató, a teli sorú és a
   bontás alatt álló épület kimarad. Egy épület kijelölésénél minden a mai.
 - **Ötös képzés** (M32): a `Shift`-es képzés az öt egységet egyenként, mindig a
   legrövidebb sorba osztja; a nyersanyag vagy a népesség elfogyása megállítja,
@@ -3037,6 +3037,22 @@ változatlanok; a mentési séma (`schemaVersion` 20) nem változik.
 - Nem része: kutatás elosztása, közös sor-nézet a panelen, AI-elosztás, eltérő
   típusú épületek közös képzése.
 - Keret (10.): az M33 keretei (új textúra nincs).
+- **Állapot (2026-12-28):** kész. `src/ecs/queueUnit.ts` (`spreadTrainers`:
+  a kijelölt saját, kész, nem bontás alatt álló, az elsődlegessel azonos típusú
+  képzők, az elsődleges nélkül csak ő; `spreadTraining`: egységenként a
+  legrövidebb sor, a teli, a kutató és a sor nélküli képző kiesik, a nyersanyag,
+  a népesség, a kor és a nép tiltása megállítja), a `GameScene` a `queue-unit`
+  parancsnál ezzel képez, a tároló új mezője a `freeTrainers` (a nem kutató
+  ilyen képzők száma, a `SelectionSystem` írja, csak változáskor), a panel
+  tiltása a `trainBusy`. Claude döntése: az egyetlen képzés, amely sehova nem
+  fér be (teli vagy kutató képzők), értesítést ad (`trainNotice`); eddig egy
+  teli sorú laktanyánál a kattintás némán semmit sem csinált. Az AI-kód és a
+  mentési séma (20) érintetlen; a teljes tesztcsomag 4766 teszt. Böngésző
+  (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés, három laktanya
+  kijelölve): az `E` 1-0-0, majd 1-1-1 sort ad, a `Shift`+`E` 3-3-2-t; kutató
+  elsődleges épület mellett a gomb él, és az egység a legrövidebb sorba kerül;
+  egy kijelölt laktanyánál minden a régi; `smoke:input` 5/5; a build JS-csomagja
+  0,84 MB gzip; konzolhiba nélkül. A független átnézés fontos hibát nem talált.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
