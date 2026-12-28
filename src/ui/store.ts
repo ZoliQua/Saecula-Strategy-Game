@@ -141,6 +141,8 @@ export interface UiState {
   selectionCount: number;
   /** The selection's stance (M27): its first own fighter's, null without one (the stance buttons hide). */
   selectionStance: Stance | null;
+  /** Selected trainers a training order spreads over (M34) that are not researching; 0 without a trainer. */
+  freeTrainers: number;
   placementBuilding: BuildingType | null;
   /** Wall line being dragged: segments to be built and their total wood cost. */
   wallPreview: { segments: number; wood: number } | null;
@@ -182,6 +184,7 @@ export interface UiActions {
   setUniqueBuilt: (types: readonly BuildingType[]) => void;
   setSelectedEntity: (info: SelectedEntityInfo | null, count?: number) => void;
   setSelectionStance: (stance: Stance | null) => void;
+  setFreeTrainers: (n: number) => void;
   setPlacementBuilding: (type: BuildingType | null) => void;
   setWallPreview: (preview: { segments: number; wood: number } | null) => void;
   setGameTime: (ms: number) => void;
@@ -216,6 +219,7 @@ const INITIAL: UiState = {
   selectedEntity: null,
   selectionCount: 0,
   selectionStance: null,
+  freeTrainers: 0,
   placementBuilding: null,
   wallPreview: null,
   gameTimeMs: 0,
@@ -253,6 +257,7 @@ export function createUiStore(): StoreApi<UiStore> {
         deleteArmedId: info && info.id === state.deleteArmedId ? state.deleteArmedId : null,
       })),
     setSelectionStance: (stance) => set({ selectionStance: stance }),
+    setFreeTrainers: (n) => set({ freeTrainers: n }),
     setPlacementBuilding: (type) => set({ placementBuilding: type, wallPreview: null }),
     setWallPreview: (preview) => set({ wallPreview: preview }),
     setGameTime: (ms) => set({ gameTimeMs: ms }),
@@ -287,6 +292,7 @@ export function resetUiStore(store: StoreApi<UiStore> = uiStore, resources: Read
     selectedEntity: null,
     selectionCount: 0,
     selectionStance: null,
+    freeTrainers: 0,
     placementBuilding: null,
     wallPreview: null,
     gameTimeMs: 0,
