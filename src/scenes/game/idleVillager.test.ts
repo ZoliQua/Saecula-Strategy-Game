@@ -95,6 +95,9 @@ describe('idle fighters with Shift (M35)', () => {
     t.world.addComponent(walking, 'moveIntent', { target: { tx: 30, ty: 30 } });
     const galley = createUnit(t.world, { type: 'galley', tile: { tx: 2, ty: 30 }, playerId: 1 });
     createUnit(t.world, { type: 'swordsman', tile: { tx: 25, ty: 25 }, playerId: 2 });
+    createUnit(t.world, { type: 'transport', tile: { tx: 3, ty: 30 }, playerId: 1 });
+    createUnit(t.world, { type: 'king', tile: { tx: 22, ty: 22 }, playerId: 1 });
+    createUnit(t.world, { type: 'monk', tile: { tx: 23, ty: 22 }, playerId: 1 });
     return { ...t, s1, walking, galley };
   }
 

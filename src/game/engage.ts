@@ -26,10 +26,14 @@ export function isFighter(e: Entity): boolean {
 
 /**
  * Whether `e` is a villager that defends itself (M35): a living villager
- * with an attack. Only an idle one answers, and only an enemy unit close by.
+ * with an attack and empty hands (a loaded one is still on its way to a
+ * drop-off: the gathering system would pull it off the fight). Only an idle
+ * one answers, and only an enemy unit close by.
  */
 export function isDefendingVillager(e: Entity): boolean {
-  return !!e.unit && !!e.attacker && !!e.position && !e.dying && e.unit.unitType === 'villager';
+  return (
+    !!e.unit && !!e.attacker && !!e.position && !e.dying && e.unit.unitType === 'villager' && (e.gatherer?.carrying ?? 0) === 0
+  );
 }
 
 /** How far a self-picked fight may drag `e` (M35): a villager AUTO_ENGAGE.villagerLeash, a fighter by stance. */

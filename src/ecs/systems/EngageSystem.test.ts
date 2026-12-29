@@ -472,6 +472,15 @@ describe("villagers' self-defence (M35)", () => {
     expect(v.moveIntent?.target).toEqual({ tx: 10, ty: 10 });
   });
 
+  it('a villager carrying a load does not answer', () => {
+    const t = setup();
+    const v = t.unit('villager', 10, 10);
+    v.gatherer!.carrying = 5;
+    t.unit('swordsman', 11, 10, 2);
+    t.tick();
+    expect(v.attackIntent).toBeUndefined();
+  });
+
   it("only the given player's villagers", () => {
     const t = setup();
     const theirs = t.unit('villager', 10, 10, 2);
