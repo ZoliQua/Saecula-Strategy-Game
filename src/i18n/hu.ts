@@ -282,6 +282,8 @@ export const hu = {
   hud: {
     /** The idle villager key (M25) found none. */
     noIdleVillager: 'Nincs tétlen falusi',
+    /** The idle villager key with Shift (M35) found no idle fighter. */
+    noIdleFighter: 'Nincs tétlen katona',
     /** A Shift placement (M28) where every selected villager's build queue is full. */
     buildQueueFull: 'Az építési sor megtelt',
     /** An attack alert (M29) far from the camera; `key` is the jump key's label. */
@@ -829,6 +831,8 @@ export const hu = {
       shiftPlace: 'Shift+lerakás',
       queueClick: 'Kattintás a soron',
       shiftQueueClick: 'Shift+kattintás a soron',
+      /** M35: Shift + the idle villager key's label. */
+      shiftKey: (key: string) => `Shift+${key}`,
       esc: 'Esc',
     },
     rows: {
@@ -853,6 +857,7 @@ export const hu = {
       queueClick: 'Egy elem visszavonása a képzési sorból',
       shiftQueueClick: 'Az egész sor visszavonása, teljes visszatérítéssel',
       cancelPlace: 'A lerakás vagy a felkészített parancs megszakítása',
+      idleFighter: 'Tétlen katona (körben, oda a kamera)',
       pause: 'Szünet',
     },
   },
@@ -927,7 +932,7 @@ export const hu = {
     pressKey: 'Nyomj meg egy billentyűt… (Esc: mégse)',
     reserved: 'Ez a billentyű foglalt (Esc, nyilak, módosítók)',
     swapped: (a: string) => `Csere: a(z) „${a}” megkapta a korábbi billentyűt`,
-    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont · dupla katt: azonos típus · Shift+lerakás: építési sor · E, R, F…: parancspanel (fix; Shift: 5 egység képzése) · Shift+katt a soron: az egész sor visszavonása',
+    fixedKeys: 'Esc: szünet · Nyilak: kamera · ⌫: törlés · 1–9: csoportok (Ctrl: mentés, Shift: hozzáadás) · Shift+parancs: útpont · dupla katt: azonos típus · Shift+lerakás: építési sor · E, R, F…: parancspanel (fix; Shift: 5 egység képzése) · Shift+katt a soron: az egész sor visszavonása · Shift+tétlen falusi: tétlen katona',
     /** The fixed second key of a command (shown beside its keycap, never remappable). */
     secondaryKeys: { deleteBuilding: '⌫' } as Partial<Record<string, string>>,
     secondaryTip: 'Fix második billentyű (MacBook: delete)',

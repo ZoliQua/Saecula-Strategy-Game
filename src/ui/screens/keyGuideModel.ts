@@ -67,6 +67,7 @@ export function keyGuide(keys: KeyBindings, controls: Pick<ControlSettings, 'com
       fixed([K.groupAdd(CONTROL_GROUPS.count)], R.groupAdd),
       fixed([K.groupRecall(CONTROL_GROUPS.count)], R.groupRecall),
       command(keys, 'idleVillager'),
+      fixed([K.shiftKey(keys.idleVillager.label)], R.idleFighter),
     ],
     orders: [
       fixed(orderKeys, R.order),

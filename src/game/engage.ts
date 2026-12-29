@@ -24,6 +24,19 @@ export function isFighter(e: Entity): boolean {
   return !!e.unit && !!e.attacker && !!e.position && !e.dying && e.unit.unitType !== 'villager';
 }
 
+/**
+ * Whether `e` is a villager that defends itself (M35): a living villager
+ * with an attack. Only an idle one answers, and only an enemy unit close by.
+ */
+export function isDefendingVillager(e: Entity): boolean {
+  return !!e.unit && !!e.attacker && !!e.position && !e.dying && e.unit.unitType === 'villager';
+}
+
+/** How far a self-picked fight may drag `e` (M35): a villager AUTO_ENGAGE.villagerLeash, a fighter by stance. */
+export function selfDefenceLeash(e: Entity): number {
+  return isDefendingVillager(e) ? AUTO_ENGAGE.villagerLeash : engageLeash(stanceOf(e));
+}
+
 /** Whether a unit has no order of any kind and stands still (M26: self-defence only wakes an idle unit). */
 export function isIdle(e: Entity): boolean {
   if (e.movable && e.movable.path.length > 0) return false;
