@@ -195,6 +195,7 @@ each version contains.
 | M32 | Batch training, clear the queue | 🔧 unreleased |
 | M33 | Controls overview in the pause menu | 🔧 unreleased |
 | M34 | Training spread over selected buildings | 🔧 unreleased |
+| M35 | Idle fighters key, villagers' self-defence | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

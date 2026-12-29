@@ -3055,8 +3055,8 @@ változatlanok; a mentési séma (`schemaVersion` 20) nem változik.
   0,84 MB gzip; konzolhiba nélkül. A független átnézés fontos hibát nem talált.
 
 ### M35 — Kezelhetőség XII: tétlen katonák és a falusiak önvédelme
-Ág: `feat/M35-idle-army-villager-defence` (az M34 ágára épül, amíg a PR #39
-nincs merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-17-én „#39 merge,
+Ág: `feat/M35-idle-army-villager-defence` (az M34 ágára épült; a PR #39 azóta
+merge-elve). Változat: kiadatlan. A tulajdonos 2026-12-17-én „#39 merge,
 folytasd a fejlesztést.”-tel a következő lépést kérte; a scope Claude döntése
 (az M26–M27 „Nem része: a falusiak önvédelme” pontja, és a tétlen falusi
 billentyű katonai párja), a tulajdonos felülírhatja. Mindkettő csak az élő meccs
@@ -3071,7 +3071,7 @@ M26 és az M27 „Nem része: a falusiak önvédelme” pontja ennyiben módosul
   („Nincs tétlen katona”). Új billentyű nincs (minden betű foglalt), így a
   beállítás-blob sem változik. A haldokló és a hajóban utazó egység kimarad.
 - **A falusiak önvédelme** (Claude döntése): az ember tétlen falusija (az
-  `isIdle` szabálya: nem gyűjt, nem épít, nem javít, nem mozog)
+  `isIdle` szabálya: nem gyűjt, nem épít, nem javít, nem mozog; üres kézzel)
   `AUTO_ENGAGE.scanMs` időnként keres egy ellenséges **egységet**
   `AUTO_ENGAGE.villagerRadius` mezőn belül (az M26 szabályai: látott, nem
   szövetséges, nem fegyverszünet alatti, nem haldokló, megtámadható), és a
@@ -3092,6 +3092,22 @@ M26 és az M27 „Nem része: a falusiak önvédelme” pontja ennyiben módosul
 - Nem része: a falusiak menekülése, harang (garrison), a dolgozó falusi
   önvédelme, átállítható tétlen-katona billentyű, az AI falusijai.
 - Keret (10.): az M34 keretei (új textúra nincs).
+- **Állapot (2026-12-29):** kész. Tétlen katonák: `nextIdleFighter`
+  (`src/scenes/game/idleVillager.ts`), a `Shift` a tétlen falusi billentyűn
+  saját körben jár; az irányítás-kártya „Shift+.” sora a billentyű átkötését
+  követi. Önvédelem: `isDefendingVillager` és `selfDefenceLeash`
+  (`src/game/engage.ts`), az `EngageSystem` a tétlen falusit is vizsgálja;
+  `AUTO_ENGAGE.villagerRadius` 2, `villagerLeash` 3. Claude döntése a független
+  átnézés után: a nyersanyagot cipelő falusi nem védekezik (a gyűjtő rendszer a
+  lerakóhely felé húzná el a harcból). Ismert, elfogadott viselkedés: egy a
+  sugár szélén portyázó, majd elfutó ellenség ki-be csalogathatja a tétlen
+  falusit (mint a katonákat). A mentési séma 20 marad, az AI-kód érintetlen. A
+  teljes tesztcsomag 4774 teszt (a javítás után a két érintett fájl 37 teszt).
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a
+  `Shift`+`.` a két tétlen katonát körben jelöli ki, a `.` továbbra is a
+  falusit; egy mellé tett ellenséges felderítőt a tétlen falusi megüt (45 → 36
+  életerő), 3 mezőnyi üldözés után visszafordul; `smoke:input` 5/5; a build
+  JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
