@@ -3109,6 +3109,63 @@ M26 és az M27 „Nem része: a falusiak önvédelme” pontja ennyiben módosul
   életerő), 3 mezőnyi üldözés után visszafordul; `smoke:input` 5/5; a build
   JS-csomagja 0,84 MB gzip; konzolhiba nélkül.
 
+### M36 — Városharang: a falusiak menedéke a városházán
+Ág: `feat/M36-town-bell` (a `main`-ből, a PR #40 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-20-án „Merge majd M36”-tal a következő lépést
+kérte; a scope Claude döntése (az M35 „Nem része: a falusiak menekülése, harang
+(garrison)” pontja), a tulajdonos felülírhatja. Csak az emberi játékos
+parancsára indul (az AI nem húzza meg a harangot), így az AI-meccsek, a
+szimulációk és a körmérkőzés bitre változatlanok. Az M35 „Nem része: a falusiak
+menekülése, harang” pontja ennyiben módosul.
+- **Harang** (Claude döntése): a kijelölt saját, kész városháza
+  kijelölés-paneljén egy „Harang” gomb (billentyű nincs: a szabad betűk
+  elfogytak). Lenyomására a városháza lábnyomától `BELL.radius` mezőn belüli
+  minden saját falusi (a haldokló és a hajóban utazó nem) abbahagyja, amit
+  csinál, és a hozzá legközelebbi saját, kész, nem haldokló városházába indul,
+  amelyben még van hely (`BELL.capacity`, a már bent lévők és az odatartók
+  együtt). Ha egyikben sincs hely, a falusi dolgozik tovább. Magyar értesítés:
+  hány falusi indult menedékbe (vagy hogy nincs hely).
+- **Menedék:** a városháza mellé (a lábnyom körüli gyűrűre) érő falusi eltűnik
+  a városházában, egészen, mint a hajó rakománya (M14, a `cargo` komponens; a
+  cipelt nyersanyag nála marad). Bent nem látszik, nem sebezhető, nem
+  gyógyul, a népességbe beleszámít. Ha az odatartó falusi célja megtelik vagy
+  elpusztul, a következő szabad városházát keresi; ha nincs, visszamegy
+  dolgozni. A játékos bármely új parancsa az odatartó falusinak a menekülést
+  törli.
+- **A városháza lő** (Claude döntése): amíg legalább egy falusi bent van, a
+  városháza lő, mint a torony és az erőd (M17, a lábnyom közepétől):
+  szúrósebzése `BELL.pierceBase + floor(bent / BELL.pierceEvery)`, lőtávja
+  `BELL.range`, a tornyok újratöltési idejével; a fegyverszünet alatt nem lő.
+  Üresen nem lő (a mai városháza).
+- **Vége a riadónak:** amíg a városházában vagy felé tartó falusi van, a gomb
+  helyén „Vége a riadónak” áll; lenyomására a bent lévők a lábnyomhoz
+  legközelebbi szabad mezőkre lépnek ki, az odatartók megállnak, és mindegyik
+  folytatja, amit a harang előtt csinált (gyűjtés ugyanabból a lelőhelyből,
+  építés ugyanazon az alapon, javítás ugyanazon az épületen), ha a cél még
+  megvan; különben tétlen. A kijelölés-panel sora: „Menedékben: n / 10”.
+- **Ha a városháza elesik** (lerombolják, a játékos törli, vagy a
+  Királygyilkosban összedől): a bent lévők nem halnak meg, hanem kilépnek a
+  szabad mezőkre (tétlenül). A pontszám ettől nem változik.
+- **Mentés:** `schemaVersion` 21, migrációval, valódi v20-mentéssel; új mentett
+  komponens: `shelter` (a cél városháza és a folytatandó munka; a bent lévőnél
+  is megmarad). A városháza `cargo`-ja és a lövése a meglévő mentett mezőkből
+  áll vissza.
+- **UI:** minden szöveg a `hu.ts`-ben, a számok (`BELL`) a `balance.ts`-ben.
+- **Tesztek:** a harang (csak a sugáron belüli saját falusik, a legközelebbi
+  szabad városháza, a hely korlátja az odatartókkal, teli városházáknál dolgozik
+  tovább, haldokló és hajóban lévő nem, csak saját kész városháza); a menedék
+  (eltűnés, a cipelt nyersanyag megmarad, népesség, a cél elpusztulása vagy
+  megtelése, új parancs törli); a lövés (bent lévők szerinti sebzés, üresen és
+  fegyverszünet alatt nem); a vége a riadónak (kilépés szabad mezőre, a munka
+  folytatása, eltűnt cél után tétlen); az elesett városháza kiengedi őket; a
+  tétlen falusi és az önvédelem a menekülőt nem tekinti tétlennek; mentés
+  oda-vissza menet közben és bent lévőkkel, v20 → v21 migráció; a szimulációk
+  változatlanok.
+- Nem része: harang az AI-nak, billentyű, menedék más épületben (torony,
+  kolostor), katonák a városházában, harang az egész térképre, a falusiak
+  menekülése harang nélkül, a Falusiak panel menedék-sora.
+- Keret (10.): az M35 keretei (új textúra nincs; a nyíl a meglévő lövedék).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
