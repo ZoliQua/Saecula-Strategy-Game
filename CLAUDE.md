@@ -3165,6 +3165,35 @@ menekülése, harang” pontja ennyiben módosul.
   kolostor), katonák a városházában, harang az egész térképre, a falusiak
   menekülése harang nélkül, a Falusiak panel menedék-sora.
 - Keret (10.): az M35 keretei (új textúra nincs; a nyíl a meglévő lövedék).
+- **Állapot (2026-12-30):** kész. `src/game/bell.ts` (`ringBell`, `nearestShelter`,
+  `workOf`, `resumeWork`, `releaseShelter`, `ejectShelter`, `shelterAttacker`) és
+  `src/ecs/systems/BellSystem.ts` (az odatartók gyalogútja a lábnyom gyűrűjéig,
+  beköltözés a `cargo`-ba, új cél a megtelt vagy elesett városháza helyett, a
+  lövés és a látótáv a bent lévők szerint); a városháza lövő épület
+  (`isShootingBuilding`), a lövést a meglévő `TowerCombatSystem` és
+  `CombatSystem` adja. `BELL`: 20 mező, 10 hely, szúrás 2 + bent lévők / 2,
+  lőtáv 6, 2 s újratöltés. Claude döntése a böngészős próba után: a bent lévő
+  falusik nem látnak, a városháza saját látótávja (4, a sarkától) pedig kisebb a
+  lőtávnál, így a városháza nem lőtt a ködben álló ellenségre; amíg van bent
+  valaki, a látótáva `BELL.sight` (8, mint az erődé), üresen a régi. A
+  `kill.ts` a rakományt csak egységgel (hajóval) veszti el; az elesett városháza
+  bent lévőit a `BellSystem` engedi ki. `schemaVersion` 21 valódi v20-mentéssel.
+  Az AI-kód érintetlen: a `BellSystem` csak a harang után nyúl entitáshoz (a
+  független átnézés is ellenőrizte), a szimulációk változatlanul zöldek. A
+  független átnézés után javítva: az elesett, bent lévőkkel teli városháza felé
+  tartó falusik tétlenek maradtak (most a következő szabad városházába mennek),
+  és ha az elesett városháza 20 gyűrűn belül nem talált szabad mezőt, a bent
+  lévők vele együtt eltűntek volna (most a térkép bármely szabad mezőjére
+  léphetnek ki). Ismert, elfogadott korlátok: a kilépő falusi a legközelebbi
+  járható mezőre kerül, akkor is, ha az fallal elzárt (mint a hajó
+  kirakodásánál); a harang előtti építési sorból csak az aktuális alap folytatódik.
+  Böngésző (5196, fej nélküli Chrome, 1280×720, *A domb* küldetés): a
+  városháza paneljén a „Harang” gomb, lenyomására „Megszólalt a harang: 3
+  falusi menedékbe indul”, a három falusi bent, „Menedékben 3 / 10”, a népesség
+  3/5 marad; egy 4 mezőre tett ellenséges kardforgatót a városháza lövi (40 → 34
+  életerő 5 s alatt); a „Vége a riadónak” mindhármat kiengedi, a gomb újra
+  „Harang”; `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba
+  nélkül. A teljes tesztcsomag 4797 teszt (3 kihagyott).
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
