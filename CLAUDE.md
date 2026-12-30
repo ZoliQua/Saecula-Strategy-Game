@@ -3195,6 +3195,82 @@ menekülése, harang” pontja ennyiben módosul.
   „Harang”; `smoke:input` 5/5; a build JS-csomagja 0,84 MB gzip; konzolhiba
   nélkül. A teljes tesztcsomag 4797 teszt (3 kihagyott).
 
+### M37 — Időjárás és évszakok
+Ág: `feat/M37-weather-seasons` (a `main`-ből, a PR #41 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-27-én a négy felkínált grafikai irányból az
+„Időjárás és évszakok”-at választotta; a részletek Claude döntései, a
+tulajdonos felülírhatja. **Csak megjelenés:** a játékmenet (mozgás, látótáv,
+gyűjtés, harc), az AI, a szimulációk és a körmérkőzés bitre változatlanok. A
+3.5 („minden lapos”) érvényes: a hó csak szín, nem domborzat.
+- **Évszakok** (Claude döntése): tavasz → nyár → ősz → tél körben, egyenként
+  `SEASONS.lengthMs` (15 játékperc) ideig, így egy 60 perces meccs mind a
+  négyet mutatja; két évszak között `SEASONS.blendMs` (60 s) áttűnés. Az
+  évszak a játékidőből és a kezdő évszakból számolódik (tiszta függvény,
+  `src/game/seasons.ts`), külön állapota nincs. A napszak-ciklus (12 perc)
+  ettől független.
+- **Beállítás:** a beállítóképernyő új „Évszak” sora: *váltakozó*
+  (alapértelmezett, tavasszal indul) / *tavasz* / *nyár* / *ősz* / *tél*
+  (rögzített). A kampány küldetései és a régi mentések *nyár* rögzítéssel
+  futnak, így pontosan úgy néznek ki, mint eddig (Claude döntése).
+- **Terep és fák évszaka** (Claude döntése: GPU-n, újrafestés nélkül, mert a
+  terep-darabok egyszer sülnek, és egy 128×128-as térképen ~95 MB-ot tesznek
+  ki): a terep-darabok és a fák egy, a fényezett csővezetékből (`IsoLightPipeline`)
+  származó évszak-csővezetékkel rajzolódnak, amely egy színátalakítást
+  alkalmaz a „zöld” képpontokra: tavasszal élénkebb zöld és virágszín, nyáron
+  változatlan (a mai kép), ősszel sárga–rozsda–barna (a fáknál foltokban,
+  világtérbeli zajjal, hogy ne legyen egyszínű), télen fehér hótakaró a
+  füvön zajos szegéllyel, a tűlevelűeken havas foltok, a lombhullatók
+  kopaszabbak (sötétebb, szürkésbarna). A víz télen hidegebb, szürkéskék
+  (jégpáncél és befagyás nincs: a hajózás nem változik). A gyorsítótárak és a
+  textúrák nem duplázódnak.
+- **Hó a tetőkön** (Claude döntése): télen az épületekre egy hó-réteg kerül,
+  a meglévő sérülés-réteg (`damageTextures.ts`) mintájára: a festő a tető
+  körvonalaiból (`recordRoof`) fehér, enyhén árnyalt havat fest, fél
+  felbontásban, sziluettenként egyszer (a csapatszínek közösek), korlátos
+  LRU-gyorsítótárban (`SNOW_OVERLAY.max`), és a forrás textúra
+  felszabadulásakor eldobódik. Áttűnéskor az átlátszósága fokozatos. Falakra,
+  a Csodákra és az egyedi épületekre is.
+- **Időjárás** (Claude döntése): eső, zivatar (eső villámlással: rövid
+  képernyő-felvillanás és távoli mennydörgés), havazás (csak télen, eső helyett),
+  köd (gomolygó, félig átlátszó, képernyőn úszó fátyol) és derült. Az időjárás
+  a meccs magjából és a játékidőből determinisztikus menetrend
+  (`src/game/weather.ts`): `WEATHER.spellMs` hosszú szakaszok, évszakonként
+  más valószínűséggel (nyáron több derült és zivatar, ősszel köd és eső, télen
+  havazás), `WEATHER.fadeMs` áttűnéssel; mentést nem igényel. Esőben és ködben a
+  környezeti fény kicsit tompább (a `LightManager` szorzója). A részecskék a
+  kamera nézetét követik, a világ fölött és a köd-réteg (fog of war) alatt,
+  fényezetlenül, korlátos számmal (`WEATHER.maxDrops`). Hang: procedurális eső-
+  és szélzaj, mennydörgés (a meglévő `AudioManager` SFX-csatornáján).
+- **HUD:** az óra mellett egy kis jel és felirat („Ősz · eső”); súgóban az
+  évszak hátralévő ideje.
+- **Kikapcsolható** (Claude döntése): a beállítások Megjelenítés lapján
+  „Időjárás-effektek: be / ki” (`localStorage`, alapból be). Kikapcsolva nincs
+  részecske, felvillanás és fénytompítás; az évszak színei maradnak.
+- **Mentés:** `schemaVersion` 22, migrációval, valódi v21-mentéssel: a
+  `GameSetupConfig` új mezője `season` (régi mentés: `summer`). Az évszak és
+  az időjárás a játékidőből, a magból és ebből számolódik vissza.
+- **UI:** minden szöveg a `hu.ts`-ben; a számok (`SEASONS`, `WEATHER`,
+  `SNOW_OVERLAY`, a színátalakítás paraméterei) a `visual.ts`-ben, mert csak
+  megjelenést szabályoznak.
+- **Tesztek:** az évszak-függvény (sorrend, hossz, áttűnés, rögzített évszak,
+  kezdő évszak); az időjárás-menetrend (determinisztikus, a havazás csak télen,
+  évszakonkénti gyakoriság nagy mintán, áttűnés); a színátalakítás paraméterei
+  (nyáron azonosság, a többi évszak folytonos); a hó-réteg festője (csak a tető
+  képpontjain, a vásznon belül, determinisztikus, a csapatszín-változatok
+  közösek, LRU-korlát, felszabadulás); a beállítás-blob régi formában; a
+  beállítóképernyő modellje; mentés oda-vissza és v21 → v22 migráció; a
+  kampány beállítása nyár; a szimulációk és a rajz-rögzítések változatlanok.
+- Nem része: játékmenet-hatás (lassabb mozgás hóban, kisebb látótáv ködben),
+  befagyó víz, domborzat, szél iránya a lövedékeken, évszakonként újrafestett
+  terep vagy épület, éjszakai hóesés-világítás, a minimap évszak-színe.
+- Keret (10.): szárazföldön ≤ 256 MB, tengeres térképen ≤ 400 MB textúra
+  (az M21–M22 legrosszabb esetei: Királygyilkos `distinct6 --trade` ~248–258 MB
+  elfogadott szélső eset, `naval6 --ships --trade` 396,5 MB): a hó-rétegek és a
+  részecske-textúrák együtt legfeljebb `SNOW_OVERLAY.max` fél felbontású réteg +
+  < 1 MB; mérve télen, havazásban a `scripts/perf/texmem.mjs`-szel. Képkocka-CPU:
+  a 96×96, 4 játékosos eset p95-e havazásban és zivatarban legfeljebb 1 ms-mal
+  nő; JS-bundle < 2 MB gzip.
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét
