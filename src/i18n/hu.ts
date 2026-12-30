@@ -324,6 +324,17 @@ export const hu = {
     noRoute: 'Nincs útvonal — jobb klikk egy másik saját vagy szövetséges piacra (hajóval kikötőre)',
     unload: 'Kirakodás',
     unloadTip: 'A rakomány partra száll a legközelebbi szárazföldön (jobb klikk a partra: ott száll ki).',
+    /** The town bell (M36): the town centre's button, its sheltered row and notices. */
+    bell: 'Harang',
+    bellTip: 'A közeli falusiak abbahagyják a munkát, és a legközelebbi városházába menekülnek; amíg bent vannak, a városháza lő.',
+    allClear: 'Vége a riadónak',
+    allClearTip: 'A menedékben lévő falusiak kijönnek, és folytatják, amit a harang előtt csináltak.',
+    sheltered: 'Menedékben',
+    bellRung: (sent: number, full: number) =>
+      full > 0 ? `Megszólalt a harang: ${sent} falusi menedékbe indul, ${full} nem fér be` : `Megszólalt a harang: ${sent} falusi menedékbe indul`,
+    bellNobody: 'Nincs falusi a harang közelében',
+    bellNoRoom: 'A városházák megteltek, a falusiak dolgoznak tovább',
+    allClearDone: (n: number) => `Vége a riadónak: ${n} falusi visszatér a munkájához`,
     /** The market's exchange buttons (M17). */
     market: {
       title: 'Csere',

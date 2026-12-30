@@ -61,6 +61,7 @@ export function onlyMoves(e: Entity): boolean {
     !e.repairIntent &&
     !e.boardIntent &&
     !e.unloadIntent &&
+    !e.shelter &&
     !e.convertIntent &&
     !e.tradeRoute &&
     !e.attackMove &&

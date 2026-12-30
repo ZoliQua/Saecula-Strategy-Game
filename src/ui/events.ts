@@ -29,6 +29,8 @@ export type GameCommand =
   | { type: 'select-villagers'; activity: VillagerActivity }
   /** Put a transport's cargo ashore where it is (M14). */
   | { type: 'unload-transport'; unitId: number }
+  /** The town bell of the human's town centre (M36): ring it, or sound the all-clear. */
+  | { type: 'ring-bell' | 'all-clear'; buildingId: number }
   /** Set the stance of the human's selected own fighters (M27). */
   | { type: 'set-stance'; stance: Stance }
   /** M31: the HUD speed chip or the `speed` key: the next match speed. */

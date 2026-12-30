@@ -4,6 +4,7 @@ import { footprintDepth, tileDepth } from '../../iso/depth';
 import { DEFAULT_CIV } from '../../config/civs';
 import type { CivId } from '../../types';
 import { uiStore } from '../../ui/store';
+import { shelterLoad } from '../../game/bell';
 import { infoKey, isLastTownCenter, selectionRingColor, toSelectedInfo, type RouteSource, type SelectableWithPos } from './selectedInfo';
 import type { Entity } from '../components';
 import type { EcsWorld } from '../world';
@@ -220,6 +221,10 @@ export class SelectionSystem {
     const primary = selected[0] as SelectableWithPos;
     const info = toSelectedInfo(primary, this.civOf, this.isAlly, this.routeOf);
     if (info?.kind === 'building' && isLastTownCenter(this.world, primary)) info.lastTownCenter = true;
+    // The town bell (M36): a finished town centre shows who shelters in it.
+    if (info?.kind === 'building' && info.buildingType === 'town_center' && info.constructionProgress === undefined) {
+      info.shelter = shelterLoad(this.world, primary);
+    }
     const key = `${infoKey(info)}#${selected.length}`;
     if (key !== this.lastInfoKey) {
       uiStore.getState().setSelectedEntity(info, selected.length);

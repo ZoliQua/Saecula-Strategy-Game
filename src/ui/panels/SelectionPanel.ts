@@ -13,6 +13,7 @@ import { DeleteButton } from './DeleteButton';
 import { MarketPanel } from './MarketPanel';
 import { StanceButtons } from './StanceButtons';
 import { cargoLine, UnloadButton } from './UnloadButton';
+import { BellButton, shelterLine } from './BellButton';
 import { formatStat, playerColor, playerColorCss } from '../format';
 import { keysHint } from '../keymap';
 import { settingsStore } from '../settings';
@@ -32,6 +33,7 @@ export class SelectionPanel {
   private readonly body: HTMLElement;
   private readonly deleteButton = new DeleteButton();
   private readonly unloadButton = new UnloadButton();
+  private readonly bellButton = new BellButton();
   private readonly marketPanel = new MarketPanel();
   private readonly stanceButtons = new StanceButtons();
   private identity = '';
@@ -40,7 +42,7 @@ export class SelectionPanel {
   constructor(private readonly textures: Phaser.Textures.TextureManager) {
     this.portrait = el('div', { class: 'portrait empty' });
     this.body = el('div', { class: 'sel-body' });
-    const main = el('div', { class: 'sel-main' }, this.body, this.stanceButtons.row, this.marketPanel.row, this.deleteButton.row, this.unloadButton.row);
+    const main = el('div', { class: 'sel-main' }, this.body, this.stanceButtons.row, this.marketPanel.row, this.deleteButton.row, this.unloadButton.row, this.bellButton.row);
     this.root = el('div', { class: 'glass selection anim-in' }, this.portrait, main);
   }
 
@@ -48,6 +50,7 @@ export class SelectionPanel {
     const sel = state.selectedEntity;
     this.deleteButton.render(sel, state.deleteArmedId, state.deleteArmedPct);
     this.unloadButton.render(sel);
+    this.bellButton.render(sel);
     this.stanceButtons.render(state.selectionStance);
     this.marketPanel.render(sel, state.marketQuotes, state.resources);
     // The building portrait follows its age style, so a re-skin refreshes it.
@@ -134,6 +137,8 @@ export class SelectionPanel {
     } else {
       nodes.push(bar(sel.hp.current, sel.hp.max, hu.hud.hp));
     }
+    // The town bell (M36): only the owner sees who shelters inside.
+    if (sel.shelter && own) nodes.push(stats([['pop', hu.hud.sheltered, shelterLine(sel.shelter.inside)]]));
     if (sel.queue && sel.queue.length > 0) nodes.push(this.queue(sel));
     if (sel.research && own) nodes.push(this.research(sel));
     return nodes;
