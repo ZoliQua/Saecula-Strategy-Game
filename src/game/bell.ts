@@ -138,9 +138,20 @@ export function releaseShelter(world: EcsWorld, map: MapData, tc: Entity, resume
     if (resume) resumeWork(world, v, back);
     count++;
   }
+  return count + ejectShelter(world, map, tc, resume, BELL.radius);
+}
+
+/**
+ * Puts the villagers inside `tc` onto the passable tiles nearest its footprint
+ * (at most `maxRings` rings out), with `resume` back to their work; those with
+ * no tile stay inside. Returns how many came out. Walkers heading here are
+ * left alone (a fallen town centre: BellSystem moves them on to the next one).
+ */
+export function ejectShelter(world: EcsWorld, map: MapData, tc: Entity, resume: boolean, maxRings: number): number {
+  let count = 0;
   const inside = tc.cargo?.units ?? [];
   if (inside.length === 0 || !tc.position || !tc.building) return count;
-  const spots = freeTilesAround(map, tc.position, tc.building.footprint, inside.length);
+  const spots = freeTilesAround(map, tc.position, tc.building.footprint, inside.length, maxRings);
   const stay: Entity[] = [];
   inside.forEach((u, i) => {
     const spot = spots[i];
@@ -163,10 +174,10 @@ export function releaseShelter(world: EcsWorld, map: MapData, tc: Entity, resume
   return count;
 }
 
-/** Up to `n` passable tiles on the rings around a footprint, nearest ring first (at most BELL.radius rings out). */
-export function freeTilesAround(map: MapData, origin: TileCoord, fp: { width: number; height: number }, n: number): TileCoord[] {
+/** Up to `n` passable tiles on the rings around a footprint, nearest ring first (at most `maxRings` rings out). */
+export function freeTilesAround(map: MapData, origin: TileCoord, fp: { width: number; height: number }, n: number, maxRings: number = BELL.radius): TileCoord[] {
   const out: TileCoord[] = [];
-  for (let r = 1; r <= BELL.radius && out.length < n; r++) {
+  for (let r = 1; r <= maxRings && out.length < n; r++) {
     for (let ty = origin.ty - r; ty <= origin.ty + fp.height - 1 + r && out.length < n; ty++) {
       for (let tx = origin.tx - r; tx <= origin.tx + fp.width - 1 + r && out.length < n; tx++) {
         if (distanceToFootprint({ tx, ty }, origin, fp) !== r) continue;

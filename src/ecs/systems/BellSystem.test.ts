@@ -245,6 +245,36 @@ describe('town bell: all-clear and a fallen town centre', () => {
     expect(computePopulation(world.entities, 1, 0).current).toBe(3);
   });
 
+  it('when an occupied town centre falls, those still on their way move on to the next one with room', () => {
+    const { world, tc, map, run, tick } = setup();
+    const second = createBuilding(world, { type: 'town_center', origin: { tx: 34, ty: 10 }, playerId: 1, mapData: map });
+    const inside = createVillager(world, { tile: { tx: 14, ty: 11 }, playerId: 1 });
+    ringBell(world, tc, 1);
+    run(3000);
+    expect(tc.cargo?.units).toEqual([inside]);
+    const walker = createVillager(world, { tile: { tx: 26, ty: 11 }, playerId: 1 });
+    world.addComponent(walker, 'shelter', { buildingId: tc.id!, resume: null });
+    killEntity(world, tc as Entity & { health: { current: number; max: number } });
+    tick();
+    expect(inWorld(world, inside)).toBe(true);
+    expect(inside.shelter).toBeUndefined();
+    expect(walker.shelter?.buildingId).toBe(second.id);
+  });
+
+  it('a fallen town centre with no free tile nearby still lets its villagers out, farther away', () => {
+    const { world, tc, map, run, tick } = setup();
+    const v = createVillager(world, { tile: { tx: 14, ty: 11 }, playerId: 1 });
+    ringBell(world, tc, 1);
+    run(3000);
+    expect(inWorld(world, v)).toBe(false);
+    // Block every tile within BELL.radius rings of the footprint.
+    for (let ty = 0; ty < map.height; ty++) for (let tx = 0; tx < map.width; tx++) if (tx <= 12 + BELL.radius && ty <= 12 + BELL.radius) map.setTile(tx, ty, TERRAIN.water);
+    killEntity(world, tc as Entity & { health: { current: number; max: number } });
+    tick();
+    expect(inWorld(world, v)).toBe(true);
+    expect(tc.cargo?.units).toEqual([]);
+  });
+
   it('a deleted town centre lets them out too', () => {
     const { world, tc, run, tick } = setup();
     const v = createVillager(world, { tile: { tx: 14, ty: 14 }, playerId: 1 });

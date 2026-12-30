@@ -1,5 +1,5 @@
 import { BELL, BUILDING_BALANCE } from '../../config/balance';
-import { isShelter, nearestShelter, releaseShelter, resumeWork, shelterAttacker, shelterLoads, shelterPierce } from '../../game/bell';
+import { ejectShelter, isShelter, nearestShelter, resumeWork, shelterAttacker, shelterLoads, shelterPierce } from '../../game/bell';
 import type { MapData } from '../../map/MapData';
 import { UNLIMITED_PATHS, type PathAllowance } from '../../map/pathBudget';
 import type { Entity } from '../components';
@@ -32,7 +32,10 @@ export class BellSystem {
 
   update(): void {
     for (const b of [...this.world.with('building', 'cargo')]) {
-      if (b.building.type === 'town_center' && b.dying && b.cargo.units.length > 0) releaseShelter(this.world, this.map, b, false);
+      // A fallen town centre lets those inside out anywhere on the map (never lost with it), idle; walkers move on in walk().
+      if (b.building.type === 'town_center' && b.dying && b.cargo.units.length > 0) {
+        ejectShelter(this.world, this.map, b, false, Math.max(this.map.width, this.map.height));
+      }
     }
     for (const v of [...this.world.with('shelter', 'position', 'owner')]) this.walk(v);
     for (const b of this.world.with('building')) {
