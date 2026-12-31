@@ -7,7 +7,14 @@ import { HUDScene } from '../scenes/HUDScene';
 import { MainMenuScene } from '../scenes/MainMenuScene';
 import { PauseScene } from '../scenes/PauseScene';
 import { PreloadScene } from '../scenes/PreloadScene';
-import { ISO_LIGHT_PIPELINE, IsoLightPipeline } from '../iso/art/lighting/IsoLightPipeline';
+import {
+  ISO_LIGHT_PIPELINE,
+  IsoLightPipeline,
+  SEASON_FOLIAGE_PIPELINE,
+  SEASON_LIGHT_PIPELINE,
+  SeasonFoliagePipeline,
+  SeasonLightPipeline,
+} from '../iso/art/lighting/IsoLightPipeline';
 import { GAME_HEIGHT, GAME_WIDTH } from './constants';
 import { MAX_LIGHTS } from './visual';
 
@@ -29,7 +36,11 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
     maxLights: MAX_LIGHTS,
   },
   // Phaser constructs config pipelines with the Game (its typings say config).
-  pipeline: { [ISO_LIGHT_PIPELINE]: IsoLightPipeline } as unknown as Phaser.Types.Core.PipelineConfig,
+  pipeline: {
+    [ISO_LIGHT_PIPELINE]: IsoLightPipeline,
+    [SEASON_LIGHT_PIPELINE]: SeasonLightPipeline,
+    [SEASON_FOLIAGE_PIPELINE]: SeasonFoliagePipeline,
+  } as unknown as Phaser.Types.Core.PipelineConfig,
   fps: {
     target: 60,
     forceSetTimeOut: true,

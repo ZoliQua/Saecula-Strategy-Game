@@ -49,7 +49,7 @@ import type { BuildingType } from '../../../types';
 import { BUILDING_LIGHTS, type AnchoredLight } from './buildingLights';
 import { CastShadows } from './CastShadows';
 import { FlashPool, persistentBudget, selectPersistentLights } from './flashPool';
-import { ISO_LIGHT_PIPELINE, setSceneSun } from './IsoLightPipeline';
+import { ISO_LIGHT_PIPELINE, SEASON_FOLIAGE_PIPELINE, SEASON_LIGHT_PIPELINE, setSceneSun } from './IsoLightPipeline';
 import type { GlowPoint } from './normalLayer';
 import type { VolumePoint } from './shadowGeometry';
 import { shadowVector, sunAt, wrapPhase, type SunState } from './sun';
@@ -98,6 +98,13 @@ export function lightingActive(scene: Phaser.Scene): boolean {
   if (!LIGHTING_ENABLED || scene.game.renderer.type !== Phaser.WEBGL) return false;
   const renderer = scene.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
   return renderer.pipelines.has(ISO_LIGHT_PIPELINE);
+}
+
+/** True when the season pipelines (M37) can replace the lit one in this scene. */
+export function seasonLightingActive(scene: Phaser.Scene): boolean {
+  if (!lightingActive(scene)) return false;
+  const pipes = (scene.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer).pipelines;
+  return pipes.has(SEASON_LIGHT_PIPELINE) && pipes.has(SEASON_FOLIAGE_PIPELINE);
 }
 
 /** Puts a world GameObject on the lit pipeline (no-op when lighting is off). */

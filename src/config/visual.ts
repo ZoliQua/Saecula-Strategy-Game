@@ -406,3 +406,29 @@ export const SEASON_GRADE = {
   autumn: { greenToAutumn: 1, greenBoost: 0, snow: 0, bare: 0.25, waterCold: 0 },
   winter: { greenToAutumn: 0, greenBoost: 0, snow: 1, bare: 0.7, waterCold: 1 },
 } as const;
+
+/**
+ * Season shader look (M37, SeasonLightPipeline): colours as 0xRRGGBB albedo
+ * (lit afterwards like any texel), noise scales in world px. Autumn foliage
+ * picks along `autumn` (gold → orange → rust → brown) by world-space noise,
+ * so neighbouring trees differ; autumn grass dries toward `dryGrass`;
+ * `bark` is the bare deciduous crown; `blossom` the spring specks on
+ * broadleaf crowns; `snow` the snow albedo, `snowShade` its cool edge.
+ */
+export const SEASON_LOOK = {
+  autumn: [0xd9a521, 0xd2691c, 0xa53a17, 0x7a4a22],
+  dryGrass: [0xa89a48, 0x8a8a3e],
+  bark: 0x58524b,
+  blossom: 0xf6dce4,
+  snow: 0xe4e7ec,
+  snowShade: 0xa3b3c9,
+  /** Size of the autumn colour patches on the forest (a tree crown is ~50 px). */
+  autumnPatchPx: 70,
+  /** Size of the snow cover's noisy edge and bare patches on the ground. */
+  snowEdgePx: 110,
+  /** Size of the snow clumps on tree tiers. */
+  snowClumpPx: 4,
+  /** Water tints for `waterCold` (TerrainSurface): shallow and deep grey-blue. */
+  coldShallow: 0x6f8a98,
+  coldDeep: 0x223646,
+} as const;

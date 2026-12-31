@@ -9,7 +9,7 @@ import { EDGE_MIN, EDGE_SPAN } from './surfaceMask';
  * Pixels that show rock (a plateau top or face, found by marching the
  * view diagonal like cliffRelief.marchRelief) are left untouched.
  */
-export const TERRAIN_SURFACE_FRAG = `
+export const terrainSurfaceFrag = (coldShallow: string, coldDeep: string): string => `
 precision highp float;
 
 uniform vec2 resolution;
@@ -28,6 +28,8 @@ uniform vec4 uShadow;
 uniform vec2 uLayers;
 /** 0 when the scene is unlit (lighting toggle off): no plateau shadows, glints or sparkle. */
 uniform float uLit;
+/** 0..1 winter cooling of the water colour (M37). */
+uniform float uWaterCold;
 
 varying vec2 fragCoord;
 
@@ -131,9 +133,13 @@ void main() {
   vec3 n = normalize(toView(vec3(-slope, 1.0)));
   vec3 shallow = vec3(0.24, 0.52, 0.55);
   vec3 deep = vec3(0.05, 0.2, 0.33);
+  if (uWaterCold > 0.0) {
+    shallow = mix(shallow, ${coldShallow}, uWaterCold);
+    deep = mix(deep, ${coldDeep}, uWaterCold);
+  }
   vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, depth));
   // Sand and weed showing through the shallows.
-  col = mix(col, vec3(0.45, 0.48, 0.36), (1.0 - smoothstep(0.0, 0.25, depth)) * 0.35);
+  col = mix(col, uWaterCold > 0.0 ? mix(vec3(0.45, 0.48, 0.36), vec3(0.62, 0.66, 0.7), uWaterCold) : vec3(0.45, 0.48, 0.36), (1.0 - smoothstep(0.0, 0.25, depth)) * 0.35);
   float diffuse = max(dot(n, uSunDir), 0.0);
   vec3 light = uAmbient + uSunColor * diffuse;
   col *= light;

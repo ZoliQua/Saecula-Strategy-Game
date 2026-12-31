@@ -82,6 +82,11 @@ export class ChunkStreamer {
     }));
   }
 
+  /** Puts every chunk image on pipeline `key` (the season grade swaps it in and out, M37). */
+  setPipeline(key: string): void {
+    for (const s of this.slots) s.image.setPipeline(key);
+  }
+
   /**
    * Resident textures, plus the CPU-side memory streaming holds (dev
    * diagnostics, memory tally): decoded bitmaps behind resident streamed

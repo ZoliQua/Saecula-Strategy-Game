@@ -1,77 +1,14 @@
 import Phaser from 'phaser';
-import { POINT_LIGHT_HEIGHT } from '../../../config/visual';
+import type { SeasonGrade } from '../../../game/seasonGrade';
+import { buildIsoLightFrag } from './isoLightFrag';
 import type { Vec3 } from './viewSpace';
 
 /** Pipeline key world sprites use (see lit()). */
 export const ISO_LIGHT_PIPELINE = 'IsoLight2D';
-
-/**
- * Phaser's Light2D shader with two changes for the isometric world:
- *  1. a directional sun (view-space direction + colour) on top of the
- *     ambient term, so flat ground is lit by sun height, not by the
- *     distance to some far point light;
- *  2. point lights reconstruct the world offset on the iso ground plane
- *     (screen dy ↔ depth × 2) and sit POINT_LIGHT_HEIGHT above their
- *     ground point, giving elliptical pools that light walls facing them.
- * Normals are in view space (x right, y up, z to viewer); see viewSpace.ts.
- */
-const FRAG = `
-#define SHADER_NAME ISO_LIGHT_FS
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-
-struct Light { vec2 position; vec3 color; float intensity; float radius; };
-const int kMaxLights = %LIGHT_COUNT%;
-const float kHeight = ${POINT_LIGHT_HEIGHT.toFixed(1)};
-
-uniform vec4 uCamera;
-uniform sampler2D uMainSampler;
-uniform sampler2D uNormSampler;
-uniform vec3 uAmbientLightColor;
-uniform Light uLights[kMaxLights];
-uniform mat3 uInverseRotationMatrix;
-uniform int uLightCount;
-uniform vec3 uSunDir;
-uniform vec3 uSunColor;
-
-varying vec2 outTexCoord;
-varying float outTexId;
-varying float outTintEffect;
-varying vec4 outTint;
-
-void main ()
-{
-    vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);
-    vec4 texture = texture2D(uMainSampler, outTexCoord);
-    vec4 color = texture * texel;
-    if (outTintEffect == 1.0) {
-        color.rgb = mix(texture.rgb, outTint.bgr * outTint.a, texture.a);
-    } else if (outTintEffect == 2.0) {
-        color = texel;
-    }
-
-    vec3 n = normalize(uInverseRotationMatrix * (texture2D(uNormSampler, outTexCoord).rgb * 2.0 - 1.0));
-    vec3 light = uAmbientLightColor + uSunColor * max(dot(n, uSunDir), 0.0);
-
-    for (int i = 0; i < kMaxLights; ++i) {
-        if (i < uLightCount) {
-            Light l = uLights[i];
-            vec2 d = (l.position - gl_FragCoord.xy) / uCamera.w;
-            float depth = -2.0 * d.y;
-            float dist = length(vec2(d.x, depth));
-            float att = clamp(1.0 - dist / l.radius, 0.0, 1.0);
-            att *= att;
-            vec3 L = normalize(vec3(d.x, d.y + 0.866 * kHeight, 0.866 * depth + 0.5 * kHeight));
-            float diff = max(dot(n, L), 0.0) * 0.75 + 0.25;
-            light += l.color * (l.intensity * att * diff);
-        }
-    }
-    gl_FragColor = vec4(color.rgb * light, color.a);
-}
-`;
+/** Season variant for the baked terrain (M37; only while the grade is not summer). */
+export const SEASON_LIGHT_PIPELINE = 'IsoLightSeason';
+/** Season variant for trees and bushes (autumn patches, bare crowns, snow on tiers). */
+export const SEASON_FOLIAGE_PIPELINE = 'IsoLightSeasonFoliage';
 
 interface SunUniforms {
   dir: Vec3;
@@ -85,6 +22,13 @@ export function setSceneSun(scene: Phaser.Scene, dir: Vec3, color: Vec3): void {
   sunByScene.set(scene, { dir, color });
 }
 
+const seasonByScene = new WeakMap<Phaser.Scene, SeasonGrade>();
+
+/** Sets the season grade the season pipelines use while rendering `scene` (M37). */
+export function setSceneSeason(scene: Phaser.Scene, grade: SeasonGrade): void {
+  seasonByScene.set(scene, { ...grade });
+}
+
 /** Rotations below this are ignored for normals (tree sway) to keep batches. */
 const ROTATION_EPS = 0.12;
 
@@ -93,8 +37,8 @@ export class IsoLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipel
   private normalKey = '';
 
   /** Phaser's PipelineManager constructs config pipelines with the Game. */
-  constructor(game: Phaser.Game) {
-    super({ game, fragShader: FRAG, name: ISO_LIGHT_PIPELINE });
+  constructor(game: Phaser.Game, fragShader: string = buildIsoLightFrag(false), name: string = ISO_LIGHT_PIPELINE) {
+    super({ game, fragShader, name });
   }
 
   override onRender(scene: Phaser.Scene, camera: Phaser.Cameras.Scene2D.Camera): void {
@@ -130,3 +74,36 @@ export class IsoLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipel
     this.normalKey = key;
   }
 }
+
+/** The point at the canvas' bottom-left corner in world px (gl_FragCoord origin), for world-space noise. */
+let origin: Phaser.Math.Vector2 | null = null;
+
+/**
+ * IsoLight2D plus the season colour grade (M37) on the baked terrain:
+ * greens freshen (spring), dry (autumn) and go under snow (winter). Only
+ * used while the grade is not the summer identity, so summer stays the
+ * plain pipeline pixel for pixel.
+ */
+export class SeasonLightPipeline extends IsoLightPipeline {
+  constructor(game: Phaser.Game, foliage = false) {
+    super(game, buildIsoLightFrag(true, foliage), foliage ? SEASON_FOLIAGE_PIPELINE : SEASON_LIGHT_PIPELINE);
+  }
+
+  override onRender(scene: Phaser.Scene, camera: Phaser.Cameras.Scene2D.Camera): void {
+    super.onRender(scene, camera);
+    const g = seasonByScene.get(scene);
+    this.set4f('uSeason', g?.greenToAutumn ?? 0, g?.greenBoost ?? 0, g?.snow ?? 0, g?.bare ?? 0);
+    // Created lazily: some tests stub Phaser at import time.
+    origin ??= new Phaser.Math.Vector2();
+    camera.getWorldPoint(0, this.renderer.height, origin);
+    this.set2f('uScroll', origin.x, origin.y);
+  }
+}
+
+/** The tree and bush variant (Phaser constructs config pipelines with the Game only). */
+export class SeasonFoliagePipeline extends SeasonLightPipeline {
+  constructor(game: Phaser.Game) {
+    super(game, true);
+  }
+}
+

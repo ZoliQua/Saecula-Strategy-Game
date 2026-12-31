@@ -185,6 +185,11 @@ export class ForestLayer implements CoverSource {
     }
   }
 
+  /** Puts every tree row on pipeline `key` (the season grade swaps it in and out, M37). */
+  setPipeline(key: string): void {
+    for (const r of this.rows) r.obj.setPipeline(key);
+  }
+
   /** Per frame: the sway clock. */
   update(time: number): void {
     this.time = time;
