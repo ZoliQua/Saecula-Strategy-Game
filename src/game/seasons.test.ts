@@ -44,4 +44,7 @@ describe('seasonAt', () => {
   it('clamps negative time', () => {
     expect(seasonAt(-5000, 'cycle')).toEqual(seasonAt(0, 'cycle'));
   });
+  it('treats non-finite time as 0', () => {
+    for (const ms of [NaN, Infinity, -Infinity]) expect(seasonAt(ms, 'cycle')).toEqual(seasonAt(0, 'cycle'));
+  });
 });

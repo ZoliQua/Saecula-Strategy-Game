@@ -20,7 +20,7 @@ describe('v18 → v19 migration', () => {
     expect(v18Save.schemaVersion).toBe(18);
     const parsed = parseSave(JSON.stringify(v18Save));
     if (!parsed.ok) throw new Error(`fixture did not parse: ${parsed.reason}`);
-    expect(parsed.save).toEqual({ ...v18Save, schemaVersion: SCHEMA_VERSION });
+    expect(parsed.save).toEqual({ ...v18Save, setup: { ...v18Save.setup, season: 'summer' }, schemaVersion: SCHEMA_VERSION }); // v21 → v22 adds the summer season
     const match = resumeHeadlessMatch(parsed.save);
     match.run(MIN, STEP_MS);
     expect(parseSave(JSON.stringify(match.snapshot(FIXED_DATE))).ok).toBe(true);

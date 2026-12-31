@@ -33,7 +33,7 @@ function spellWeather(spell: number, seed: number, setting: SeasonSetting): Weat
 
 /** Pure weather schedule: same (gameMs, seed, setting) always gives the same state. */
 export function weatherAt(gameMs: number, seed: number, setting: SeasonSetting): WeatherState {
-  const ms = Math.max(0, gameMs);
+  const ms = Number.isFinite(gameMs) ? Math.max(0, gameMs) : 0;
   const spell = Math.floor(ms / WEATHER.spellMs);
   const current = spellWeather(spell, seed, setting);
   if (spell === 0) return { current, previous: current, fade: 1 };

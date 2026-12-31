@@ -392,3 +392,17 @@ export const WEATHER = {
     winter: { clear: 0.4, rain: 0, storm: 0, snow: 0.4, fog: 0.2 },
   },
 } as const;
+
+/**
+ * Season colour grade targets (M37), all 0..1, mixed by the season blend
+ * (src/game/seasonGrade.ts): `greenToAutumn` turns greens yellow-rust-brown,
+ * `greenBoost` makes them lusher (spring), `snow` lays snow cover on grass,
+ * `bare` darkens deciduous foliage toward grey-brown, `waterCold` cools water
+ * to grey-blue. Summer is all zeros: today's picture.
+ */
+export const SEASON_GRADE = {
+  spring: { greenToAutumn: 0, greenBoost: 1, snow: 0, bare: 0, waterCold: 0 },
+  summer: { greenToAutumn: 0, greenBoost: 0, snow: 0, bare: 0, waterCold: 0 },
+  autumn: { greenToAutumn: 1, greenBoost: 0, snow: 0, bare: 0.25, waterCold: 0 },
+  winter: { greenToAutumn: 0, greenBoost: 0, snow: 1, bare: 0.7, waterCold: 1 },
+} as const;

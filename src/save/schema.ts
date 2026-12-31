@@ -17,6 +17,7 @@ import {
   type GameSetupConfig,
 } from '../game/GameSetupConfig';
 import { SCENARIO_IDS } from '../campaign/missions';
+import { SEASON_SETTINGS } from '../game/seasons';
 import { MAP_TEMPLATES } from '../map/generator';
 import { DIRECTIONS, type BuildingType } from '../types';
 import { AIPlayerStateSchema } from './aiSchema';
@@ -67,9 +68,10 @@ import {
  * v19 (M27): a fighter's stance (stance) and patrol (patrol).
  * v20 (M28): a villager's queued building sites (buildQueue).
  * v21 (M36): a villager answering the town bell (shelter); a town centre's cargo holds the sheltering villagers.
+ * v22 (M37): the setup's season (setup.season; older saves: 'summer').
  */
 
-export const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 22;
 
 const nonNeg = num.nonnegative();
 /** Record keys are player or team ids in decimal. */
@@ -211,19 +213,22 @@ export const GameSetupConfigSchema = z
     treatyMin: numberOf(TREATY_MINUTES),
     startResources: enumOf(START_RESOURCE_IDS),
     speed: numberOf(SPEED_CHOICES),
+    season: enumOf(SEASON_SETTINGS),
   })
   .strict();
 
 /**
  * A setup stored before M16 (a match-log record): the mode fields may be
- * missing and read as today's defaults. Saves never use this: they get the
- * fields from the v9 → v10 migration.
+ * missing and read as today's defaults (before M37 the season, read as
+ * 'summer'). Saves never use this: they get the fields from the v9 → v10 and
+ * v21 → v22 migrations.
  */
 export const StoredSetupSchema = GameSetupConfigSchema.extend({
   allies: GameSetupConfigSchema.shape.allies.default(MODE_DEFAULTS.allies),
   treatyMin: GameSetupConfigSchema.shape.treatyMin.default(MODE_DEFAULTS.treatyMin),
   startResources: GameSetupConfigSchema.shape.startResources.default(MODE_DEFAULTS.startResources),
   speed: GameSetupConfigSchema.shape.speed.default(MODE_DEFAULTS.speed),
+  season: GameSetupConfigSchema.shape.season.default(MODE_DEFAULTS.season),
 });
 
 export type GameSetupConfigSchemaCheck = Assert<Exact<z.infer<typeof GameSetupConfigSchema>, GameSetupConfig>>;

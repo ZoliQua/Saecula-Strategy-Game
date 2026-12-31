@@ -25,7 +25,7 @@ export function seasonAt(gameMs: number, setting: SeasonSetting): SeasonState {
   if (setting !== 'cycle') {
     return { current: setting, next: setting, blend: 0, remainingMs: Infinity };
   }
-  const ms = Math.max(0, gameMs);
+  const ms = Number.isFinite(gameMs) ? Math.max(0, gameMs) : 0;
   const index = Math.floor(ms / SEASONS.lengthMs);
   const into = ms - index * SEASONS.lengthMs;
   const n = SEASON_ORDER.length;

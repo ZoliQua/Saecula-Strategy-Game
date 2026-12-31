@@ -7,7 +7,7 @@ import { createPlayers } from '../game/PlayerManager';
 import { VictoryChecker } from '../game/VictoryChecker';
 import { MapData } from '../map/MapData';
 import { applyMissionStart } from './missionStart';
-import { MISSION_IDS, MISSIONS, missionSetup, nextMission } from './missions';
+import { MISSION_IDS, MISSIONS, missionSetup, nextMission, SCENARIO_IDS } from './missions';
 import { objectiveProgress, type ObjectiveContext } from './objectives';
 import { objectiveText } from './objectiveText';
 import { ObjectiveTracker } from './ObjectiveTracker';
@@ -100,6 +100,8 @@ describe('missions', () => {
   it('are valid setups (withSetup keeps them as they are), tagged with their id, in order', () => {
     for (const id of MISSION_IDS) expect(withSetup(missionSetup(id), {})).toEqual(missionSetup(id));
     expect(missionSetup('border_guards').mission).toBe('border_guards');
+    // M37: every scenario looks as it did before the seasons, in a fixed summer.
+    for (const id of SCENARIO_IDS) expect(missionSetup(id).season).toBe('summer');
     expect(MISSION_IDS.map(nextMission)).toEqual(['border_guards', 'age_of_wonders', 'new_shores', 'hansa_roads', 'kings_head', 'salt_mine', 'janissaries', 'winged_hussars', null]);
   });
 

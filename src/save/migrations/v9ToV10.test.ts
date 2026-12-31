@@ -31,7 +31,7 @@ describe('v9 → v10 migration', () => {
     const parsed = parseSave(JSON.stringify(v9Save));
     if (!parsed.ok) throw new Error(`fixture did not parse: ${parsed.reason}`);
     expect(parsed.save.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(parsed.save.setup).toEqual({ ...v9Save.setup, ...MODES });
+    expect(parsed.save.setup).toEqual({ ...v9Save.setup, ...MODES, season: 'summer' });
     const match = resumeHeadlessMatch(parsed.save);
     expect(match.setup).toMatchObject(MODES);
     match.run(MIN, STEP_MS);

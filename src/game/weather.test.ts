@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEATHER } from '../config/visual';
+import { SEASONS, WEATHER } from '../config/visual';
 import { SEASON_ORDER, type Season } from './seasons';
 import { weatherAt, type Weather } from './weather';
 
@@ -62,16 +62,26 @@ describe('weatherAt', () => {
     expect(first.previous).toBe(first.current);
   });
   it('uses the season at the spell start in cycle mode', () => {
-    const L = 900_000;
-    for (let i = 0; i < 4 * L / S * 4; i++) {
-      const t = i * S;
-      const season = Math.floor(t / L) % 4;
-      const w = weatherAt(t, 11, 'cycle').current;
-      if (season !== 3) expect(w).not.toBe('snow');
-      else expect(['rain', 'storm']).not.toContain(w);
+    const L = SEASONS.lengthMs;
+    let winterSnow = 0;
+    for (let spell = 0; spell < ((4 * L) / S) * 4; spell++) {
+      const start = spell * S;
+      const season = SEASON_ORDER[Math.floor(start / L) % 4];
+      for (const t of [start, start + S / 2, start + S - 1]) {
+        const w = weatherAt(t, 11, 'cycle').current;
+        if (season !== 'winter') expect(w).not.toBe('snow');
+        else {
+          expect(['rain', 'storm']).not.toContain(w);
+          if (w === 'snow' && t === start) winterSnow++;
+        }
+      }
     }
+    expect(winterSnow).toBeGreaterThan(0);
   });
   it('clamps negative time', () => {
     expect(weatherAt(-1, 1, 'cycle')).toEqual(weatherAt(0, 1, 'cycle'));
+  });
+  it('treats non-finite time as 0', () => {
+    for (const ms of [NaN, Infinity, -Infinity]) expect(weatherAt(ms, 1, 'cycle')).toEqual(weatherAt(0, 1, 'cycle'));
   });
 });

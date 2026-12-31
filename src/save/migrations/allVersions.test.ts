@@ -23,6 +23,7 @@ import v17Save from './fixtures/v17-m25.json';
 import v18Save from './fixtures/v18-m26.json';
 import v19Save from './fixtures/v19-m27.json';
 import v20Save from './fixtures/v20-m35.json';
+import v21Save from './fixtures/v21-m36.json';
 
 /**
  * 1.0 save compatibility: a real save of every schema version (the step
@@ -51,6 +52,7 @@ const SAVES: ReadonlyArray<readonly [string, unknown]> = [
   ['v18 (M26)', v18Save],
   ['v19 (M27)', v19Save],
   ['v20 (M35)', v20Save],
+  ['v21 (M36)', v21Save],
 ];
 
 describe('every schema version loads and plays on', () => {

@@ -9,6 +9,7 @@ import {
   clampAiCount,
   matchCivs,
   clampSeed,
+  MODE_DEFAULTS,
   defaultSetupConfig,
   exceedsRecommendedAi,
   mapTiles,
@@ -36,6 +37,7 @@ describe('GameSetupConfig', () => {
       treatyMin: 0,
       startResources: 'normal',
       speed: 1,
+      season: 'cycle',
     });
     expect(mapTiles(c)).toBe(96);
     expect(playerCount(c)).toBe(4);
@@ -233,6 +235,13 @@ describe('assignCivs', () => {
       expect([c.treatyMin, c.startResources, c.speed]).toEqual([0, 'normal', 1]);
       const ok = withSetup(defaultSetupConfig(1), { treatyMin: 20, startResources: 'deathmatch', speed: 1.5 });
       expect([ok.treatyMin, ok.startResources, ok.speed]).toEqual([20, 'deathmatch', 1.5]);
+    });
+
+    it('keeps a valid season and defaults an unknown one to the cycle (M37)', () => {
+      expect(withSetup(defaultSetupConfig(1), { season: 'winter' }).season).toBe('winter');
+      const bad = { season: 'monsoon' } as unknown as Partial<GameSetupConfig>;
+      expect(withSetup(withSetup(defaultSetupConfig(1), { season: 'autumn' }), bad).season).toBe('cycle');
+      expect(MODE_DEFAULTS.season).toBe('summer');
     });
 
     it('a setup without the M16 fields (older caller) gets the defaults', () => {

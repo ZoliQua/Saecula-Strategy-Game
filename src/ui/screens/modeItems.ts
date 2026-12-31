@@ -10,6 +10,7 @@ import {
   type GameSetupConfig,
   type VictoryMode,
 } from '../../game/GameSetupConfig';
+import { SEASON_SETTINGS, type SeasonSetting } from '../../game/seasons';
 import { hu } from '../../i18n/hu';
 import type { MapTemplate } from '../../map/generator';
 import type { SegmentItem } from './Segmented';
@@ -77,6 +78,11 @@ export function startResourceItems(): SegmentItem<GameSetupConfig['startResource
 
 export function speedItems(): SegmentItem<string>[] {
   return SPEED_CHOICES.map((s) => ({ value: String(s), label: hu.setup.speedLabel(s) }));
+}
+
+/** The "Évszak" row (M37): the cycle, then each fixed season. */
+export function seasonItems(): SegmentItem<SeasonSetting>[] {
+  return SEASON_SETTINGS.map((s) => ({ value: s, label: hu.setup.seasonNames[s] }));
 }
 
 /** A treaty / speed item's value back as the setup's number (unknown text falls back in withSetup). */

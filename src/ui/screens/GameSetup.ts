@@ -19,6 +19,7 @@ import {
   type VictoryMode,
 } from '../../game/GameSetupConfig';
 import { CIV_DEFS } from '../../config/civs';
+import type { SeasonSetting } from '../../game/seasons';
 import { MAP_TEMPLATES } from '../../map/generator';
 import { hu } from '../../i18n/hu';
 import type { CivId } from '../../types';
@@ -31,6 +32,7 @@ import { E_UP_S } from './MainMenu';
 import {
   alliesItems,
   parseChoice,
+  seasonItems,
   speedItems,
   startResourceItems,
   treatyItems,
@@ -62,7 +64,7 @@ export interface GameSetupHandlers {
 
 /**
  * Game setup card: map template / size, AI count, difficulty, victory
- * conditions (six, in two rows; the hill off on the templates without one, saying why), allies, treaty, starting resources, game speed (M16), the human's civ, the AIs' civ and seed. Options that are not implemented yet are shown disabled with a
+ * conditions (six, in two rows; the hill off on the templates without one, saying why), allies, treaty, starting resources, game speed (M16), season (M37), the human's civ, the AIs' civ and seed. Options that are not implemented yet are shown disabled with a
  * "hamarosan" tag. Lives over the main menu's live diorama.
  */
 export class GameSetup {
@@ -85,6 +87,7 @@ export class GameSetup {
   private readonly treatySeg: Segmented<string>;
   private readonly startResSeg: Segmented<GameSetupConfig['startResources']>;
   private readonly speedSeg: Segmented<string>;
+  private readonly seasonSeg: Segmented<SeasonSetting>;
   private readonly aiCivChips: ChipGroup<GameSetupConfig['aiCivs']>;
   private readonly civPicker: CivPicker;
   private readonly seedInput: HTMLInputElement;
@@ -162,6 +165,7 @@ export class GameSetup {
       const speed = parseChoice(v, SPEED_CHOICES);
       if (speed !== undefined) this.change({ speed });
     });
+    this.seasonSeg = new Segmented('season', t.season, seasonItems(), this.config.season, (season) => this.change({ season }));
 
     this.aiHint = el('div', { class: 'setup-hint', 'aria-live': 'polite' });
 
@@ -221,6 +225,7 @@ export class GameSetup {
       field(t.treaty, this.treatySeg.root),
       field(t.startResources, this.startResSeg.root),
       field(t.speed, this.speedSeg.root),
+      field(t.season, this.seasonSeg.root),
       field(t.civ, this.civPicker.root, undefined, this.civPicker.caption),
       field(t.aiCivs, this.aiCivChips.root),
       field(t.seed, el('div', { class: 'seed-row' }, this.seedInput, reroll), el('div', { class: 'setup-hint' }, t.seedHint)),
@@ -341,6 +346,7 @@ export class GameSetup {
     this.treatySeg.set(String(c.treatyMin));
     this.startResSeg.set(c.startResources);
     this.speedSeg.set(String(c.speed));
+    this.seasonSeg.set(c.season);
     for (const chip of this.templateChips) chip.setAttribute('aria-checked', String(chip.dataset['tpl'] === c.template));
     this.aiCivChips.set(c.aiCivs);
     this.civPicker.set(c.civ);
