@@ -372,3 +372,23 @@ export const TERRAIN_STREAM = {
  * ALERTS.pingMs; `line` is its stroke width in CSS px.
  */
 export const ALERT_PING = { color: 0xff4a3a, periodMs: 1000, minRadius: 2.5, maxRadius: 10, line: 1.6 } as const;
+
+/** Season timeline (M37): each season lasts `lengthMs`; the last `blendMs` blend toward the next one. */
+export const SEASONS = { lengthMs: 900_000, blendMs: 60_000 } as const;
+
+/**
+ * Weather schedule (M37): spells of `spellMs`, cross-faded over `fadeMs`;
+ * `maxDrops` caps the particles; `odds` is the per-season chance of each
+ * weather for a spell (each row sums to 1; snow only in winter).
+ */
+export const WEATHER = {
+  spellMs: 180_000,
+  fadeMs: 20_000,
+  maxDrops: 600,
+  odds: {
+    spring: { clear: 0.45, rain: 0.35, storm: 0.05, snow: 0, fog: 0.15 },
+    summer: { clear: 0.6, rain: 0.15, storm: 0.2, snow: 0, fog: 0.05 },
+    autumn: { clear: 0.3, rain: 0.3, storm: 0.05, snow: 0, fog: 0.35 },
+    winter: { clear: 0.4, rain: 0, storm: 0, snow: 0.4, fog: 0.2 },
+  },
+} as const;
