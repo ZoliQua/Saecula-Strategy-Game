@@ -12,7 +12,8 @@ import type { CliffField } from '../iso/art/cliffArt';
 import { lit, seasonLightingActive } from '../iso/art/lighting/LightManager';
 import { ISO_LIGHT_PIPELINE, SEASON_FOLIAGE_PIPELINE, SEASON_LIGHT_PIPELINE, setSceneSeason } from '../iso/art/lighting/IsoLightPipeline';
 import type { SeasonGrade } from '../game/seasonGrade';
-import type { SeasonTarget } from '../scenes/game/SeasonDirector';
+import type { SeasonTarget } from './seasonTarget';
+import { setSeasonPipelinesActive } from '../iso/art/lighting/seasonGate';
 import { ChunkStreamer } from './ChunkStreamer';
 import { TerrainBake } from './TerrainBake';
 import { mapWorldBounds, type WorldBounds } from './worldBounds';
@@ -195,6 +196,8 @@ export class TileMap implements SeasonTarget {
   setSeasonPipelines(on: boolean): void {
     if (!this.seasonReady() || on === this.seasonPipes) return;
     this.seasonPipes = on;
+    // Before the objects switch: the next render prepares the season uniforms first.
+    setSeasonPipelinesActive(this.scene, on);
     const ground = on ? SEASON_LIGHT_PIPELINE : ISO_LIGHT_PIPELINE;
     const foliage = on ? SEASON_FOLIAGE_PIPELINE : ISO_LIGHT_PIPELINE;
     this.chunks.setPipeline(ground);
@@ -331,6 +334,8 @@ export class TileMap implements SeasonTarget {
   }
 
   destroy(): void {
+    // Phaser reuses the scene object for the next match: start it on the plain pipelines.
+    setSeasonPipelinesActive(this.scene, false);
     this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.cullBeforeRender, this);
     this.chunks.destroy();
     this.occluders?.destroy();

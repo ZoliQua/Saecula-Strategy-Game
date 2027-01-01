@@ -2,6 +2,7 @@ import type { GameSetupConfig } from '../../game/GameSetupConfig';
 import { isIdentityGrade, seasonGrade, type SeasonGrade } from '../../game/seasonGrade';
 import { seasonAt, type SeasonState } from '../../game/seasons';
 import { weatherAt, type WeatherState } from '../../game/weather';
+import type { SeasonTarget } from '../../map/seasonTarget';
 
 /**
  * What the season look drives (M37). The director calls each method only
@@ -14,6 +15,11 @@ export interface SeasonPort {
   /** true: terrain and trees on the season pipelines; false: the plain lit pipeline (summer = today's look). */
   usePipeline(season: boolean): void;
   /** The weather (or its fade) or the current season changed. */
+  /**
+   * Weather changed: a new kind or season, a fade step above 0.01, or the
+   * fade reaching 1. Fade steps make this fire many times during a ~20 s
+   * fade, so subscribers must stay cheap (set a value, no rebuilds).
+   */
   onWeather?(w: WeatherState, s: SeasonState): void;
   /** The grade's snow amount changed (0..1). */
   onSnow?(amount: number): void;
@@ -110,12 +116,6 @@ export class SeasonDirector {
   }
 }
 
-/** The renderer-facing side of the season look (TileMap implements it). */
-export interface SeasonTarget {
-  setGrade(g: SeasonGrade): void;
-  setWaterCold(v: number): void;
-  setSeasonPipelines(on: boolean): void;
-}
 
 /**
  * A port onto `target`; `pipelinesReady` false (canvas renderer, lighting

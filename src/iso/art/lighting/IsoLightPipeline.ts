@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { SeasonGrade } from '../../../game/seasonGrade';
 import { buildIsoLightFrag } from './isoLightFrag';
+import { seasonPipelinesActive } from './seasonGate';
 import type { Vec3 } from './viewSpace';
 
 /** Pipeline key world sprites use (see lit()). */
@@ -90,6 +91,8 @@ export class SeasonLightPipeline extends IsoLightPipeline {
   }
 
   override onRender(scene: Phaser.Scene, camera: Phaser.Cameras.Scene2D.Camera): void {
+    // Nothing draws with this pipeline (summer, menus): skip the light cull and uniform upload.
+    if (!seasonPipelinesActive(scene)) return;
     super.onRender(scene, camera);
     const g = seasonByScene.get(scene);
     this.set4f('uSeason', g?.greenToAutumn ?? 0, g?.greenBoost ?? 0, g?.snow ?? 0, g?.bare ?? 0);

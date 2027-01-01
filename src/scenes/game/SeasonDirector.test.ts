@@ -3,7 +3,8 @@ import { isIdentityGrade, type SeasonGrade } from '../../game/seasonGrade';
 import type { SeasonState } from '../../game/seasons';
 import type { WeatherState } from '../../game/weather';
 import { SEASONS, WEATHER } from '../../config/visual';
-import { SeasonDirector, seasonPortFor, type SeasonPort, type SeasonTarget } from './SeasonDirector';
+import { SeasonDirector, seasonPortFor, type SeasonPort } from './SeasonDirector';
+import type { SeasonTarget } from '../../map/seasonTarget';
 
 interface Log {
   grades: SeasonGrade[];
