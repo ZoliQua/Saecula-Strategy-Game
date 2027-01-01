@@ -22,7 +22,7 @@
 // --construction (M41) puts six foundations with builders around the human's town centre (bringConstruction) after
 // the other setup steps and waits 20 s so the scaffold overlays (scaffold~*) are painted; the scaffold overlays and the
 // flag cloth strip (flag_*) are counted in every row (scaffoldMB, flagMB), with or without --construction.
-// The peak is checked against the budget: 256 MB on a land map, 400 MB on a map with sea (CLAUDE.md §10).
+// The peak (the --construction sample included) is checked against the budget: 256 MB on a land map, 400 MB on a map with sea (CLAUDE.md §10).
 import { bringForest, windTally } from './libWind.mjs';
 import { bringConstruction, buildingTally } from './libBuildings.mjs';
 import { aim, bringTracks, stopTracks, waitTracksLive, bringWildlife, devServer, fillSnow, hasSea, spawnTrade, loadPlaywright, openPage, parseArgs, SCENARIOS, spawnShips, startMatch, TEXTURE_BUDGET_MB, textureTally, writeResult } from './lib.mjs';
@@ -134,9 +134,11 @@ try {
     console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  snow ${worst.snowMB} MB (${worst.snowCount})  weather ${worst.weatherMB} MB  wildlife ${worst.wildlifeMB} MB (tally ${worst.wildlifeTallyMB})  trail ${worst.trailMB} MB  wind ${worst.windMB} MB  scaffold ${worst.scaffoldMB} MB (${worst.scaffoldCount})  flag ${worst.flagMB} MB  chunks ${JSON.stringify(worst.chunks)}`);
   }
   if (args.tracks) await stopTracks(page);
-  const peak = rows.reduce((a, b) => (b.totalMB > a.totalMB ? b : a));
+  // The construction sample is taken before the sweep and can be the highest.
+  const samples = construction ? [...rows, { view: 'construction', ...construction.atTown }] : rows;
+  const peak = samples.reduce((a, b) => (b.totalMB > a.totalMB ? b : a));
   const withinBudget = peak.totalMB <= budgetMB;
-  console.log(`peak ${peak.totalMB} MB at zoom ${peak.zoom}; match start ${(loadMs / 1000).toFixed(1)} s`);
+  console.log(`peak ${peak.totalMB} MB ${peak.view ? `at the ${peak.view} sites` : `at zoom ${peak.zoom}`}; match start ${(loadMs / 1000).toFixed(1)} s`);
   console.log(`${withinBudget ? 'WITHIN' : 'OVER'} the ${sea ? 'water' : 'land'} map budget of ${budgetMB} MB`);
   if (!withinBudget) process.exitCode = 1;
   const path = writeResult(`texmem-${scenario}${winter ? '-winter' : autumn ? '-autumn' : tour ? '-tour' : ''}${wildlife ? '-wildlife' : ''}${tracks ? (tracks.fxOff ? '-tracks-off' : '-tracks') : ''}${construction ? '-construction' : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, autumn, forest, tour, wildlife, tracks, construction, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
