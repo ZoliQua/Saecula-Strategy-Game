@@ -132,6 +132,8 @@ export class LightManager {
   private readonly flashLights: Phaser.GameObjects.Light[] = [];
   /** Per-frame enable checks for building-anchored lights. */
   private readonly syncers = new Set<() => void>();
+  /** Weather dimming (M37): multiplies the ambient and the sun; 1 = the day cycle as is. */
+  private ambientScale = 1;
 
   static of(scene: Phaser.Scene): LightManager | null {
     return managers.get(scene) ?? null;
@@ -171,6 +173,15 @@ export class LightManager {
 
   getPhase(): number {
     return this.phase;
+  }
+
+  /**
+   * Scales the ambient light and the sun by `k` (M37 weather: rain and fog
+   * dim the scene). Default 1; only the match sets it, so the menu and the
+   * showcases are unaffected. Takes effect on the next update.
+   */
+  setAmbientScale(k: number): void {
+    this.ambientScale = Number.isFinite(k) ? Math.min(1.5, Math.max(0.2, k)) : 1;
   }
 
   addLight(o: LightOptions): LightHandle {
@@ -227,8 +238,9 @@ export class LightManager {
 
   private apply(deltaMs: number): void {
     const s = (this.state = sunAt(this.phase));
-    setSceneSun(this.scene, s.dir, s.color);
-    this.scene.lights.ambientColor.set(s.ambient[0], s.ambient[1], s.ambient[2]);
+    const k = this.ambientScale;
+    setSceneSun(this.scene, s.dir, k === 1 ? s.color : [s.color[0] * k, s.color[1] * k, s.color[2] * k]);
+    this.scene.lights.ambientColor.set(s.ambient[0] * k, s.ambient[1] * k, s.ambient[2] * k);
     const now = this.scene.time.now;
     const gain = NIGHT_LIGHT_GAIN.day + (NIGHT_LIGHT_GAIN.night - NIGHT_LIGHT_GAIN.day) * s.night;
     for (const sync of this.syncers) sync();

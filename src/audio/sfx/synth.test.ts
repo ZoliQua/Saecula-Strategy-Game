@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SFX_MAX_BYTES } from '../../config/audio';
 import { SFX_CATALOGUE, SFX_KEYS } from './catalogue';
-import { renderSfx, SfxRenderer, type SynthRecipe } from './synth';
+import { renderSfx, seamlessLoop, SfxRenderer, type SynthRecipe } from './synth';
 
 const rms = (s: Float32Array): number => Math.sqrt(s.reduce((a, v) => a + v * v, 0) / s.length);
 const peak = (s: Float32Array): number => s.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
@@ -68,5 +68,28 @@ describe('SfxRenderer', () => {
       expect(r.step()).toBe(true);
       if (whole.length > 1237 * 2) expect(steps, key).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('seamlessLoop (M37 weather beds)', () => {
+  it('the loop end flows into its start: the wrap step is no bigger than an ordinary step', () => {
+    for (const key of SFX_KEYS.filter((k) => SFX_CATALOGUE[k].loop)) {
+      const raw = renderSfx(SFX_CATALOGUE[key].recipe, 22_050, 5);
+      const loop = seamlessLoop(raw, 22_050);
+      expect(loop.length, key).toBe(raw.length - Math.round(0.3 * 22_050));
+      let step = 0;
+      for (let i = 1; i < loop.length; i++) step = Math.max(step, Math.abs(loop[i]! - loop[i - 1]!));
+      const wrap = Math.abs(loop[0]! - loop[loop.length - 1]!);
+      expect(wrap, key).toBeLessThanOrEqual(step);
+      // The bed keeps sounding across the seam (not a dip to silence).
+      expect(rms(loop.subarray(0, 2000)), key).toBeGreaterThan(rms(loop) * 0.5);
+    }
+  });
+
+  it('is deterministic and leaves a too-short sound alone', () => {
+    const raw = renderSfx(SFX_CATALOGUE.weather_rain.recipe, 8000, 1);
+    expect(seamlessLoop(raw, 8000)).toEqual(seamlessLoop(raw, 8000));
+    const tiny = new Float32Array(3);
+    expect(seamlessLoop(tiny, 8000)).toBe(tiny);
   });
 });

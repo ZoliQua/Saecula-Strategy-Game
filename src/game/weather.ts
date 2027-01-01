@@ -4,6 +4,9 @@ import { seasonAt, type Season, type SeasonSetting } from './seasons';
 
 export type Weather = 'clear' | 'rain' | 'storm' | 'snow' | 'fog';
 
+/** Every weather, in display order. */
+export const WEATHER_KINDS: readonly Weather[] = ['clear', 'rain', 'storm', 'snow', 'fog'];
+
 export interface WeatherState {
   current: Weather;
   previous: Weather;

@@ -170,6 +170,23 @@ describe('settings: team palette', () => {
   });
 });
 
+describe('settings: weather effects (M37)', () => {
+  it('an old blob without weatherFx loads true; a junk value too', () => {
+    expect(loadSettings(memory(JSON.stringify({ muted: true }))).weatherFx).toBe(true);
+    expect(loadSettings(memory(JSON.stringify({ weatherFx: 'yes' }))).weatherFx).toBe(true);
+  });
+
+  it('false round-trips through storage and a reset restores true', () => {
+    const m = memory();
+    const store = createSettingsStore(m);
+    store.getState().setWeatherFx(false);
+    expect(store.getState().weatherFx).toBe(false);
+    expect(loadSettings(m).weatherFx).toBe(false);
+    store.getState().resetDefaults();
+    expect(store.getState().weatherFx).toBe(true);
+  });
+});
+
 describe('settings: stored key maps (fix round 1)', () => {
   const roundTrip = (steps: [Parameters<typeof rebind>[1], string][]) => {
     const storage = memory();

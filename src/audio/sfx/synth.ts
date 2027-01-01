@@ -275,3 +275,21 @@ export function renderSfx(recipe: SynthRecipe, sampleRate: number, seed: number)
   }
   return r.samples;
 }
+
+/**
+ * A seamless loop of `samples` (M37 weather beds): the last `fadeMs` are
+ * cross-faded (equal power) into the start and dropped, so the end flows
+ * into the start with no seam or click when played with `loop = true`.
+ */
+export function seamlessLoop(samples: Float32Array<ArrayBuffer>, sampleRate: number, fadeMs = 300): Float32Array<ArrayBuffer> {
+  const n = Math.min(Math.floor(samples.length / 3), Math.round((fadeMs * sampleRate) / 1000));
+  if (n < 2) return samples;
+  const length = samples.length - n;
+  const out = samples.slice(0, length);
+  for (let i = 0; i < n; i++) {
+    const k = i / n;
+    // Equal power: noise beds keep their loudness through the seam.
+    out[i] = samples[i]! * Math.sin((k * Math.PI) / 2) + samples[length + i]! * Math.cos((k * Math.PI) / 2);
+  }
+  return out;
+}

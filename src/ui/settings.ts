@@ -27,12 +27,14 @@ export interface Settings {
   controls: Readonly<ControlSettings>;
   /** Team colours of the next match (M18): the default set or the colour-blind-safe one. */
   teamPalette: TeamPalette;
+  /** Weather particles, lightning and the dimmer light (M37); off keeps the season colours and roof snow. */
+  weatherFx: boolean;
 }
 
 export { TEAM_PALETTES };
 export type { TeamPalette };
 
-export const DEFAULT_SETTINGS: Settings = { volume: DEFAULT_VOLUMES, muted: false, keys: DEFAULT_KEYS, controls: DEFAULT_CONTROLS, teamPalette: 'default' };
+export const DEFAULT_SETTINGS: Settings = { volume: DEFAULT_VOLUMES, muted: false, keys: DEFAULT_KEYS, controls: DEFAULT_CONTROLS, teamPalette: 'default', weatherFx: true };
 /** Kept from the IsoRTS working title so stored settings survive the rename (CLAUDE.md 7.6). */
 export const SETTINGS_KEY = 'isorts.settings.v1';
 
@@ -111,6 +113,7 @@ const settingsSchema = z.object({
     })
     .catch(DEFAULT_CONTROLS),
   teamPalette: z.enum(TEAM_PALETTES).catch('default'),
+  weatherFx: z.boolean().catch(true),
 });
 
 /** The stored settings; anything unreadable or invalid gives the defaults, and missing fields are filled from them. */
@@ -129,7 +132,7 @@ export function loadSettings(storage: Pick<Storage, 'getItem'> | null): Settings
 export function saveSettings(storage: Pick<Storage, 'setItem'> | null, s: Settings): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(SETTINGS_KEY, JSON.stringify({ volume: s.volume, muted: s.muted, keys: s.keys, controls: s.controls, teamPalette: s.teamPalette }));
+    storage.setItem(SETTINGS_KEY, JSON.stringify({ volume: s.volume, muted: s.muted, keys: s.keys, controls: s.controls, teamPalette: s.teamPalette, weatherFx: s.weatherFx }));
     return true;
   } catch {
     return false;
@@ -153,6 +156,7 @@ export interface SettingsStore extends Settings {
   rebind(action: KeyAction, binding: KeyBinding): RebindResult;
   setControls(patch: Partial<ControlSettings>): void;
   setTeamPalette(p: TeamPalette): void;
+  setWeatherFx(on: boolean): void;
   /** Restores every setting (both tabs of the card). */
   resetDefaults(): void;
 }
@@ -162,8 +166,8 @@ export function createSettingsStore(storage: Pick<Storage, 'getItem' | 'setItem'
   return createStore<SettingsStore>()((set, get) => {
     const commit = (next: Settings): void => set({ ...next, persisted: saveSettings(storage, next) });
     const current = (): Settings => {
-      const { volume: v, muted, keys, controls, teamPalette } = get();
-      return { volume: v, muted, keys, controls, teamPalette };
+      const { volume: v, muted, keys, controls, teamPalette, weatherFx } = get();
+      return { volume: v, muted, keys, controls, teamPalette, weatherFx };
     };
     return {
       ...loadSettings(storage),
@@ -192,6 +196,10 @@ export function createSettingsStore(storage: Pick<Storage, 'getItem' | 'setItem'
       setTeamPalette: (p) => {
         const s = current();
         if (s.teamPalette !== p) commit({ ...s, teamPalette: p });
+      },
+      setWeatherFx: (on) => {
+        const s = current();
+        if (s.weatherFx !== on) commit({ ...s, weatherFx: on });
       },
       resetDefaults: () => commit(DEFAULT_SETTINGS),
     };

@@ -462,3 +462,54 @@ export const SNOW_OVERLAY = {
   shade: 0xb8c6da,
   edge: 0x9aaac2,
 } as const;
+
+/**
+ * Weather effects (M37, src/game/weatherFx.ts and WeatherFxSystem): per
+ * weather at full fade, `density` is the share of WEATHER.maxDrops alive,
+ * `ambient` the light scale (LightManager.setAmbientScale), `veil` the
+ * drifting fog veil's alpha, `wind` 0..1 (rain slant, snow drift, the wind
+ * loop). Lightning: game time is cut into `slotMs` slots; a slot holds a
+ * strike with chance `chance` × storm weight (none below `minStorm`), and
+ * the thunder follows `thunderMs` later (real ms). The flash is a
+ * full-view white overlay, `flashMs` long, at most `flashAlpha`.
+ */
+export const WEATHER_FX = {
+  density: { clear: 0, rain: 0.55, storm: 1, snow: 0.6, fog: 0 },
+  ambient: { clear: 1, rain: 0.88, storm: 0.78, snow: 0.95, fog: 0.9 },
+  veil: { clear: 0, rain: 0.08, storm: 0.12, snow: 0.14, fog: 0.62 },
+  wind: { clear: 0.12, rain: 0.35, storm: 1, snow: 0.45, fog: 0.04 },
+  /** Veil colour by season (fog is frostier in winter, warmer in autumn). */
+  veilTint: { spring: 0xd3d9d6, summer: 0xd8dad6, autumn: 0xcfc8bb, winter: 0xe1e7ee },
+  lightning: {
+    slotMs: 7_000,
+    chance: 0.75,
+    minStorm: 0.5,
+    thunderMs: [600, 2_500],
+    flashMs: 140,
+    flashAlpha: 0.3,
+    // The lit world brightens with the flash: light scale × (1 + flash alpha × lightBoost).
+    lightBoost: 1.5,
+  },
+  /** Rain: streak life (ms), fall speed (screen px/s), slant at full wind (deg), splash share of the drops. */
+  rain: { lifeMs: [360, 520], speed: [900, 1_200], slantDeg: 24, splashShare: 0.18 },
+  /** Snow: flake life (ms), fall speed (screen px/s), sideways drift at full wind (px/s), sway amplitude (px/s). */
+  snow: { lifeMs: [5_000, 7_500], speed: [34, 70], driftPx: 46, swayPx: 16 },
+  /** Fog veil layers: texture scale and drift (screen px/s). */
+  veilLayers: [
+    { scale: 2.2, driftX: 7, driftY: 1.5, share: 0.6 },
+    { scale: 3.4, driftX: -4.5, driftY: 0.8, share: 0.5 },
+  ],
+} as const;
+
+/**
+ * Weather particle textures (M37, src/iso/art/weatherArt.ts), all tiny
+ * (< 0.3 MB together): sizes in texture px, colours 0xRRGGBB (unlit; the
+ * veil is white and tinted at run time). The fog texture tiles seamlessly;
+ * `fogCells` is its noise lattice per side, `fogOctaves` the noise layers.
+ */
+export const WEATHER_ART = {
+  rain: { w: 3, h: 30, color: 0xd6e4f2, alpha: 0.55 },
+  splash: { w: 12, h: 6, color: 0xe2ecf6, alpha: 0.55 },
+  snow: { size: 14, color: 0xfbfdff, alpha: 0.95 },
+  fog: { size: 256, fogCells: 4, fogOctaves: 4, alpha: 0.9 },
+} as const;

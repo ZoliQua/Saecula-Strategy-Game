@@ -1,7 +1,8 @@
+import { WEATHER } from '../../config/visual';
 import type { GameSetupConfig } from '../../game/GameSetupConfig';
 import { isIdentityGrade, seasonGrade, type SeasonGrade } from '../../game/seasonGrade';
 import { seasonAt, type SeasonState } from '../../game/seasons';
-import { weatherAt, type WeatherState } from '../../game/weather';
+import { weatherAt, type Weather, type WeatherState } from '../../game/weather';
 import type { SeasonTarget } from '../../map/seasonTarget';
 
 /**
@@ -55,6 +56,8 @@ export class SeasonDirector {
   private shownSeason: SeasonState['current'] | null = null;
   private seasonState: SeasonState;
   private weatherState: WeatherState;
+  /** A dev override (window.__weather): the forced weather, faded in from what showed when it was set. */
+  private forced: { weather: Weather; previous: Weather; fromMs: number } | null = null;
 
   constructor(
     private readonly port: SeasonPort,
@@ -77,7 +80,7 @@ export class SeasonDirector {
     if (gameMs === this.lastMs) return;
     this.lastMs = gameMs;
     const s = seasonAt(gameMs, this.setup.season);
-    const w = weatherAt(gameMs, this.setup.seed, this.setup.season);
+    const w = this.forcedAt(gameMs) ?? weatherAt(gameMs, this.setup.seed, this.setup.season);
     this.seasonState = s;
     this.weatherState = w;
 
@@ -110,6 +113,26 @@ export class SeasonDirector {
     }
   }
 
+  /**
+   * Forces the weather (dev only, `window.__weather`; Task 6's texmem
+   * --winter): it fades in from the weather showing now over
+   * WEATHER.fadeMs of game time. null returns to the seeded schedule.
+   */
+  forceWeather(weather: Weather | null): void {
+    const at = Number.isFinite(this.lastMs) ? this.lastMs : 0;
+    const showing = this.weatherState.fade >= 0.5 ? this.weatherState.current : this.weatherState.previous;
+    this.forced = weather ? { weather, previous: showing, fromMs: at } : null;
+    // Re-apply on the next frame even when the game is paused.
+    this.lastMs = Number.NaN;
+  }
+
+  private forcedAt(gameMs: number): WeatherState | null {
+    const f = this.forced;
+    if (!f) return null;
+    const fade = f.weather === f.previous ? 1 : Math.min(1, Math.max(0, (gameMs - f.fromMs) / WEATHER.fadeMs));
+    return { current: f.weather, previous: f.previous, fade };
+  }
+
   private setPipeline(on: boolean): void {
     this.pipelineOn = on;
     this.port.usePipeline(on);
@@ -123,9 +146,17 @@ export class SeasonDirector {
  * pipelines not registered) makes it a no-op: summer colours stay, and no
  * snow lands on roofs over green grass.
  */
-export function seasonPortFor(target: SeasonTarget, pipelinesReady: boolean, snow?: (amount: number) => void): SeasonPort {
-  if (!pipelinesReady) return { setGrade: () => undefined, usePipeline: () => undefined };
+export function seasonPortFor(
+  target: SeasonTarget,
+  pipelinesReady: boolean,
+  snow?: (amount: number) => void,
+  weather?: (w: WeatherState, s: SeasonState) => void,
+): SeasonPort {
+  // Weather (particles, light, sound, HUD chip) needs no season pipelines: it is forwarded either way.
+  const onWeather = weather ? { onWeather: weather } : {};
+  if (!pipelinesReady) return { setGrade: () => undefined, usePipeline: () => undefined, ...onWeather };
   return {
+    ...onWeather,
     setGrade: (g) => {
       target.setGrade(g);
       target.setWaterCold(g.waterCold);

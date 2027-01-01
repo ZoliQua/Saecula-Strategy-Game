@@ -11,6 +11,7 @@ import { CommandPanel } from './panels/CommandPanel';
 import { ResourceBar } from './panels/ResourceBar';
 import { SelectionPanel } from './panels/SelectionPanel';
 import { SidePanel } from './panels/SidePanel';
+import { SeasonChip } from './panels/SeasonChip';
 import { HillClock } from './panels/HillClock';
 import { ObjectivesPanel } from './panels/ObjectivesPanel';
 import { TimeLimitClock } from './panels/TimeLimitClock';
@@ -63,6 +64,8 @@ export class Hud {
   });
   /** King of the Hill's clocks (M19). */
   private readonly hill = new HillClock();
+  /** Season and weather by the clock (M37). */
+  private readonly seasonChip = new SeasonChip();
   private readonly side = new SidePanel();
   private readonly dockWatch: ResizeObserver | null;
   /** Removes the page-zoom guard (a pinch over a HUD card must not zoom the browser page). */
@@ -116,7 +119,7 @@ export class Hud {
         hudButton('home-btn', icons.home, () => dispatchCommand({ type: 'camera-home' }), () => hu.hud.homeTip(settingsStore.getState().keys.home.label), hu.hud.home),
       ),
       this.resources.root,
-      el('div', { class: 'glass clock anim-in' }, el('span', { html: icons.clock }), this.clock, this.speedChip),
+      el('div', { class: 'glass clock anim-in' }, el('span', { html: icons.clock }), this.clock, this.speedChip, this.seasonChip.root),
     );
     const minimapCard = el(
       'div',
@@ -219,6 +222,7 @@ export class Hud {
     this.timeLimit.render(state);
     this.treaty.render(state);
     this.hill.render(state);
+    this.seasonChip.render(state);
     this.wonderTimers.render(state);
     this.side.render(state);
     this.ageChip.textContent = AGE_NAME[state.currentAge];

@@ -922,6 +922,9 @@ export const hu = {
     /** The display tab (M37): weather effects on / off. */
     weatherEffects: 'Időjárás-effektek',
     weatherEffectsTip: 'Eső, hó, köd és villámlás. Kikapcsolva az évszak színei maradnak.',
+    weatherEffectsLabel: 'Effektek',
+    weatherEffectsOn: 'Be',
+    weatherEffectsOff: 'Ki',
     mouse: 'Egér és érintőpad',
     actions: {
       panUp: 'Kamera fel',

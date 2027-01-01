@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { StoreApi } from 'zustand/vanilla';
 import {
   GAIN_SMOOTHING_S,
+  LOOP_GAIN_SMOOTHING_S,
   MASTER_BUS_TRIM,
   MASTER_LIMITER,
   MUSIC_DUCK_FACTOR,
@@ -35,6 +36,12 @@ export interface AudioHost {
 /** Anything that can play a sound effect (the manager; a recorder in tests). */
 export interface AudioSink {
   playSFX(key: SfxKey, volume?: number, position?: TileCoord): void;
+}
+
+/** Anything that can hold ambient loops (the manager; a recorder in tests). */
+export interface LoopSink extends AudioSink {
+  /** The loop `key` at `gain` (0 stops it) and playback `rate`; repeated calls glide to the new values. */
+  setLoop(key: SfxKey, gain: number, rate?: number): void;
 }
 
 export interface AudioStats {
@@ -71,6 +78,13 @@ interface Graph {
   readonly music: MusicPlayer;
 }
 
+/** An ambient loop: what it should sound like, and its voice once started. */
+interface Loop {
+  gain: number;
+  rate: number;
+  voice: { readonly source: AudioBufferSourceNode; readonly amp: GainNode } | null;
+}
+
 interface Playing {
   readonly source: AudioBufferSourceNode;
   readonly amp: GainNode;
@@ -89,7 +103,7 @@ const UI_CUES: ReadonlySet<SfxKey> = new Set<SfxKey>(['ui_error', 'ui_panel_open
  * suspended) sounds are dropped, never queued, so no burst follows the
  * first click. Gains follow the settings store.
  */
-export class AudioManager implements AudioSink {
+export class AudioManager implements LoopSink {
   private readonly graph: Graph | null;
   private readonly settings: StoreApi<SettingsStore>;
   private readonly now: () => number;
@@ -106,6 +120,7 @@ export class AudioManager implements AudioSink {
   /** When a UI cue (error, panel) last played: a click right after it stays silent (no double sound). */
   private lastUiCueAt = Number.NEGATIVE_INFINITY;
   private readonly disposers: Array<() => void> = [];
+  private readonly loops = new Map<SfxKey, Loop>();
 
   constructor(
     private readonly host: AudioHost,
@@ -161,6 +176,26 @@ export class AudioManager implements AudioSink {
     source.start();
     this.playing.set(id, voice);
     this.played[key] = (this.played[key] ?? 0) + 1;
+  }
+
+  /**
+   * Holds the ambient loop `key` (a catalogue `loop` sound) at `gain`
+   * (× its spec gain) and `rate`. It starts once the audio is unlocked and
+   * its buffer rendered, swells in and out (LOOP_GAIN_SMOOTHING_S), and
+   * stops at gain 0. Loops bypass the voice limiter: at most one per key.
+   */
+  setLoop(key: SfxKey, gain: number, rate = 1): void {
+    const g = Number.isFinite(gain) ? Math.max(0, gain) : 0;
+    const r = Number.isFinite(rate) && rate > 0 ? rate : 1;
+    const loop = this.loops.get(key);
+    if (!loop) {
+      if (g > 0) this.loops.set(key, { gain: g, rate: r, voice: null });
+      return;
+    }
+    if (loop.gain === g && loop.rate === r) return;
+    loop.gain = g;
+    loop.rate = r;
+    this.syncLoop(key, loop);
   }
 
   setMasterVolume(v: number): void {
@@ -237,6 +272,7 @@ export class AudioManager implements AudioSink {
     g.music.update(this.now());
     const t = g.ctx.currentTime;
     for (const [id, p] of this.playing) if (t >= p.endsAt) this.finish(id);
+    for (const [key, loop] of this.loops) if (!loop.voice && loop.gain > 0) this.syncLoop(key, loop);
   }
 
   stats(): AudioStats {
@@ -268,7 +304,53 @@ export class AudioManager implements AudioSink {
   /** Stops following the settings store and the game (the manager is replaced). */
   destroy(): void {
     this.unsubscribe();
+    for (const [key, loop] of this.loops) {
+      loop.gain = 0;
+      this.syncLoop(key, loop);
+    }
     for (const dispose of this.disposers.splice(0)) dispose();
+  }
+
+  /** Starts, glides or stops one loop's voice toward its wanted gain and rate. */
+  private syncLoop(key: SfxKey, loop: Loop): void {
+    const g = this.graph;
+    if (!g) return;
+    const t = g.ctx.currentTime;
+    const spec = SFX_CATALOGUE[key];
+    if (loop.voice) {
+      const { source, amp } = loop.voice;
+      amp.gain.setTargetAtTime(loop.gain * spec.gain, t, LOOP_GAIN_SMOOTHING_S);
+      source.playbackRate.setTargetAtTime(loop.rate, t, LOOP_GAIN_SMOOTHING_S);
+      if (loop.gain > 0) return;
+      // Faded out over ~4 time constants, then stopped and unwired.
+      source.onended = () => {
+        source.disconnect();
+        amp.disconnect();
+      };
+      try {
+        source.stop(t + LOOP_GAIN_SMOOTHING_S * 4);
+      } catch {
+        // Already stopped.
+      }
+      this.loops.delete(key);
+      return;
+    }
+    if (loop.gain <= 0) {
+      this.loops.delete(key);
+      return;
+    }
+    const buffer = g.bank.get(key);
+    if (!buffer || !this.ready()) return;
+    const source = g.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.playbackRate.value = loop.rate;
+    const amp = g.ctx.createGain();
+    amp.gain.value = 0;
+    amp.gain.setTargetAtTime(loop.gain * spec.gain, t, LOOP_GAIN_SMOOTHING_S);
+    source.connect(amp).connect(g.channels[spec.channel]);
+    source.start();
+    loop.voice = { source, amp };
   }
 
   private ready(): boolean {

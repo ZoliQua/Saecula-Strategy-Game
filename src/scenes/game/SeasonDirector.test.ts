@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isIdentityGrade, type SeasonGrade } from '../../game/seasonGrade';
 import type { SeasonState } from '../../game/seasons';
-import type { WeatherState } from '../../game/weather';
+import { weatherAt, type WeatherState } from '../../game/weather';
 import { SEASONS, WEATHER } from '../../config/visual';
 import { SeasonDirector, seasonPortFor, type SeasonPort } from './SeasonDirector';
 import type { SeasonTarget } from '../../map/seasonTarget';
@@ -151,5 +151,48 @@ describe('seasonPortFor', () => {
     expect(seasonPortFor(fakeTarget().target, false, (a) => snows.push(a)).onSnow).toBeUndefined();
     expect(seasonPortFor(fakeTarget().target, true).onSnow).toBeUndefined();
     expect(ready.onWeather).toBeUndefined();
+  });
+
+  it('forwards the weather whether or not the season pipelines exist (particles, light, sound, chip)', () => {
+    const seen: string[] = [];
+    const weather = (w: WeatherState) => seen.push(w.current);
+    const w: WeatherState = { current: 'rain', previous: 'clear', fade: 1 };
+    const s = { current: 'autumn', next: 'winter', blend: 0, remainingMs: 1 } as SeasonState;
+    seasonPortFor(fakeTarget().target, true, undefined, weather).onWeather?.(w, s);
+    seasonPortFor(fakeTarget().target, false, undefined, weather).onWeather?.(w, s);
+    expect(seen).toEqual(['rain', 'rain']);
+  });
+});
+
+describe('SeasonDirector.forceWeather (dev __weather)', () => {
+  it('fades the forced weather in over WEATHER.fadeMs, then back to the schedule on null', () => {
+    const { port, log } = fakePort();
+    const d = new SeasonDirector(port, { season: 'summer', seed: 7 });
+    d.apply(1000);
+    const before = d.weather.current;
+    const forced = before === 'storm' ? 'fog' : 'storm';
+    d.forceWeather(forced);
+    d.apply(1000);
+    expect(d.weather).toMatchObject({ current: forced, fade: 0 });
+    d.apply(1000 + WEATHER.fadeMs / 2);
+    expect(d.weather.fade).toBeCloseTo(0.5, 5);
+    d.apply(1000 + WEATHER.fadeMs * 2);
+    expect(d.weather).toMatchObject({ current: forced, fade: 1 });
+    expect(log.weathers.at(-1)?.w.current).toBe(forced);
+    d.forceWeather(null);
+    d.apply(1000 + WEATHER.fadeMs * 2);
+    expect(d.weather).toEqual(weatherAt(1000 + WEATHER.fadeMs * 2, 7, 'summer'));
+    expect(log.weathers.at(-1)?.w).toEqual(d.weather);
+  });
+
+  it('re-applies after a force even at the same game ms (a paused game)', () => {
+    const { port, log } = fakePort();
+    const d = new SeasonDirector(port, { season: 'winter', seed: 11 });
+    d.apply(5000);
+    const n = log.weathers.length;
+    d.forceWeather('snow');
+    d.apply(5000);
+    expect(log.weathers.length).toBeGreaterThanOrEqual(n);
+    expect(d.weather.current).toBe('snow');
   });
 });

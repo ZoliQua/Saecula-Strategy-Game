@@ -67,6 +67,14 @@ export const MUSIC_DUCK_FACTOR = 0.5;
 export const GAIN_SMOOTHING_S = 0.03;
 /** A button click this soon after a UI cue (error, panel open) of the same click plays no extra tick, in ms. */
 export const UI_CUE_CLICK_SUPPRESS_MS = 60;
+/** Time constant of an ambient loop's gain changes (M37 weather beds), in seconds: rain swells in, never pops. */
+export const LOOP_GAIN_SMOOTHING_S = 0.9;
+/**
+ * Weather sound (M37, WeatherAudio): loop gains at full rain / full wind,
+ * the thunder's volume at full power, the wind's gust depth (share of its
+ * gain) and the slow wobble of the rain loop's pitch (± share).
+ */
+export const WEATHER_AUDIO = { rain: 0.9, wind: 0.75, thunder: 1, gustDepth: 0.4, rainWobble: 0.035 } as const;
 /** Fade of a voice stolen at a cap, in seconds. */
 export const STEAL_FADE_S = 0.03;
 /** Fixed trim on the master bus before the limiter (headroom for big fights). */
