@@ -13,6 +13,7 @@ import { playerColor } from '../game/Player';
 import { tileToScreen, type TileCoord } from '../iso/coordinates';
 import { tileDepth } from '../iso/depth';
 import { BUILDING_LIGHT, buildingTexture } from '../iso/buildingTextures';
+import { FlagOverlay, tickFlagClock } from '../iso/flagOverlay';
 import { FogOfWarData } from '../map/FogOfWarData';
 import { generateMap } from '../map/generator';
 import { TERRAIN } from '../map/TerrainTypes';
@@ -116,6 +117,8 @@ const CARD_LEAVE_MS = 180;
 export class MainMenuScene extends Phaser.Scene {
   private tileMap: TileMap | null = null;
   private lighting: LightManager | null = null;
+  /** The diorama's team flags, in the default (clear) wind (M41). */
+  private flags: FlagOverlay | null = null;
   private menu: MainMenu | null = null;
   private readonly walkers: Walker[] = [];
   private focus = { sx: 0, sy: 0 };
@@ -171,6 +174,7 @@ export class MainMenuScene extends Phaser.Scene {
     const fog = new FogOfWarData(map.width, map.height);
     map.forEachTile(({ tx, ty }) => fog.markVisible(tx, ty));
     this.tileMap.applyFog(fog);
+    const flags = (this.flags = new FlagOverlay(this));
 
     const place = (q: Quarter, type: BuildingType, tx: number, ty: number) => {
       const spec = BUILDING_SPECS[type];
@@ -181,6 +185,7 @@ export class MainMenuScene extends Phaser.Scene {
       img.setDepth(tx + spec.width - 1 + ty + spec.height - 1 + 0.2);
       lit(img);
       const info = BUILDING_LIGHT.get(key);
+      if (info?.flags?.length) flags.attach(img, img, info.flags, playerColor(q.playerId));
       this.lighting?.attachBuilding({
         sprite: img,
         type,
@@ -255,6 +260,8 @@ export class MainMenuScene extends Phaser.Scene {
       this.tileMap = null;
       this.lighting?.destroy();
       this.lighting = null;
+      this.flags?.destroy();
+      this.flags = null;
       this.walkers.length = 0;
     });
   }
@@ -414,6 +421,8 @@ export class MainMenuScene extends Phaser.Scene {
     if (this.menuMs >= PREVIEW_DELAY_MS && !this.previewsDone && !this.away) this.previewsDone = paintNextCivPreview() === null;
     this.tileMap?.update(time, delta);
     this.lighting?.update(delta);
+    tickFlagClock(this, delta);
+    this.flags?.poseAll();
     pumpUnitArt(this);
     for (const w of this.walkers) {
       const body = w.sprites.body;

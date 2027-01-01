@@ -72,8 +72,14 @@ export function paintRidge(ctx: Ctx, a: Pt, b: Pt, color: number): void {
   ctx.stroke();
 }
 
-/** Pennant on a pole, base at canvas point (x, y). */
+/** Pennant on a pole, base at canvas point (x, y): the pole, then the cloth (always pointing to +x). */
 export function paintFlag(ctx: Ctx, x: number, y: number, pole: number, team: number, big: boolean): void {
+  paintFlagPole(ctx, x, y, pole);
+  paintFlagCloth(ctx, x, y, pole, team, big);
+}
+
+/** The flag pole stroke and its gold finial; the cloth hangs at (x + 1, y - pole + 1). */
+export function paintFlagPole(ctx: Ctx, x: number, y: number, pole: number): void {
   ctx.strokeStyle = '#3a2a1a';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -84,6 +90,10 @@ export function paintFlag(ctx: Ctx, x: number, y: number, pole: number, team: nu
   ctx.beginPath();
   ctx.arc(x, y - pole - 1.5, 2.2, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/** The static flag cloth (team gradient) hanging from the pole top at (x + 1, y - pole + 1). */
+export function paintFlagCloth(ctx: Ctx, x: number, y: number, pole: number, team: number, big: boolean): void {
   const fw = big ? 26 : 18;
   const fh = big ? 15 : 11;
   const g = ctx.createLinearGradient(x, 0, x + fw, 0);

@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { tileToScreen } from '../../iso/coordinates';
 import { liveView } from '../../iso/liveView';
 import { BUILDING_LIGHT } from '../../iso/buildingTextures';
 import { FX_KEYS } from '../../iso/textures';
 import type { FogOfWarData } from '../../map/FogOfWarData';
 import type { Entity } from '../components';
 import type { EcsWorld } from '../world';
+import { frontCorner } from './buildingFx/forgeAnchors';
 
 const FX_DEPTH = 8_500;
 const SMOKE_EVERY_MS = 420;
@@ -87,13 +87,4 @@ export class AmbientFxSystem {
     this.smoke.destroy();
     this.motes.destroy();
   }
-}
-
-function frontCorner(e: Entity): { sx: number; sy: number } {
-  const b = e.building!;
-  const p = tileToScreen({
-    tx: e.position!.tx + b.footprint.width - 1,
-    ty: e.position!.ty + b.footprint.height - 1,
-  });
-  return { sx: p.sx, sy: p.sy + 16 };
 }

@@ -186,6 +186,7 @@ export class RenderSystem {
     pumpUnitArt(this.scene);
     let reskinBudget = RESKINS_PER_FRAME;
     const siteOf = siteLookup(this.world);
+    this.banners.beginFrame();
     for (const entity of this.renderable) {
       const sprite = entity.sprite ?? this.ensureSprite(entity);
       const { sx, sy } = renderScreenPos(entity);

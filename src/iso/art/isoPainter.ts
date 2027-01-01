@@ -2,11 +2,11 @@ import { TILE_HEIGHT, TILE_WIDTH } from '../../config/constants';
 import { ART_SCALE, BUILDING_BOTTOM_PAD, makeCanvas, poly, type Ctx } from './canvas';
 import type { AnchoredLight } from './lighting/buildingLights';
 import { GlowCover } from './lighting/glowCover';
-import { baked, NormalLayer, type GlowPoint, type LitArt } from './lighting/normalLayer';
+import { baked, NormalLayer, type FlagAnchor, type GlowPoint, type LitArt } from './lighting/normalLayer';
 import type { VolumePoint } from './lighting/shadowGeometry';
 import { N_LEFT, N_RIGHT, N_UP, slopeNormal, SCREEN_PER_WORLD_HEIGHT, type Vec3 } from './lighting/viewSpace';
 import { css, rng, shade } from './palette';
-import { lerp, paintDoor, paintFlag, paintRidge, paintWindow, WARM_WINDOW, type WindowLook } from './isoProps';
+import { lerp, paintDoor, paintFlag, paintFlagPole, paintRidge, paintWindow, WARM_WINDOW, type WindowLook } from './isoProps';
 import { paintRoofCover, type RoofMaterial } from './roofCover';
 import { paintWallDetail } from './wallDetail';
 
@@ -20,6 +20,22 @@ export interface WallStyle {
   readonly color: number;
   /** Optional decoration painted in face-local coordinates. */
   readonly detail?: 'stone' | 'fieldstone' | 'plaster' | 'planks' | 'logs' | 'brick';
+}
+
+let liveCloth = false;
+
+/**
+ * Live flag cloth (M41): when on, IsoPainter.flag paints only the pole and
+ * records the cloth's hanging point (LitArt.flags) for a waving overlay.
+ * Off by default, so tests and pins paint exactly as before; the game
+ * switches it on once in main.ts.
+ */
+export function setLiveFlagCloth(on: boolean): void {
+  liveCloth = on;
+}
+
+export function liveFlagCloth(): boolean {
+  return liveCloth;
 }
 
 /**
@@ -47,6 +63,7 @@ export class IsoPainter {
   private readonly glows: GlowPoint[] = [];
   private readonly lights: AnchoredLight[] = [];
   private readonly smoke: Array<readonly [number, number]> = [];
+  private readonly flags: FlagAnchor[] = [];
   /** Cover painted on the following roof slopes (tiles, shingles, thatch, slate, copper). */
   material: RoofMaterial = 'tile';
   /** Frame and glazing of the following windows. */
@@ -88,6 +105,7 @@ export class IsoPainter {
       lights: this.lights,
       smoke: this.smoke,
       roofs: this.normals.roofs(),
+      flags: this.flags,
     };
   }
 
@@ -369,9 +387,19 @@ export class IsoPainter {
     this.strokePoly(pts, css(shade(color, 0.4), 0.6), 1.1);
   }
 
-  /** Pennant on a pole, base at point (u,v,z). */
-  flag(u: number, v: number, z: number, pole: number, team: number, big = false): void {
+  /**
+   * Pennant on a pole, base at point (u,v,z). In live-cloth mode only the
+   * pole is painted and the cloth's hanging point is recorded; `still`
+   * keeps the cloth baked (a later part of the painting covers it).
+   */
+  flag(u: number, v: number, z: number, pole: number, team: number, big = false, still = false): void {
     const [x, y] = this.p(u, v, z);
+    if (liveCloth && !still) {
+      paintFlagPole(this.ctx, x, y, pole);
+      const [dx, dy] = this.anchorOffset(x + 1, y - pole + 1);
+      this.flags.push({ dx, dy, big });
+      return;
+    }
     paintFlag(this.ctx, x, y, pole, team, big);
   }
 

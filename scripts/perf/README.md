@@ -35,7 +35,7 @@ sheet with its normal map and shadow, the bird and fish frames, M38). Phaser
 reports a normal map at its image's size, so the total counts a half-size
 normal map (unit sheets, the deer) at full size; `wildlifeMB` counts each
 wildlife canvas at its own, uploaded size, `wildlifeTallyMB` in the total's
-convention; `trailMB` counts the M39 trail textures (`trail_*`); `windMB` (with `--autumn`) the M40 leaf sheet (`wind_*`). The JSON also groups the total by texture key prefix.
+convention; `trailMB` counts the M39 trail textures (`trail_*`); `windMB` (with `--autumn`) the M40 leaf sheet (`wind_*`); `scaffoldMB` (with `scaffoldCount`) the M41 scaffold overlays (`scaffold~*`, no normal map) and `flagMB` the M41 flag cloth strip (`flag_*`, its normal map included), in every row (`buildingTally` in `libBuildings.mjs`). The JSON also groups the total by texture key prefix.
 
 The peak is checked against the texture budget: 256 MB on a land map and
 400 MB on a map with sea, where ships can be built (CLAUDE.md §10). The
@@ -93,6 +93,8 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 | `--autumn` | texmem only: a fixed autumn with a forced storm (`window.__weather('storm')`); visits every town centre (settle 6 s), then looks at the densest group of deciduous trees (`bringForest` in `libWind.mjs`, fog lifted so the trees are seen, two swordsmen beside it) so falling leaves are alive; `windMB` is counted in every row (M40) |
 | `--forest` | frametime only: the same `bringForest` view after the warm-up and the weather, waits 10 s and logs `window.__wind('stats')` before and after sampling (M40) |
 | `--no-wind` | frametime only: `window.__wind('off')` right after (bend 0, no leaves; the sway branch in the shader still runs) — the fair baseline for the wind (M40). A run of the M39 commit (`2bebe84`) shows the old CPU rotation |
+| `--construction` | both: the camera on the human's town centre (zoom 1) and six foundations for the human around it (2 barracks, 2 houses, a lumber camp, a mining camp; `bringConstruction` in `libBuildings.mjs`), each with two new villagers ordered to build; texmem waits 20 s (so the overlays are painted, and tallies the town view right then: the sweep moves the camera off the sites, whose scaffolds may then be released), frametime 3 s (with two builders a house rises in about 15 s and a barracks in about 30 s of game time, so the sample sees them rise and fade). `window.__buildfx('stats')` is logged (frametime: before, halfway through and after sampling; M41). texmem does this after the other setup steps, frametime after the warm-up and the weather. It changes the match, like `--ships` |
+| `--no-building-life` | frametime only: `window.__buildfx('off')` right after the warm-up (no scaffold, ghost or sparks; the flag cloths held still) — the fair baseline for the M41 effects; `window.__buildfx('stats')` is logged before and after sampling |
 | `--no-wildlife` | frametime only: turns the wildlife display setting off at the main menu, before the match starts — the fair baseline for `--wildlife` |
 
 Results are written as JSON to `scripts/perf/results/` (git-ignored).

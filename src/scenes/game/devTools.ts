@@ -4,6 +4,7 @@ import { WEATHER_KINDS, type Weather } from '../../game/weather';
 import type { WildlifeStats } from '../../ecs/systems/WildlifeSystem';
 import type { TrailStats } from '../../ecs/systems/trails/trailView';
 import type { WindStats } from '../../ecs/systems/WindFxSystem';
+import type { BuildingLifeStats } from '../../ecs/systems/BuildingFxSystem';
 import type { SlotId } from '../../save/storage';
 import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughtsOverlay';
 
@@ -12,6 +13,7 @@ export interface DevFx {
   readonly wildlife: { debugBringHerd(): boolean; stats(): WildlifeStats };
   readonly trails: { setDevEnabled(on: boolean): void; stats(): TrailStats };
   readonly wind: { setDevEnabled(on: boolean): void; stats(): WindStats };
+  readonly buildings: { setDevEnabled(on: boolean): void; stats(): BuildingLifeStats };
 }
 
 /**
@@ -30,7 +32,9 @@ export interface DevFx {
  * setting and not saved; M39) and the wind hook (window.__wind('stats')
  * reports the strength, direction, autumn weight and live leaves; 'off' /
  * 'on' switch the bend and the leaves for a perf baseline, not a setting
- * and not saved; M40).
+ * and not saved; M40) and the building-life hook (window.__buildfx('stats')
+ * counts scaffolds, ghosts, scaffold textures, flag cloths and sparks;
+ * 'off' / 'on' switch them for a perf baseline, not a setting; M41).
  * Returns the cleanup.
  */
 export function mountDevTools(
@@ -52,6 +56,7 @@ export function mountDevTools(
     __wildlife?: (cmd?: string) => boolean | WildlifeStats | null;
     __trails?: (cmd?: string) => TrailStats | null;
     __wind?: (cmd?: string) => WindStats | null;
+    __buildfx?: (cmd?: string) => BuildingLifeStats | null;
   };
   w.__aiThoughts = (on) => overlay.toggle(on);
   w.__timeScale = (n) => setTimeScale(Math.min(16, Math.max(0.25, n)));
@@ -87,6 +92,12 @@ export function mountDevTools(
     if (cmd === 'off' || cmd === 'on') sys.setDevEnabled(cmd === 'on');
     return sys.stats();
   };
+  w.__buildfx = (cmd = 'stats') => {
+    const sys = fx()?.buildings;
+    if (!sys) return null;
+    if (cmd === 'off' || cmd === 'on') sys.setDevEnabled(cmd === 'on');
+    return sys.stats();
+  };
   return () => {
     overlay.destroy();
     setTimeScale(1);
@@ -99,5 +110,6 @@ export function mountDevTools(
     delete w.__wildlife;
     delete w.__trails;
     delete w.__wind;
+    delete w.__buildfx;
   };
 }

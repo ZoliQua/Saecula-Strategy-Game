@@ -3749,6 +3749,172 @@ mentési séma (22) és a rajz-rögzítések (festő-hash-ek) bitre változatlan
   erdőt), a két futás ugyanígy mér; a valódi Chrome-ablakos 60 FPS-mérés
   (1.0 feltétel 2.) a tulajdonosé.
 
+### M41 — Az épületek élete
+Ág: `feat/M41-building-life` (a `main`-ből, a PR #45 merge-e után). Változat:
+kiadatlan. A tulajdonos 2026-12-28-án az M39 és az M40 után „Merge és folytasd
+#45-ek”-kel a következő lépést kérte; a téma és a scope Claude döntése, a
+tulajdonos felülírhatja. Ma az épülő épület a kész textúra alulról kivágott,
+felfelé növő része egy alaprajz szerinti, általános „állványos telek”-lapon
+(`RenderSystem.applyConstruction`, `buildingFx/siteLook.ts`,
+`paintConstructionSite`), a festett zászlók pedig a textúrába sültek és
+mozdulatlanok (csak a falak oszlopán leng egy külön, színezett kis zászló:
+`WallBanners`). **Csak megjelenés:** a játékmenet, az AI, a szimulációk, a
+körmérkőzés, a mentési séma (22) és a meglévő rajz-rögzítések (festő-hash-ek)
+bitre változatlanok.
+- **Olvasható építkezés** (Claude döntése): az épülő épületen állvány áll,
+  amely az épület valódi körvonalát követi: a textúra alfájából (mint az M37
+  tetőhava) festett, fél felbontású réteg függőleges rudakkal, a két látható
+  homlokzattal párhuzamos pallósorokkal, átlós merevítőkkel és egy létrával.
+  Az állvány a már felépült rész fölé kicsit kinyúlik (a munka frontja); a
+  még fel nem épült rész helyén a kész épület halvány, egyszínű „terv”-képe
+  látszik, ha a képernyőképeken jól olvasható (különben elmarad). A
+  csapatszín-változatok egy közös réteget használnak; a rétegek korlátos
+  LRU-tárban élnek (`SCAFFOLD.max`), a festés képkockánként időkeretben fut
+  (`SCAFFOLD.paintBudgetMs`), és a nem használt réteg felszabadul. Elkészüléskor
+  az állvány rövid áttűnéssel eltűnik. A mai telek-lap marad. Nincs állvány a
+  Csodán (saját, szakaszos grafikája van), a falon és a farmon (lapos).
+- **Zászlók a szélben** (Claude döntése): a festők zászlórúdján
+  (`IsoPainter.flag`, több mint 200 hívás: városházák, katonai épületek,
+  tornyok, kikötők, piacok, egyedi épületek, Csodák) a zászló a meccsben
+  lobog: a szél irányába (M40, mindig a képernyő jobb oldala felé, ±50°) néz,
+  az erősségével (időjárás, széllökés) gyorsabban lobog és jobban kifeszül,
+  szélcsendben lankad. Technika: a falak mintájára a rúd a textúrában marad,
+  a zászlóvászon egy külön, színezett, képkockás kép (egy kis, fehér
+  vászon-szalag, a csapatszín a tint), a festő által rögzített horgonyponton
+  (mint a kéményfüst és a fények). A festő ehhez egy élő módot kap
+  (`setLiveFlagCloth`), amely a vásznat nem festi, csak a horgonyt rögzíti;
+  alapból ki van kapcsolva, így minden meglévő rajz-rögzítés bitre változatlan,
+  és a játék induláskor kapcsolja be. A falak zászlói és A domb ura
+  zászlói ugyanerre a szélre lobognak. A vászon az épület képével együtt
+  látszik (a renderelő ködszabálya: a saját épület mindig, az idegen csak a
+  látott mezőn), és csak a nézetben lobog; épülő és pusztuló épületen nincs. A HUD épület-képei
+  a vásznat állóképként kapják vissza; a főmenü dioráma is lobogtat.
+- **Kovácsszikra** (Claude döntése, mert olcsó): a kész kovácsműhely,
+  öntöde és pénzverde tűzhelyéről (a festő által rögzített kovács- és
+  kemencefény helyén) ritkán apró szikrák pattannak, csak a látott mezőkön és
+  a nézetben.
+- **Kapcsoló** (Claude döntése): nincs új kapcsoló, és az „Időjárás-effektek”
+  sem érinti őket: az állvány az építkezés olvashatósága, a zászlóvászon az
+  épület része (kikapcsolva eltűnne), a szikra a kéményfüst mintájára mindig él.
+- **Felépítés:** tiszta, Phaser nélküli döntési modulok (`src/game/flagWave.ts`:
+  a zászló képkockája, kifeszülése és dőlése a szélből;
+  `src/ecs/systems/buildingFx/scaffoldLook.ts`: az állvány kivágásai az építés
+  haladásából); a számok egy új
+  `src/config/visualBuildings.ts`-ben (a `visual.ts` újraexportálja); az
+  állvány- és a zászlórajzolók a `BuildingFxSystem` alatt
+  (`buildingFx/`), így a `SystemRunner` nem nő. A `m37RenderSurface.test.ts`
+  `RENDER_ONLY` listája az új modulokat is őrzi.
+- **Tesztek:** az állvány-festő (determinisztikus, csak a körvonalon belül és
+  a tetején legfeljebb a kinyúlásig, a rudak távolsága, a létra, a folytatható
+  festés egyenlő az egyben futóval), a kivágások (a felépült rész, a
+  munkafront, a terv-kép), az LRU-tár és a felszabadítás; a zászló élő módja
+  (a vászon nélküli rajznapló a festett rajznapló vászon nélküli eleje, a
+  horgony a rúd tetején, a régi rögzítések változatlanok), a lobogás (szélben
+  gyorsabb és feszesebb, szélcsendben lankad, a képkocka folytonos, ha a szél
+  változik); a szikra csak kész műhelyen, a látott mezőn; ködben nincs mozgás;
+  a szimulációk változatlanok.
+- Nem része: épületenkénti, kézzel rajzolt építési szakaszok (a Csodán kívül),
+  állvány a falon és a farmon, a lógó (függőleges) díszlobogók mozgatása,
+  szélmalom és vízikerék, a kijelölés gyülekezőzászlójának lobogása, új hang,
+  a fej nélküli meccs.
+- Keret (10.): az új textúrák együtt legfeljebb +4 MB a legrosszabb esetben
+  (szárazföldön a 256, tengeren a 400 MB-os keret köt; a `naval6 --ships
+  --trade` ma 391,5 MB); a 96×96, 4 játékosos eset képkocka-CPU p95-e
+  legfeljebb 0,5 ms-mal nő (fej nélküli mérés, az M38–M40 protokollja);
+  JS-bundle < 2 MB gzip.
+- **Állapot (2027-01-16):** kész. Zászlók: a festő élő módja
+  (`IsoPainter.setLiveFlagCloth`, a `main.ts` kapcsolja be; a `flag(…, still)`
+  rúdja a textúrában marad, a vászon helyett horgonyt rögzít), a vászon egy
+  festett szalag (`src/iso/art/flagArt.ts`: `flag_cloth`, 240×42, 16 képkocka,
+  két sor nagy és kis zászlónak, a lombéval egyező normal map), a horgonyok
+  és a lobogás `src/iso/flagOverlay.ts` és `src/game/flagWave.ts` (képkocka,
+  kifeszülés, lankadás és dőlés a szélből), a meccsben
+  `buildingFx/BuildingFlags.ts`, a falakon `wallJoins/WallBanners.ts`, A domb
+  urán a `HillMarkerSystem`; a szél közös tárolója a
+  `src/iso/art/lighting/sceneWind.ts`-be került (az `IsoLightPipeline`
+  újraexportálja). A HUD és a kijelölés-panel bélyegképei
+  (`ui/thumbnails.ts`), a nép-előnézet (`ui/civPreview.ts`) a vásznat
+  állóképként bélyegzik rá; a főmenü dioráma és az épület-bemutató is lobogtat.
+  Állvány: `src/iso/art/scaffoldArt.ts` (a sziluett alfájából festett rudak,
+  pallósorok, merevítők, létra; folytatható `ScaffoldJob`),
+  `src/iso/scaffoldTextures.ts` (`scaffold~<sziluett>`, fél felbontás, normal
+  map nélkül, a csapatszín-változatok közösek, LRU `SCAFFOLD.max` 8),
+  `buildingFx/BuildingScaffold.ts` és `scaffoldLook.ts` (a kivágások az építés
+  haladásából, a terv-kép, `SCAFFOLD.fadeOutMs` 700 ms áttűnés). Szikra:
+  `buildingFx/forgeAnchors.ts` (a festő kovács- és kemencefénye),
+  `ForgeSparks.ts`. A `m37RenderSurface.test.ts` `RENDER_ONLY` listája az új
+  modulokat őrzi; fejlesztői `window.__buildfx('stats' | 'off' | 'on')`. A
+  mentési séma (22), a szimulációk, a körmérkőzés és minden rajz-rögzítés bitre
+  változatlan. **Döntések:** az egyetlen `still: true` hívás a francia 2. kori
+  városháza (`architecture/french/chateau.ts:72`) öregtornyának zászlója, mert
+  az oldaltornyok takarják (Claude döntése); a záró átnézés után (Claude
+  döntése) a lobogtatás és az állvány képkockánkénti munkája korlátos: az álló
+  vászon a sprite hét számát közvetlenül hasonlítja (nincs szöveg-kulcs), a
+  lobogók listája és a zászló-óra objektuma újrahasznosított, a fali zászlók a
+  kamera nézetét képkockánként egyszer veszik, az állvány a többi réteghez
+  hasonlóan az élő nézettel (`liveView`, `SCAFFOLD.viewMarginPx` 160) szűr, és
+  a készletét és rétegeit csak akkor engedi el, ha egyetlen állványos épület sem
+  épül (a nézeten kívül vagy ködben épülő sem); a fali zászlók és A domb ura
+  zászlói egy képkockával a zászló-óra mögött járnak (a `BuildingFxSystem`
+  később lépteti); a lerakás előtti terv-kép zászló
+  nélküli marad (a terv döntése); a `ScaffoldJob` a festő tetőlapjait kapja, így
+  a rudak a fő eresznél megállnak (a két pallósornál alacsonyabb lábazatokat és
+  tornácokat kihagyja; a legalacsonyabb eresz azok közül a lapok közül, amelyek
+  legalább 25 %-a a legnagyobbnak — Claude döntése); a fali zászlók élő vásznat
+  kapnak, és csak a nézetben mozognak; a halott `fx_wall_banner`,
+  `paintWallBanner`, `WALL_BANNER_ORIGIN` és `HILL_MARK.flag.frameMs` törölve.
+  A képernyőképek utáni hangolás (Claude döntése): `SCAFFOLD.poleEveryPx`
+  14 → 20, `FLAGS.origin.y` 0,1 → 0,15, új `FLAGS.strip` (`ampPx` 2,2, `waves`
+  1,05, `crest` 0,16, `rim` 0,8) és `FLAGS.maxStepMs` 100 (egy lapváltás nem
+  pörgeti a vásznakat); a `SCAFFOLD.ghost.alpha` 0,16 maradt. Mérve
+  (`scripts/perf/`, 1280×720; az új `--construction` az ember városházája köré
+  hat épületalapot tesz két-két építő falusival, a frametime-é a
+  `--no-building-life` az egyenlő feltételű pár, a texmem minden sorban
+  kiírja a `scaffoldMB`-t és a `flagMB`-t): JS-bundle **0,84 MB** gzip
+  (884 077 bájt; M40: 881 600). Textúra (swiftshader, 1 perces load 22–30):
+  a vászon-szalag **0,077 MB** (a normal mappel), négy élő állványréteg a város
+  nézetében **0,29–0,31 MB** (mérve); a legrosszabb eset, a teli LRU a 8
+  legnagyobb épület-sziluett fél méretű rétegével, **becsülten 1,4–1,7 MB** (a
+  böngészőben betöltött épület-textúrák méretéből számolva, nem mért teli
+  tárból) — együtt becsülten legfeljebb ~1,8 MB, a +4 MB-os kereten belül. `distinct6 --construction` csúcs 169,4 és 178,7 MB (két futás), nélküle
+  166,6 MB ≤ 256 MB; `naval6 --ships --trade --construction` **394,1 MB**,
+  nélküle 395,8 MB ≤ 400 MB (a különbség zaj); a telkek mellett, a város
+  nézetében mért összeg 393,9 MB. Képkocka-CPU
+  (`frametime.mjs`, `medium4`, fej nélküli Chrome for Testing GPU-val, 1
+  játékperc bemelegítés 4×-en, 3 s várakozás a telkek után, 30 s mintavétel,
+  felváltva `--construction` és `--construction --no-building-life`, 3 pár,
+  ~1800 képkocka futásonként, 1 perces load 15–22; a minta alatt az állványok
+  6 → 4 → 0, a lobogó zászlók 1 → 3 → 5): p95 élettel 1,5 / 1,5 / 1,4 ms
+  (medián 1,5), nélküle 1,3 / 1,4 / 1,6 ms (medián 1,4) — **+0,1 ms**, a
+  +0,5 ms-os kereten belül; átlag 0,995 / 0,983 / 0,972 (medián 0,98), illetve
+  0,926 / 0,955 / 1,044 ms (medián 0,96): +0,03 ms. Telkek nélkül (a város a
+  nézetben, 1 zászló, szikra nélkül) egy pár: p95 0,9 / 1,2 ms, átlag 0,49 /
+  0,78 ms — a bekapcsolt futás volt a gyorsabb: ez a pár a többletről semmit
+  nem mond (zaj). Egy festési lépés a
+  böngészőben (a `ScaffoldJob` legnagyobb egysége): swiftshaderen 1,3 ms,
+  GPU-val 1,4 ms — **legfeljebb 0,4 ms-mal az 1 ms-os `paintBudgetMs` fölött**;
+  egy új sziluett forrásának visszaolvasása (`getImageData` a
+  `scaffoldTextures`-ben, 8 hívás) legfeljebb 0,2 ms mindkettőn; a
+  `BuildingFxSystem` legrosszabb képkockája 2,6 / 2,4 ms, p95-e 0,2 / 0,1 ms. Az
+  első próbában látott 2141 ms-os (swiftshader), illetve 10,8 ms-os (GPU)
+  legnagyobb `getImageData` nem az M41-é: a második próba hívási helyenként
+  bontotta, és a nagyok a meglévő normal map-sütésből (swiftshaderen a
+  `NormalLayer.finish` 0,8–1,7 s, a `normalMapFor` 27–228 ms, a legnagyobb,
+  6,1 s-os hívás helye nincs naplózva; GPU-n legfeljebb 11 ms) és a Phaser
+  `CanvasTexture`-ből (GPU-n 17,7 ms) jönnek. A vászon-szalag festése induláskor
+  egyszer **48–56 ms** (két egyszeri próba, 5–5 ismétlés, swiftshaderen és
+  GPU-val; a várt 10–20 ms helyett; a vászon CPU-n készül, a GPU nem számít). A
+  teljes tesztcsomag **5240 teszt** (3 kihagyott; 482 fájl), `tsc` és `eslint src`
+  hibátlan, `smoke:input` 5/5. Nyitva hagyott apróságok: a zivatarban és
+  szélcsendben eltérő lobogási sebességet csak egységteszt igazolja (fej nélküli
+  képernyőképen nem látszott); a ködben álló idegen kovácsműhely szikráját csak
+  egységteszt fedi; a szikrák képkocka-költségét a frametime-mérés nem mérte
+  (az 1. korban nincs kovácsműhely; a 4. feladat böngészős próbájának
+  jelentése szerint 27–36 szikra élt kovácsműhellyel és öntödével a nézetben,
+  naplófájl erről nincs); a szalag 48–56 ms-os indulási
+  festése egyszeri; a kinézetet csak fej nélküli képernyőképek ellenőrizték
+  (tesztjáték kell).
+
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
 - M2: 3-4 hét

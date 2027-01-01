@@ -20,10 +20,11 @@ import { paintWallPiece } from './art/walls/paintWall';
 import { cropCanvas, trimLitArt, type TrimRect } from './art/trimArt';
 import { registerCanvas } from './art/canvas';
 import { attachNormalMap, halfNormalCanvas, shareNormalMap } from './art/lighting/litTextures';
-import type { GlowPoint, LitArt } from './art/lighting/normalLayer';
+import type { FlagAnchor, GlowPoint, LitArt } from './art/lighting/normalLayer';
 import type { AnchoredLight } from './art/lighting/buildingLights';
 import type { VolumePoint } from './art/lighting/shadowGeometry';
 import type { RoofPolygon } from './art/lighting/roofFaces';
+import { releaseScaffoldFor } from './scaffoldTextures';
 import { releaseSnowFor } from './snowTextures';
 
 /**
@@ -42,6 +43,8 @@ export interface BuildingLightInfo {
   readonly smoke: ReadonlyArray<readonly [number, number]>;
   /** Face log for the snow overlay (M37), texture px. */
   readonly roofs?: readonly RoofPolygon[];
+  /** Live flag cloths (M41, front-corner relative, world px: the trim needs no shift). */
+  readonly flags?: readonly FlagAnchor[];
 }
 
 /** Per building texture key (age style, civ and team variants included). */
@@ -97,9 +100,10 @@ export function rebaseCivArt(host: TextureHost, owners: ReadonlyMap<CivId, numbe
 
 type TextureHost = Pick<Phaser.Scene, 'textures'>;
 
-/** Removes a building texture, dropping first the snow overlay that borrows its normal map. */
+/** Removes a building texture, dropping first the snow overlay that borrows its normal map (and its scaffold overlay). */
 function removeTexture(host: TextureHost, key: string): void {
   releaseSnowFor(host, key);
+  releaseScaffoldFor(host, key);
   host.textures.remove(key);
 }
 
@@ -322,5 +326,5 @@ export function registerLitArt(host: TextureHost, key: string, painted: LitArt):
   registerCanvas(host, key, art.canvas);
   // Buildings, wall pieces and Wonder stages keep a half-size normal map (memory budget).
   attachNormalMap(host, key, art.normal && halfNormalCanvas(art.normal, art.canvas));
-  BUILDING_LIGHT.set(key, { volume: art.volume, glows: art.glows, lights: art.lights, smoke: art.smoke, roofs: art.roofs ?? [] });
+  BUILDING_LIGHT.set(key, { volume: art.volume, glows: art.glows, lights: art.lights, smoke: art.smoke, roofs: art.roofs ?? [], flags: art.flags ?? [] });
 }

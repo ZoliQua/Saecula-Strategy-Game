@@ -309,7 +309,7 @@ export const HILL_MARK = {
   /** Each part of a standard over the one before. */
   partDepth: 0.0002,
   pole: { width: 14, height: 66, foot: 62 },
-  flag: { width: 30, height: 26, top: 4, cloth: 18, wave: 2.6, frames: 6, frameMs: 140, lift: 55 },
+  flag: { width: 30, height: 26, top: 4, cloth: 18, wave: 2.6, frames: 6, lift: 55 },
   /** The contested cloth hangs this high (half mast). */
   tornLift: 40,
   furled: { width: 26, height: 18, lift: 54 },
@@ -520,3 +520,4 @@ export const WEATHER_ART = {
 export * from './visualWildlife';
 export * from './visualTracks';
 export * from './visualWind';
+export * from './visualBuildings';

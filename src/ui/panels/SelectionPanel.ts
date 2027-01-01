@@ -191,7 +191,7 @@ export class SelectionPanel {
   /** The building as drawn (age style, civ, team colour); its owner's age-1 base art before it has a sprite. */
   private buildingPicture(sel: SelectedBuildingInfo): string {
     return sel.textureKey
-      ? thumbnail(this.textures, sel.textureKey)
+      ? thumbnail(this.textures, sel.textureKey, undefined, playerColor(sel.ownerId))
       : buildingThumbnail(this.textures, sel.buildingType, 1, sel.civ, sel.ownerId);
   }
 }

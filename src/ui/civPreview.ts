@@ -2,6 +2,7 @@ import { AVAILABLE_CIVS } from '../config/civs';
 import { MENU_PHASE } from '../config/visual';
 import { playerColor } from '../game/Player';
 import { artAgeFor } from '../iso/art/architecture/ageStyle';
+import { stampFlagCloths } from '../iso/art/flagArt';
 import { paintBuilding } from '../iso/art/buildings';
 import type { LitArt } from '../iso/art/lighting/normalLayer';
 import { shadePixels } from '../iso/art/lighting/shadeCanvas';
@@ -55,7 +56,7 @@ export function paintNextCivPreview(): CivId | null {
   if (pending) {
     const { civ, art } = pending;
     pending = null;
-    previews.set(civ, guarded(civ, () => paintPreview(trimLitArt(art).art)));
+    previews.set(civ, guarded(civ, () => paintPreview(withFlagCloths(trimLitArt(art).art))));
     return civ;
   }
   const civ = AVAILABLE_CIVS.find((c) => !previews.has(c));
@@ -79,6 +80,14 @@ function guarded(civ: CivId, step: () => CivPreview | null): CivPreview {
     console.warn(`civ preview failed (${civ})`, err);
     return FAILED;
   }
+}
+
+/** Stamps the static cloths of live flags (M41) onto the trimmed art, in player 1's colour (as painted). */
+function withFlagCloths(art: LitArt): LitArt {
+  const flags = art.flags ?? [];
+  const ctx = flags.length > 0 ? art.canvas.getContext('2d') : null;
+  if (ctx) stampFlagCloths(ctx, art.canvas.width, art.canvas.height, flags, playerColor(1));
+  return art;
 }
 
 function paintPreview(art: LitArt): CivPreview | null {

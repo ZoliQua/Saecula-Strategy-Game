@@ -1,6 +1,6 @@
 // Texture memory per zoom (M10). Usage:
 //   node scripts/perf/texmem.mjs [--scenario distinct6|twoCiv|medium4|naval6] [--size 1280x720]
-//        [--zooms 1.2,1,0.8,0.65,0.5] [--settle 2500] [--url http://localhost:5173/] [--gpu] [--ships] [--trade] [--winter] [--tour] [--wildlife] [--tracks [--no-trail-fx]] [--autumn]
+//        [--zooms 1.2,1,0.8,0.65,0.5] [--settle 2500] [--url http://localhost:5173/] [--gpu] [--ships] [--trade] [--winter] [--tour] [--wildlife] [--tracks [--no-trail-fx]] [--autumn] [--construction]
 // At every zoom the camera visits four map points; the worst total is kept.
 // --ships gives every player one ship of each type first (spawnShips; the naval worst case).
 // --trade gives every player age 2, a finished market, its landmark and a trade cart first (M17).
@@ -19,8 +19,12 @@
 // --autumn (M40) starts the match in a fixed autumn, forces a storm (window.__weather('storm')) and, after the town
 // tour, looks at the densest group of leaf trees (bringForest, fog lifted) so falling leaves are alive; the wind textures
 // (wind_*) are counted in every row (windMB). Like --winter and --tour it visits the towns first (settle 6 s).
+// --construction (M41) puts six foundations with builders around the human's town centre (bringConstruction) after
+// the other setup steps and waits 20 s so the scaffold overlays (scaffold~*) are painted; the scaffold overlays and the
+// flag cloth strip (flag_*) are counted in every row (scaffoldMB, flagMB), with or without --construction.
 // The peak is checked against the budget: 256 MB on a land map, 400 MB on a map with sea (CLAUDE.md §10).
 import { bringForest, windTally } from './libWind.mjs';
+import { bringConstruction, buildingTally } from './libBuildings.mjs';
 import { aim, bringTracks, stopTracks, waitTracksLive, bringWildlife, devServer, fillSnow, hasSea, spawnTrade, loadPlaywright, openPage, parseArgs, SCENARIOS, spawnShips, startMatch, TEXTURE_BUDGET_MB, textureTally, writeResult } from './lib.mjs';
 
 const args = parseArgs();
@@ -109,17 +113,25 @@ try {
       ? `trails after a fixed 10 s (fx off): ${JSON.stringify(tracks.after)}`
       : `trails once live (up to 90 s): ${JSON.stringify(tracks.after)}`);
   }
+  let construction = null;
+  if (args.construction) {
+    const sites = await bringConstruction(page);
+    await page.waitForTimeout(20_000);
+    construction = { sites, stats: await page.evaluate(() => window.__buildfx?.('stats') ?? null), atTown: { ...(await textureTally(page)), ...(await buildingTally(page)) } };
+    // The sweep below moves the camera off the sites, so their scaffolds may be released: this row is the scaffold worst case.
+    console.log(`building life after 20 s: ${JSON.stringify(construction.stats)}; at the town: total ${construction.atTown.totalMB} MB, scaffold ${construction.atTown.scaffoldMB} MB (${construction.atTown.scaffoldCount}), flag ${construction.atTown.flagMB} MB`);
+  }
   const rows = [];
   for (const zoom of zooms) {
     let worst = null;
     for (const [fx, fy] of POINTS) {
       await aim(page, zoom, fx, fy);
       await page.waitForTimeout(settle);
-      const t = { ...(await textureTally(page)), windMB: await windTally(page) };
+      const t = { ...(await textureTally(page)), windMB: await windTally(page), ...(await buildingTally(page)) };
       if (!worst || t.totalMB > worst.totalMB) worst = t;
     }
     rows.push({ zoom, ...worst });
-    console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  snow ${worst.snowMB} MB (${worst.snowCount})  weather ${worst.weatherMB} MB  wildlife ${worst.wildlifeMB} MB (tally ${worst.wildlifeTallyMB})  trail ${worst.trailMB} MB  wind ${worst.windMB} MB  chunks ${JSON.stringify(worst.chunks)}`);
+    console.log(`zoom ${zoom.toFixed(2)}  total ${worst.totalMB.toFixed(1)} MB  terrain ${worst.terrainMB.toFixed(1)} MB  snow ${worst.snowMB} MB (${worst.snowCount})  weather ${worst.weatherMB} MB  wildlife ${worst.wildlifeMB} MB (tally ${worst.wildlifeTallyMB})  trail ${worst.trailMB} MB  wind ${worst.windMB} MB  scaffold ${worst.scaffoldMB} MB (${worst.scaffoldCount})  flag ${worst.flagMB} MB  chunks ${JSON.stringify(worst.chunks)}`);
   }
   if (args.tracks) await stopTracks(page);
   const peak = rows.reduce((a, b) => (b.totalMB > a.totalMB ? b : a));
@@ -127,7 +139,7 @@ try {
   console.log(`peak ${peak.totalMB} MB at zoom ${peak.zoom}; match start ${(loadMs / 1000).toFixed(1)} s`);
   console.log(`${withinBudget ? 'WITHIN' : 'OVER'} the ${sea ? 'water' : 'land'} map budget of ${budgetMB} MB`);
   if (!withinBudget) process.exitCode = 1;
-  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : autumn ? '-autumn' : tour ? '-tour' : ''}${wildlife ? '-wildlife' : ''}${tracks ? (tracks.fxOff ? '-tracks-off' : '-tracks') : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, autumn, forest, tour, wildlife, tracks, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
+  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : autumn ? '-autumn' : tour ? '-tour' : ''}${wildlife ? '-wildlife' : ''}${tracks ? (tracks.fxOff ? '-tracks-off' : '-tracks') : ''}${construction ? '-construction' : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, autumn, forest, tour, wildlife, tracks, construction, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {
