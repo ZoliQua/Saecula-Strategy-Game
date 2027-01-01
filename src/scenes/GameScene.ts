@@ -245,7 +245,7 @@ export class GameScene extends Phaser.Scene {
     const wonderHoldMs = wonderHoldFor(config.victory);
     this.gameElapsedMs = restored?.gameTimeMs ?? 0;
     // From game time, so a restored winter save shows winter on its first frame.
-    this.seasons = new SeasonDirector(seasonPortFor(this.tileMap, this.tileMap.seasonReady()), config);
+    this.seasons = new SeasonDirector(seasonPortFor(this.tileMap, this.tileMap.seasonReady(), (a) => this.runner.setSnow(a)), config);
     this.seasons.apply(this.gameElapsedMs);
     const time = timeRuleFor(config.victory, this.runner.stats, () => this.gameElapsedMs);
     this.campaign = config.mission ? new CampaignRunner(this.world, this.players, config.mission, { done: restored?.campaign?.done ?? [], stats: this.runner.stats }) : null;

@@ -1,4 +1,5 @@
 import type { LitArt } from './lighting/normalLayer';
+import { shiftRoofs } from './lighting/roofFaces';
 
 /** A crop of a painted canvas, in its px. */
 export interface TrimRect {
@@ -64,6 +65,7 @@ export function trimLitArt(art: LitArt): { art: LitArt; rect: TrimRect } {
       normal: art.normal && cropCanvas(art.normal, rect),
       glows: art.glows.map((g) => ({ ...g, x: g.x - left, y: g.y - top })),
       volume: art.volume.map((p) => ({ ...p, gx: p.gx - left, gy: p.gy - top })),
+      ...(art.roofs ? { roofs: shiftRoofs(art.roofs, left, top) } : {}),
     },
   };
 }

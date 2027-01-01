@@ -118,10 +118,12 @@ export class SeasonDirector {
 
 
 /**
- * A port onto `target`; `pipelinesReady` false (canvas renderer, lighting
- * off, pipelines not registered) makes it a no-op: summer colours stay.
+ * A port onto `target`, with the snow amount forwarded to `snow` (roof
+ * overlays); `pipelinesReady` false (canvas renderer, lighting off,
+ * pipelines not registered) makes it a no-op: summer colours stay, and no
+ * snow lands on roofs over green grass.
  */
-export function seasonPortFor(target: SeasonTarget, pipelinesReady: boolean): SeasonPort {
+export function seasonPortFor(target: SeasonTarget, pipelinesReady: boolean, snow?: (amount: number) => void): SeasonPort {
   if (!pipelinesReady) return { setGrade: () => undefined, usePipeline: () => undefined };
   return {
     setGrade: (g) => {
@@ -129,5 +131,6 @@ export function seasonPortFor(target: SeasonTarget, pipelinesReady: boolean): Se
       target.setWaterCold(g.waterCold);
     },
     usePipeline: (on) => target.setSeasonPipelines(on),
+    ...(snow ? { onSnow: snow } : {}),
   };
 }

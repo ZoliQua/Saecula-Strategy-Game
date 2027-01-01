@@ -142,4 +142,14 @@ describe('seasonPortFor', () => {
     port.setGrade({ greenToAutumn: 0, greenBoost: 0, snow: 1, bare: 0.7, waterCold: 1 });
     expect(calls).toEqual([]);
   });
+
+  it('forwards snow to the roof overlay only when the season pipelines exist', () => {
+    const snows: number[] = [];
+    const ready = seasonPortFor(fakeTarget().target, true, (a) => snows.push(a));
+    ready.onSnow?.(0.6);
+    expect(snows).toEqual([0.6]);
+    expect(seasonPortFor(fakeTarget().target, false, (a) => snows.push(a)).onSnow).toBeUndefined();
+    expect(seasonPortFor(fakeTarget().target, true).onSnow).toBeUndefined();
+    expect(ready.onWeather).toBeUndefined();
+  });
 });

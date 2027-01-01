@@ -75,7 +75,7 @@ export class IsoPainter {
     this.cx = canvas.width / 2;
     this.by = canvas.height - BUILDING_BOTTOM_PAD;
     this.rand = rng(seed);
-    this.normals = new NormalLayer(canvas.width, canvas.height, readback);
+    this.normals = new NormalLayer(canvas.width, canvas.height, readback, true);
   }
 
   /** Albedo + normal map (skipped when `withNormals` is false) + shadow volume + window glows. */
@@ -87,6 +87,7 @@ export class IsoPainter {
       glows: this.glowCover ? this.glowCover.visible(this.glows) : this.glows,
       lights: this.lights,
       smoke: this.smoke,
+      roofs: this.normals.roofs(),
     };
   }
 
@@ -157,7 +158,7 @@ export class IsoPainter {
   ground(u0: number, v0: number, u1: number, v1: number, color: number, z = 0): Pt[] {
     const pts = [this.p(u0, v0, z), this.p(u1, v0, z), this.p(u1, v1, z), this.p(u0, v1, z)];
     this.fillPoly(pts, css(color));
-    this.normals.fill(pts, N_UP);
+    this.normals.fill(pts, N_UP, 'ground');
     return pts;
   }
 
@@ -382,7 +383,7 @@ export class IsoPainter {
     ctx.filter = 'blur(4px)';
     this.fillPoly(pts, 'rgba(14,20,10,0.35)');
     ctx.restore();
-    this.normals.fill(pts, N_UP);
+    this.normals.fill(pts, N_UP, 'skip');
   }
 
   /** Small crates / sacks prop at a ground point. */

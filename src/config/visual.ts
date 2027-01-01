@@ -432,3 +432,32 @@ export const SEASON_LOOK = {
   coldShallow: 0x6f8a98,
   coldDeep: 0x223646,
 } as const;
+
+/**
+ * Snow on roofs in winter (M37, src/iso/art/snowOverlayArt.ts): one
+ * overlay per building silhouette, `scale` × the texture, at most `max`
+ * kept (least recently used dropped first), at most `paintPerFrame` new
+ * ones painted per frame (no hitch when winter arrives). A face holds
+ * snow from `minUp` (world-up cosine of its normal: 1 flat, ~0.5 steep);
+ * `fullUp` and above it is fully covered, below it patchier. Ground plates
+ * keep `groundCover` of it (trodden). Noise cells are `patchPx` overlay px;
+ * `eaveLipPx` is the bright, thicker snow edge along a face's lower edges,
+ * `ridgePx` the thinner snow at its upper edges. Colours as 0xRRGGBB albedo
+ * (lit like the building): `color` in the sun, `shade` the cool side.
+ */
+export const SNOW_OVERLAY = {
+  max: 24,
+  scale: 0.5,
+  paintPerFrame: 2,
+  minUp: 0.3,
+  fullUp: 0.8,
+  groundCover: 0.72,
+  patchPx: 3.2,
+  eaveLipPx: 1.6,
+  ridgePx: 0.9,
+  /** How strongly the roof cover's own detail (tile rows, shingles) shows through the snow. */
+  detail: 0.45,
+  color: 0xf2f5f9,
+  shade: 0xb8c6da,
+  edge: 0x9aaac2,
+} as const;

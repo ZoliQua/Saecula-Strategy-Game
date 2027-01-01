@@ -405,6 +405,11 @@ export class SystemRunner {
     audio().feedMusic(this.humanAge(), this.audioWatch.combatNear(), this.audioWatch.movingUnits());
   }
 
+  /** Snow on roofs, 0..1 (SeasonDirector onSnow, M37). */
+  setSnow(amount: number): void {
+    this.buildingFx.setSnow(amount);
+  }
+
   /** The tile under the camera centre (the audio listener). */
   private cameraTile(): TileCoord {
     const cam = this.camera;
