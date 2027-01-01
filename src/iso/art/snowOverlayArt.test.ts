@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoofPolygon } from './lighting/roofFaces';
 import { slopeNormal, N_LEFT, N_UP } from './lighting/viewSpace';
-import { snowOverlayPixels, snowOverlaySize, type AlphaImage } from './snowOverlayArt';
+import { SnowOverlayJob, snowOverlayPixels, snowOverlaySize, type AlphaImage } from './snowOverlayArt';
 
 const W = 40;
 const H = 30;
@@ -70,6 +70,19 @@ describe('snowOverlayPixels', () => {
     expect(snowOverlayPixels(full, [], 0.5)).toBeNull();
     expect(snowOverlayPixels(full, [{ pts: flat.pts, n: N_LEFT }], 0.5)).toBeNull();
     expect(snowOverlayPixels(full, [{ pts: flat.pts, n: null }], 0.5)).toBeNull();
+  });
+});
+
+describe('SnowOverlayJob', () => {
+  it('paints the same pixels one unit at a time as in one go', () => {
+    const steep: RoofPolygon = { pts: [[0, 0], [80, 0], [80, 60], [0, 60]], n: slopeNormal(0, 1, 30, 60) };
+    const roofs = [steep, flat, { pts: [[50, 12], [50, 38]], n: null, stroke: 6 } as RoofPolygon];
+    const job = new SnowOverlayJob(full, roofs, 0.5, 9);
+    let steps = 0;
+    while (!job.step(() => false)) steps++;
+    // One unit per face, the luminance pass, then one per row.
+    expect(steps + 1).toBe(roofs.length + 1 + H);
+    expect(Array.from(job.pixels())).toEqual(Array.from(snowOverlayPixels(full, roofs, 0.5, 9)!));
   });
 });
 

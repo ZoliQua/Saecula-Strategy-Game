@@ -436,8 +436,9 @@ export const SEASON_LOOK = {
 /**
  * Snow on roofs in winter (M37, src/iso/art/snowOverlayArt.ts): one
  * overlay per building silhouette, `scale` × the texture, at most `max`
- * kept (least recently used dropped first), at most `paintPerFrame` new
- * ones painted per frame (no hitch when winter arrives). A face holds
+ * kept (least recently used dropped first). Painting is resumable (one
+ * face or one row per unit) and gets `paintBudgetMs` of each frame, at
+ * least one unit, so winter arrives without a hitch. A face holds
  * snow from `minUp` (world-up cosine of its normal: 1 flat, ~0.5 steep);
  * `fullUp` and above it is fully covered, below it patchier. Ground plates
  * keep `groundCover` of it (trodden). Noise cells are `patchPx` overlay px;
@@ -448,7 +449,7 @@ export const SEASON_LOOK = {
 export const SNOW_OVERLAY = {
   max: 24,
   scale: 0.5,
-  paintPerFrame: 2,
+  paintBudgetMs: 1.5,
   minUp: 0.3,
   fullUp: 0.8,
   groundCover: 0.72,

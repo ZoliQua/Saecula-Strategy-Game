@@ -3,10 +3,11 @@ import { SNOW_OVERLAY } from '../../../config/visual';
 import { lit } from '../../../iso/art/lighting/LightManager';
 import { BUILDING_LIGHT, isWonderStageKey } from '../../../iso/buildingTextures';
 import { showsTexture } from '../../../iso/damageTextures';
-import { hasSnowOverlay, snowOverlayTexture } from '../../../iso/snowTextures';
+import { releaseAllSnow, snowOverlayTexture } from '../../../iso/snowTextures';
 import type { Entity } from '../../components';
 import type { EcsWorld } from '../../world';
 import { ImagePool } from '../combatFx/ImagePool';
+import { FrameBudget } from './frameBudget';
 
 type Sprite = Phaser.GameObjects.Sprite;
 type Image = Phaser.GameObjects.Image;
@@ -18,15 +19,17 @@ const VIEW_MARGIN = 160;
  * Snow on the roofs of finished buildings, walls, Wonders (their
  * scaffolding stages too) and landmarks in winter (M37): one pooled,
  * lit overlay image per visible building near the view, its alpha the
- * season's snow amount (gradual over the season blend). At amount 0
- * nothing is painted and every image is back in the pool, so summer
- * costs nothing. Below the damage overlay (fire and soot stay on top).
+ * season's snow amount (gradual over the season blend). Overlays are
+ * painted within SNOW_OVERLAY.paintBudgetMs of each frame. When the amount
+ * returns to 0 (and at teardown) every overlay texture and pooled image is
+ * freed, so summer holds and costs nothing. Below the damage overlay (fire and soot stay on top).
  * Cosmetic only; reads the ECS, never writes it.
  */
 export class BuildingSnow {
   private amount = 0;
   private readonly shown = new Map<Entity, Image>();
   private readonly pool: ImagePool;
+  private readonly budget = new FrameBudget(SNOW_OVERLAY.paintBudgetMs);
   private readonly unsubscribe: () => void;
 
   constructor(
@@ -40,7 +43,14 @@ export class BuildingSnow {
   /** The season's snow amount, 0..1 (SeasonDirector onSnow). */
   sync(amount: number): void {
     this.amount = Math.max(0, Math.min(1, amount));
-    if (this.amount === 0) for (const e of [...this.shown.keys()]) this.release(e);
+    if (this.amount === 0) this.clear();
+  }
+
+  /** Frees every overlay image and texture (nothing is left over for summer). */
+  private clear(): void {
+    if (this.shown.size > 0) for (const e of [...this.shown.keys()]) this.release(e);
+    this.pool.destroy();
+    releaseAllSnow(this.scene);
   }
 
   update(world: EcsWorld): void {
@@ -48,7 +58,7 @@ export class BuildingSnow {
     const view = this.scene.cameras.main.worldView;
     const inUse = new Set<string>();
     for (const img of this.shown.values()) inUse.add(img.texture.key);
-    let budget = SNOW_OVERLAY.paintPerFrame;
+    this.budget.begin();
     for (const e of world.with('building')) {
       const sprite = e.sprite;
       const key = sprite?.texture.key;
@@ -58,9 +68,7 @@ export class BuildingSnow {
         this.release(e);
         continue;
       }
-      const painted = hasSnowOverlay(this.scene, key);
-      const snow = snowOverlayTexture(this.scene, key, BUILDING_LIGHT.get(key)?.roofs ?? [], inUse, painted || budget > 0);
-      if (!painted && snow) budget--;
+      const snow = snowOverlayTexture(this.scene, key, BUILDING_LIGHT.get(key)?.roofs ?? [], inUse, this.budget.more);
       if (!snow) {
         this.release(e);
         continue;
@@ -94,8 +102,9 @@ export class BuildingSnow {
 
   destroy(): void {
     this.unsubscribe();
-    this.pool.destroy();
     this.shown.clear();
+    this.pool.destroy();
+    releaseAllSnow(this.scene);
   }
 }
 

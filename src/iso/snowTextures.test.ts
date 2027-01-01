@@ -10,10 +10,41 @@ class FakeCanvas {
 (globalThis as Record<string, unknown>).HTMLCanvasElement = FakeCanvas;
 (globalThis as Record<string, unknown>).HTMLImageElement = class {};
 
-const paint = vi.fn((_src: unknown, roofs: readonly RoofPolygon[]) => (roofs.length > 0 ? new FakeCanvas('snow') : null));
-vi.mock('./art/snowOverlayArt', () => ({ paintSnowOverlay: (src: unknown, roofs: readonly RoofPolygon[]) => paint(src, roofs) }));
+/** Fake jobs take `UNITS` steps to finish (one per allowed unit of work). */
+const UNITS = 3;
+const paint = vi.fn((_src: unknown, roofs: readonly RoofPolygon[]) => {
+  if (roofs.length === 0) return null;
+  let left = UNITS;
+  const job = {
+    step: (more: () => boolean) => {
+      let first = true;
+      while (left > 0 && (first || more())) {
+        first = false;
+        left--;
+      }
+      return left === 0;
+    },
+  };
+  return { canvas: new FakeCanvas('snow'), job };
+});
+vi.mock('./art/snowOverlayArt', () => ({
+  beginSnowOverlay: (src: unknown, roofs: readonly RoofPolygon[]) => paint(src, roofs),
+  finishSnowOverlay: (p: { canvas: unknown }) => p.canvas,
+}));
 
-const { snowOverlayTexture, releaseSnowFor, snowKeyFor } = await import('./snowTextures');
+const { snowOverlayTexture, releaseSnowFor, releaseAllSnow, snowKeyFor, snowOverlayCount } = await import('./snowTextures');
+
+/** A budget of `n` units of work. */
+function units(n: number): { more: () => boolean; asked: () => number } {
+  let asked = 0;
+  return {
+    more: () => {
+      asked++;
+      return asked <= n;
+    },
+    asked: () => asked,
+  };
+}
 
 interface FakeTexture {
   source: unknown;
@@ -46,6 +77,7 @@ const none = new Set<string>();
 
 beforeEach(() => {
   paint.mockClear();
+  releaseAllSnow(fakeHost().host);
 });
 
 describe('snowOverlayTexture', () => {
@@ -85,15 +117,50 @@ describe('snowOverlayTexture', () => {
     expect(map.get('rel~a')!.dataSource).toEqual([{ normal: 'rel~a' }]);
   });
 
-  it('paints nothing without the budget, and nothing twice for a bare silhouette', () => {
+  it('paints nothing without the budget, and never reads a bare silhouette back', () => {
     const { host, addBase } = fakeHost();
     addBase('bud~a');
-    expect(snowOverlayTexture(host, 'bud~a', ROOFS, none, false)).toBeNull();
+    expect(snowOverlayTexture(host, 'bud~a', ROOFS, none, () => false)).toBeNull();
     expect(paint).not.toHaveBeenCalled();
     addBase('bare~a');
-    expect(snowOverlayTexture(host, 'bare~a', [], none)).toBeNull();
-    expect(snowOverlayTexture(host, 'bare~a', [], none)).toBeNull();
+    const b = units(10);
+    expect(snowOverlayTexture(host, 'bare~a', [], none, b.more)).toBeNull();
+    // The bare check is charged like any other unit of work.
+    expect(b.asked()).toBe(1);
+    expect(snowOverlayTexture(host, 'bare~a', [], none, b.more)).toBeNull();
+    expect(paint).not.toHaveBeenCalled();
+  });
+
+  it('spreads a paint over frames, one budget at a time, and finishes it', () => {
+    const { host, map, addBase } = fakeHost();
+    addBase('slow~a');
+    // Frame 1: the read-back, then one unit of the job (always at least one).
+    expect(snowOverlayTexture(host, 'slow~a', ROOFS, none, units(1).more)).toBeNull();
     expect(paint).toHaveBeenCalledTimes(1);
+    expect(snowOverlayTexture(host, 'slow~a', ROOFS, none, units(1).more)).toBeNull();
+    expect(map.has('snow~slow~a')).toBe(false);
+    // A roomy frame finishes it without starting over.
+    expect(snowOverlayTexture(host, 'slow~a', ROOFS, none, units(10).more)).toBe('snow~slow~a');
+    expect(paint).toHaveBeenCalledTimes(1);
+    expect(map.has('snow~slow~a')).toBe(true);
+  });
+
+  it('releasing all drops every overlay and paint in progress (no snow texture left for summer)', () => {
+    const { host, map, removed, addBase } = fakeHost();
+    for (const k of ['all~a', 'all~b', 'all~c']) addBase(k);
+    snowOverlayTexture(host, 'all~a', ROOFS, none);
+    snowOverlayTexture(host, 'all~b@p2', ROOFS, none);
+    snowOverlayTexture(host, 'all~c', ROOFS, none, units(1).more);
+    expect(snowOverlayCount()).toBe(2);
+    releaseAllSnow(host);
+    expect(snowOverlayCount()).toBe(0);
+    expect(map.has('snow~all~a') || map.has('snow~all~b')).toBe(false);
+    expect(removed.every((r) => r.dataSource.length === 0)).toBe(true);
+    // The base textures and their normal maps are untouched.
+    expect(map.get('all~a')!.dataSource).toEqual([{ normal: 'all~a' }]);
+    // The half-done paint is gone too: it starts over.
+    snowOverlayTexture(host, 'all~c', ROOFS, none);
+    expect(paint).toHaveBeenCalledTimes(4);
   });
 
   it('is null when the source texture is missing', () => {
