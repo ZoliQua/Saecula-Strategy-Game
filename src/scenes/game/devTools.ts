@@ -5,6 +5,7 @@ import type { WildlifeStats } from '../../ecs/systems/WildlifeSystem';
 import type { TrailStats } from '../../ecs/systems/trails/trailView';
 import type { WindStats } from '../../ecs/systems/WindFxSystem';
 import type { BuildingLifeStats } from '../../ecs/systems/BuildingFxSystem';
+import type { CarryFxSystem, CarryStats } from '../../ecs/systems/CarryFxSystem';
 import type { SlotId } from '../../save/storage';
 import { AIThoughtsOverlay, type AIThoughtSource } from '../../ui/dev/AIThoughtsOverlay';
 
@@ -14,6 +15,7 @@ export interface DevFx {
   readonly trails: { setDevEnabled(on: boolean): void; stats(): TrailStats };
   readonly wind: { setDevEnabled(on: boolean): void; stats(): WindStats };
   readonly buildings: { setDevEnabled(on: boolean): void; stats(): BuildingLifeStats };
+  readonly carry: CarryFxSystem;
 }
 
 /**
@@ -34,7 +36,10 @@ export interface DevFx {
  * 'on' switch the bend and the leaves for a perf baseline, not a setting
  * and not saved; M40) and the building-life hook (window.__buildfx('stats')
  * counts scaffolds, ghosts, scaffold textures, flag cloths and sparks;
- * 'off' / 'on' switch them for a perf baseline, not a setting; M41).
+ * 'off' / 'on' switch them for a perf baseline, not a setting; M41) and the
+ * loads-and-remains hook (window.__remains('stats') counts the shown loads
+ * and the corpses; 'off' / 'on' switch them for a perf baseline, not a
+ * setting; M42).
  * Returns the cleanup.
  */
 export function mountDevTools(
@@ -57,6 +62,7 @@ export function mountDevTools(
     __trails?: (cmd?: string) => TrailStats | null;
     __wind?: (cmd?: string) => WindStats | null;
     __buildfx?: (cmd?: string) => BuildingLifeStats | null;
+    __remains?: (cmd?: string) => CarryStats | null;
   };
   w.__aiThoughts = (on) => overlay.toggle(on);
   w.__timeScale = (n) => setTimeScale(Math.min(16, Math.max(0.25, n)));
@@ -98,6 +104,12 @@ export function mountDevTools(
     if (cmd === 'off' || cmd === 'on') sys.setDevEnabled(cmd === 'on');
     return sys.stats();
   };
+  w.__remains = (cmd = 'stats') => {
+    const sys = fx()?.carry;
+    if (!sys) return null;
+    if (cmd === 'off' || cmd === 'on') sys.setDevEnabled(cmd === 'on');
+    return sys.stats();
+  };
   return () => {
     overlay.destroy();
     setTimeScale(1);
@@ -111,5 +123,6 @@ export function mountDevTools(
     delete w.__trails;
     delete w.__wind;
     delete w.__buildfx;
+    delete w.__remains;
   };
 }

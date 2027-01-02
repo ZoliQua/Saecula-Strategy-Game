@@ -212,6 +212,7 @@ each version contains.
 | M39 | Traces of movement and work: wakes, dust, prints | 🔧 unreleased |
 | M40 | Wind in the foliage: bending trees and bushes, falling autumn leaves | 🔧 unreleased |
 | M41 | Life of buildings: flags in the wind, scaffolding, forge sparks | 🔧 unreleased |
+| M42 | Visible loads and the fallen: carried loads, battlefield remains | 🔧 unreleased |
 | Next | Shaped by playtesting | 🔜 |
 
 Out of scope by design: multiplayer, mobile touch controls, a long story campaign.

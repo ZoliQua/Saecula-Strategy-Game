@@ -521,3 +521,4 @@ export * from './visualWildlife';
 export * from './visualTracks';
 export * from './visualWind';
 export * from './visualBuildings';
+export * from './visualCarry';

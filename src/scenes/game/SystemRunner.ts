@@ -47,6 +47,7 @@ import { WonderSystem } from '../../ecs/systems/WonderSystem';
 import { WildlifeSystem } from '../../ecs/systems/WildlifeSystem';
 import { TrailFxSystem } from '../../ecs/systems/TrailFxSystem';
 import { WindFxSystem } from '../../ecs/systems/WindFxSystem';
+import { CarryFxSystem } from '../../ecs/systems/CarryFxSystem';
 import type { DevFx } from './devTools';
 import { townCentres } from '../../ecs/systems/wildlife/wildlifeView';
 import type { SeasonState } from '../../game/seasons';
@@ -72,9 +73,10 @@ import type { MapData } from '../../map/MapData';
 import type { TileMap } from '../../map/TileMap';
 import { MatchStats } from '../../stats/MatchStats';
 import { TimeLimitWatch } from '../../game/timeVictory';
-import type { AgeId, CivId } from '../../types';
+import type { AgeId } from '../../types';
 import type { CameraController } from '../systems/CameraController';
 import { evictionTimer } from './artLoadPlan';
+import { activeCivs, civAges, minAge } from './runnerCivs';
 import { TransportSystem } from '../../ecs/systems/TransportSystem';
 import { BellSystem } from '../../ecs/systems/BellSystem';
 import { chooseEnemyPlayer, freeForAllTargets } from '../../ai/targetPlayer';
@@ -158,6 +160,8 @@ export class SystemRunner {
   /** Wakes, dust, snow prints and work particles (M39); the wind and falling leaves (M40): render only. */
   readonly trails: TrailFxSystem;
   readonly wind: WindFxSystem;
+  /** Carried loads (M42): render only. */
+  readonly carry: CarryFxSystem;
   private readonly combatFx: CombatFxSystem;
   private readonly ageUpFx: AgeUpFxSystem;
   private readonly buildingFx: BuildingFxSystem;
@@ -280,6 +284,7 @@ export class SystemRunner {
     this.wildlife = new WildlifeSystem(scene, world, mapData, this.fogData, options.seed, () => townCentres(world));
     this.trails = new TrailFxSystem(scene, world, mapData, this.fogData, this.wildlife);
     this.wind = new WindFxSystem(scene, tileMap, this.fogData, options.seed);
+    this.carry = new CarryFxSystem(scene, world, this.fogData);
     this.projectileRender.setFogContext(this.fogData);
     this.combatFx = new CombatFxSystem(scene, world, this.render);
     this.combatFx.setFogContext(this.fogData);
@@ -415,6 +420,7 @@ export class SystemRunner {
     this.ambientFx.update(delta);
     this.wildlife.update(delta, realDelta);
     this.trails.update(delta);
+    this.carry.update(delta);
     this.wind.update(realDelta);
     this.combatFx.update();
     this.updateListener();
@@ -438,9 +444,9 @@ export class SystemRunner {
     this.wind.setClimate(w, s);
   }
 
-  /** The render-only effects the dev hooks reach (window.__wildlife, __trails, __wind, __buildfx). */
+  /** The render-only effects the dev hooks reach (window.__wildlife, __trails, __wind, __buildfx, __remains). */
   devFx(): DevFx {
-    return { wildlife: this.wildlife, trails: this.trails, wind: this.wind, buildings: this.buildingFx };
+    return { wildlife: this.wildlife, trails: this.trails, wind: this.wind, carry: this.carry, buildings: this.buildingFx };
   }
 
   /** The tile under the camera centre (the audio listener). */
@@ -473,28 +479,10 @@ export class SystemRunner {
     this.ambientFx.destroy();
     this.wildlife.destroy();
     this.trails.destroy();
+    this.carry.destroy();
     this.wind.destroy();
     this.combatFx.destroy();
     this.projectileRender.destroy();
   }
 }
 
-/** Civs of the players still in the game. */
-function activeCivs(players: PlayerManager): Set<CivId> {
-  return new Set(players.all().filter((p) => !p.defeated).map((p) => p.civ));
-}
-
-/** Ages each civ's active players are in. */
-function civAges(players: PlayerManager): Map<CivId, Set<AgeId>> {
-  const out = new Map<CivId, Set<AgeId>>();
-  for (const p of players.all()) {
-    if (p.defeated) continue;
-    out.set(p.civ, (out.get(p.civ) ?? new Set<AgeId>()).add(p.age));
-  }
-  return out;
-}
-
-/** Lowest of `ages`, or undefined when empty. */
-function minAge(ages: readonly AgeId[]): AgeId | undefined {
-  return ages.length === 0 ? undefined : (Math.min(...ages) as AgeId);
-}

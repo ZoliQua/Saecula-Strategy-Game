@@ -12,6 +12,25 @@ raises the patch version.
 
 ### Added
 
+- **Visible loads and the fallen:** a villager who carries something now shows
+  it: a log bundle on the shoulder for wood, a sack with a golden glint for
+  gold, a basket of berries or grain for food (the grain basket after a farm,
+  the berries otherwise), small up to half a load and bigger above. The load
+  rides the walk with a slight bob and sway, follows the heading (mirrored
+  shoulder), hides during the work animation (the tools are in the hands) and
+  shows and hides together with the unit (fog, transport, town centre shelter);
+  it is lit like the unit. A fishing boat with a catch carries a fish heap on
+  deck. A fallen land unit (cavalry too) leaves its last death frame on the
+  ground, a little darker and greyer, for a minute, then fades out; at most
+  60 bodies stay solid (in a big battle the oldest fade sooner). A body shows
+  the unit's own sheet frame and does not keep that sheet in memory (it
+  vanishes with it), shows only on tiles you see right now, and clicks,
+  hovering and selection pass through it. Ships (they sink), buildings and the
+  king are as before; no blood. One small new texture strip (`load_items`,
+  about 90 KB with its normal map). No new switch. Looks only: play, the AI
+  and saves (schema 22) are unchanged. `perf:texmem` and `perf:frame` take
+  `--battle`, `perf:frame` also `--no-carry-fx`; `perf:texmem` reports
+  `loadMB` in every row.
 - **Life of buildings:** the flags painted on buildings (town centres,
   military buildings, towers, docks, markets, landmarks, Wonders) now fly in
   the wind: the pole stays in the building texture, the cloth is a separate,

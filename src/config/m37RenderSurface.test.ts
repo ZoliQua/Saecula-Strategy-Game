@@ -3,17 +3,17 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /*
- * M37–M41 render surface: the seasons' look, the weather effects, the
- * wildlife, the trails, the wind and the life of buildings are visual only. The headless match, the AI and the gameplay modules must
+ * M37–M42 render surface: the seasons' look, the weather effects, the
+ * wildlife, the trails, the wind, the life of buildings and the carried loads are visual only. The headless match, the AI and the gameplay modules must
  * not load them, or a sim would pull Phaser-side code (and could change
  * with the art). This test walks the runtime import graph (type-only
  * imports aside) from those entry points and fails when it reaches one of
- * the M37–M41 render modules.
+ * the M37–M42 render modules.
  */
 
 const SRC = join(process.cwd(), 'src');
 
-/** M37–M41 render, audio and art modules (relative to src/). */
+/** M37–M42 render, audio and art modules (relative to src/). */
 const RENDER_ONLY = [
   'scenes/game/SeasonDirector.ts',
   'scenes/game/MatchWeather.ts',
@@ -54,6 +54,11 @@ const RENDER_ONLY = [
   'ecs/systems/buildingFx/BuildingScaffold.ts',
   'ecs/systems/buildingFx/ForgeSparks.ts',
   'ecs/systems/buildingFx/forgeAnchors.ts',
+  'ecs/systems/CarryFxSystem.ts',
+  'ecs/systems/carry/LoadLayer.ts',
+  'ecs/systems/carry/carryView.ts',
+  'ecs/systems/carry/RemainsLayer.ts',
+  'iso/art/loadArt.ts',
 ];
 
 const isSource = (f: string) => f.endsWith('.ts') && !/\.(test|testkit|sim\.test)\.ts$/.test(f) && !f.endsWith('.d.ts');
@@ -95,7 +100,7 @@ function reachable(entries: string[]): Map<string, string[]> {
 
 const rel = (p: string) => relative(SRC, p).split(sep).join('/');
 
-describe('M37–M41 render modules stay out of headless and gameplay code', () => {
+describe('M37–M42 render modules stay out of headless and gameplay code', () => {
   // A pure render decision may live in src/game (game/flagWave.ts): it is not an entry itself.
   const entries = [
     ...filesIn(join(SRC, 'ai')),

@@ -12,6 +12,27 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Látható teher és az elesettek:** a falusi, ha visz valamit, azt látni is
+  lehet: fánál rönkköteg a vállán, aranynál aranyló fényű zsák, ételnél kosár
+  bogyóval vagy gabonával (farm után gabonával, egyébként bogyóval), fél
+  teherig kisebb, fölötte nagyobb. A teher járás közben enyhén billeg és
+  ring, az irányhoz igazodik (tükrözött váll-oldallal), a munka-animáció
+  alatt eltűnik (a kézben a szerszám van), és az egységgel együtt látszik és
+  tűnik el (köd, szállítóhajó, menedék a városházán); fényezve, mint az
+  egység. A halászhajó a fedélzetén halkupacot visz, ha van rakománya. Az
+  elesett szárazföldi egység (a lovas is) a halálanimáció utolsó képkockáját
+  egy percig a földön hagyja, kissé sötétebben és szürkébben, majd
+  elhalványul; egyszerre legfeljebb 60 test marad teljes erővel (nagy
+  csatában a legrégebbiek hamarabb halványulnak el). A test az egység saját
+  lapjának képkockáját mutatja, és a lapot nem tartja a memóriában (vele
+  együtt eltűnik), csak az éppen látott mezőn látszik, és a kattintás, az
+  egérre mutatás és a kijelölés átmegy rajta. A hajó (elsüllyed), az épület és
+  a király a régi módon; vér nincs. Egyetlen kis új textúra-szalag
+  (`load_items`, a normal mappel kb. 90 KB). Nincs új kapcsoló. Csak
+  megjelenés: a játékmenet, az AI és a mentés (22-es séma) változatlan. A
+  `perf:texmem` és a `perf:frame` új kapcsolója a `--battle`, a
+  `perf:frame`-é a `--no-carry-fx` is; a `perf:texmem` minden sorban kiírja a
+  `loadMB`-t.
 - **Az épületek élete:** az épületekre festett zászlók (városházák, katonai
   épületek, tornyok, kikötők, piacok, egyedi épületek, Csodák) lobognak a
   szélben: a rúd az épület textúrájában marad, a vászon egy külön, a

@@ -89,6 +89,11 @@ export function unitArtKey(baseKey: string, civId: CivId): string {
   return `${baseKey}${civ(civId)}`;
 }
 
+/** Texture key of a unit sheet's team mask (drawn on top, tinted with the player colour). */
+export function teamMaskKey(key: string): string {
+  return `${key}#team`;
+}
+
 /** A civ-qualified texture and the group it belongs to (base + team variants / mask / shadow). */
 export interface CivArtKey {
   readonly civ: CivId;
