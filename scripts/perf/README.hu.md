@@ -14,6 +14,10 @@ telepítsd:
 npm i --no-save playwright && npx playwright install chromium
 ```
 
+Ha a Playwright megvan, de a saját böngésző-változata nincs telepítve, a
+`PERF_CHROMIUM` környezeti változó adhat meg egy Chromium-programot (például
+egy régebbi Playwright fej nélküli héjat).
+
 ## Textúra-memória
 
 ```sh
@@ -25,7 +29,10 @@ A szkript elindít egy meccset, majd minden nagyításon
 legrosszabb összeget tartja meg. Minden textúra a képével és a normal
 mapjével együtt szélesség × magasság × 4 bájtnak számít. A terep-darabok
 külön is szerepelnek, azzal együtt, hogy hány van teljes, háromnegyedes és
-fél felbontásban a memóriában.
+fél felbontásban a memóriában, és külön a tetők hó-rétegei (`snow~*`, csak a
+saját képük: az épület normal mapjét kölcsönzik) és az időjárás
+részecske-textúrái (`fx_weather_*`); a JSON az összeget a textúrakulcs
+előtagja szerint is csoportosítja.
 
 A csúcsot a szkript a textúra-kerettel veti össze: szárazföldi térképen
 256 MB, tengeres térképen (ahol hajó építhető) 400 MB (CLAUDE.md 10.).
@@ -74,5 +81,10 @@ hibánál 1-es kóddal lép ki.
 | `--gpu` | A Chromium alapértelmezett GL-motorja |
 | `--ships` | csak a texmem: mérés előtt minden játékosnak egy-egy hajó minden típusból |
 | `--trade` | csak a texmem: minden játékos a 2. korban, kész piaccal, egyedi épülettel és kereskedőkocsival (M17) |
+| `--winter` | csak a texmem: rögzített tél, kényszerített havazással; minden városházát meglátogat, majd a tetők hó-gyorsítótárát (`SNOW_OVERLAY.max`) a legnagyobb épület-sziluettekből tölti fel — a hó legrosszabb esete (M37). Nézőpontonként 6 s várakozás |
+| `--tour` | csak a texmem: ugyanezek a látogatások és várakozások tél nélkül, a `--winter` egyenlő idejű összevetéséhez |
+| `--season` | csak a frametime: rögzített évszak (`summer`, `winter`…) |
+| `--weather` | csak a frametime: kényszerített időjárás a bemelegítés után (`clear`, `rain`, `storm`, `snow`, `fog`), 16×-os sebességgel beúsztatva a mintavétel előtt |
+| `--onset` | csak a frametime (télen): mintavétel közben 2 s-onként minden tető hó-rétegét eldobja és újrafesti |
 
 Az eredmény JSON-ként a `scripts/perf/results/` alá kerül (a git figyelmen kívül hagyja).

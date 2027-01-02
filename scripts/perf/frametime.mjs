@@ -1,6 +1,10 @@
 // Frame CPU time (M10): main-thread ms from Phaser's pre-step to post-render, per frame. Usage:
 //   node scripts/perf/frametime.mjs [--scenario medium4] [--size 1280x720] [--warmup 10] [--seconds 30]
-//        [--timescale 4] [--url http://localhost:5173/] [--gpu]
+//        [--timescale 4] [--url http://localhost:5173/] [--gpu] [--season summer|winter|…] [--weather storm|snow|…]
+// --season fixes the setup season (M37; default: the scenario's, i.e. cycling); --weather forces the
+// weather after the warm-up (window.__weather) and waits until it has faded in, before sampling.
+// --onset (with a winter season) frees every roof snow overlay and brings the snow back every 2 s
+// while sampling, so the time-sliced overlay paints of winter's start fall inside the sample.
 // The match first runs `warmup` game minutes faster (window.__timeScale) so armies exist, then is
 // sampled at normal speed. Software GL (the default headless backend) inflates render time: compare
 // runs made the same way, or pass --gpu on a machine with a GPU. Without a GPU the game renders a few
@@ -9,12 +13,16 @@ import { devServer, loadPlaywright, openPage, parseArgs, SCENARIOS, startMatch, 
 
 const args = parseArgs();
 const scenario = String(args.scenario ?? 'medium4');
-const setup = SCENARIOS[scenario];
-if (!setup) throw new Error(`unknown scenario ${scenario} (${Object.keys(SCENARIOS).join(', ')})`);
+const base = SCENARIOS[scenario];
+if (!base) throw new Error(`unknown scenario ${scenario} (${Object.keys(SCENARIOS).join(', ')})`);
 const [width, height] = String(args.size ?? '1280x720').split('x').map(Number);
 const warmupMin = Number(args.warmup ?? 10);
 const seconds = Number(args.seconds ?? 30);
 const timeScale = Number(args.timescale ?? 4);
+const season = args.season ? String(args.season) : null;
+const weather = args.weather ? String(args.weather) : null;
+const setup = season ? { ...base, season } : base;
+const onset = !!args.onset;
 
 const pw = await loadPlaywright();
 const server = await devServer(args.url);
@@ -31,6 +39,21 @@ try {
     }
     await page.evaluate(() => window.__timeScale?.(1));
   }
+  if (weather) {
+    await page.evaluate((w) => window.__weather?.(w), weather);
+    // WEATHER.fadeMs of game time: run it at 16× so the weather is fully in before sampling.
+    await page.evaluate(() => window.__timeScale?.(16));
+    await page.waitForTimeout(15_000);
+    await page.evaluate(() => window.__timeScale?.(1));
+    await page.waitForTimeout(3000);
+    const alive = await page.evaluate(() =>
+      window.__game.scene
+        .getScene('GameScene')
+        .children.list.filter((o) => o.type === 'ParticleEmitter')
+        .reduce((a, e) => a + e.getAliveParticleCount(), 0),
+    );
+    console.log(`weather forced: ${weather}, ${alive} particles alive`);
+  }
   await page.evaluate(() => {
     const g = window.__game;
     const samples = [];
@@ -39,7 +62,17 @@ try {
     g.events.on('postrender', () => start && samples.push(performance.now() - start));
     window.__frameSamples = samples;
   });
+  if (onset) {
+    await page.evaluate(() => {
+      const runner = window.__game.scene.getScene('GameScene').runner;
+      window.__onset = setInterval(() => {
+        runner.setSnow(0);
+        runner.setSnow(1);
+      }, 2000);
+    });
+  }
   await page.waitForTimeout(seconds * 1000);
+  if (onset) await page.evaluate(() => clearInterval(window.__onset));
   const r = await page.evaluate(() => {
     const s = [...window.__frameSamples].sort((a, b) => a - b);
     const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0;
@@ -55,7 +88,7 @@ try {
   });
   const round = (x) => Math.round(x * 100) / 100;
   console.log(`${r.frames} frames: avg ${round(r.avg)} ms, p95 ${round(r.p95)} ms, worst ${round(r.worst)} ms; ${r.entities} world entities (resources included) at ${round(r.gameMinutes)} game min`);
-  const path = writeResult(`frametime-${scenario}-${width}x${height}`, { scenario, setup, viewport: [width, height], warmupMin, seconds, gpu: !!args.gpu, ...r, errors });
+  const path = writeResult(`frametime-${scenario}${season ? '-' + season : ''}${weather ? '-' + weather : ''}${onset ? '-onset' : ''}-${width}x${height}`, { scenario, setup, season, weather, onset, viewport: [width, height], warmupMin, seconds, gpu: !!args.gpu, ...r, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {
