@@ -123,3 +123,31 @@ export function emission(alive: number, lifeMs: number): { frequency: number; qu
   const quantity = Math.max(1, Math.ceil((perSec * 16) / 1000));
   return { frequency: (quantity * 1000) / perSec, quantity };
 }
+
+/** Wanted alive count and hard cap of each precipitation emitter (splashes count as drops). */
+export interface Precipitation {
+  readonly rain: number;
+  readonly splash: number;
+  readonly snow: number;
+  /** maxAliveParticles per emitter: never 0 (Phaser reads 0 as "no limit"), summed ≤ WEATHER.maxDrops. */
+  readonly caps: { readonly rain: number; readonly splash: number; readonly snow: number };
+}
+
+/**
+ * Splits `p.rate` into rain streaks, splashes and flakes, and shares one budget of
+ * WEATHER.maxDrops between the three emitters' caps (each gets ~15 % headroom over its
+ * wanted count, scaled down together when they would overrun the budget).
+ */
+export function precipitation(p: WeatherFxParams, budget: number = WEATHER.maxDrops): Precipitation {
+  const drops = p.kind === 'rain' ? Math.round(p.rate) : 0;
+  const splash = Math.round(drops * WEATHER_FX.rain.splashShare);
+  const rain = drops - splash;
+  const snow = p.kind === 'snow' ? Math.round(p.rate) : 0;
+  const want = [rain, splash, snow].map((a) => (a >= 1 ? Math.ceil(a * 1.15) + 2 : 0));
+  const idle = want.filter((c) => c === 0).length;
+  const room = Math.max(0, budget - idle);
+  const total = want.reduce((a, b) => a + b, 0);
+  const k = total > room ? room / total : 1;
+  const [cr, cs, cn] = want.map((c) => (c === 0 ? 1 : Math.max(1, Math.floor(c * k)))) as [number, number, number];
+  return { rain, splash, snow, caps: { rain: cr, splash: cs, snow: cn } };
+}

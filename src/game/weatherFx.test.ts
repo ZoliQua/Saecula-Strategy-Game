@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { WEATHER, WEATHER_FX } from '../config/visual';
 import { seasonAt } from './seasons';
 import type { Weather, WeatherState } from './weather';
-import { emission, flashAlpha, strikeIn, strikeSlot, weatherFxParams } from './weatherFx';
+import { emission, flashAlpha, precipitation, strikeIn, strikeSlot, weatherFxParams } from './weatherFx';
+import { WEATHER_KINDS } from './weather';
 
 const full = (w: Weather): WeatherState => ({ current: w, previous: w, fade: 1 });
 const summer = seasonAt(0, 'summer');
@@ -122,5 +123,33 @@ describe('emission', () => {
     expect(emission(0, 400)).toBeNull();
     expect(emission(0.4, 400)).toBeNull();
     expect(emission(10, 0)).toBeNull();
+  });
+});
+
+describe('precipitation', () => {
+  it('the three emitter caps share one WEATHER.maxDrops budget over every weather pair, fade step and season', () => {
+    let peak = 0;
+    for (const season of [summer, winter, seasonAt(0, 'autumn'), seasonAt(0, 'spring')])
+      for (const previous of WEATHER_KINDS)
+        for (const current of WEATHER_KINDS)
+          for (let i = 0; i <= 20; i++) {
+            const q = precipitation(weatherFxParams({ current, previous, fade: i / 20 }, season));
+            const sum = q.caps.rain + q.caps.splash + q.caps.snow;
+            expect(sum).toBeLessThanOrEqual(WEATHER.maxDrops);
+            for (const c of Object.values(q.caps)) expect(c).toBeGreaterThanOrEqual(1);
+            expect(q.rain + q.splash + q.snow).toBeLessThanOrEqual(WEATHER.maxDrops);
+            peak = Math.max(peak, sum);
+          }
+    // A full storm uses (nearly) the whole budget.
+    expect(peak).toBeGreaterThan(WEATHER.maxDrops * 0.9);
+  });
+
+  it('splashes are part of the drops, and a small shower keeps headroom over its wanted count', () => {
+    const q = precipitation(weatherFxParams(full('rain'), summer));
+    expect(q.rain + q.splash).toBe(Math.round(weatherFxParams(full('rain'), summer).rate));
+    expect(q.caps.rain).toBeGreaterThan(q.rain);
+    expect(q.caps.splash).toBeGreaterThan(q.splash);
+    expect(q.snow).toBe(0);
+    expect(q.caps.snow).toBe(1);
   });
 });

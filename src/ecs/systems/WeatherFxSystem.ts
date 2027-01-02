@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { WEATHER, WEATHER_FX } from '../../config/visual';
+import { WEATHER_FX } from '../../config/visual';
 import type { SeasonState } from '../../game/seasons';
 import type { WeatherState } from '../../game/weather';
-import { emission, flashAlpha, strikeIn, strikeSlot, weatherFxParams, weatherWeight, type Strike, type WeatherFxParams } from '../../game/weatherFx';
+import { emission, flashAlpha, precipitation, strikeIn, strikeSlot, weatherFxParams, weatherWeight, type Precipitation, type Strike, type WeatherFxParams } from '../../game/weatherFx';
 import { WEATHER_KEYS, generateWeatherArt } from '../../iso/art/weatherArt';
 import { tileToScreen } from '../../iso/coordinates';
 import { liveView, type ViewRect } from '../../iso/liveView';
@@ -162,20 +162,19 @@ export class WeatherFxSystem {
     const view = liveView(cam);
     this.zk = 1 / cam.zoom;
     this.slant = WEATHER_FX.rain.slantDeg * (0.35 + 0.65 * p.wind);
-    this.updateRain(p, view);
-    this.updateSnow(p, view);
+    const q = precipitation(p);
+    this.updateRain(q, view);
+    this.updateSnow(p, q, view);
     this.updateVeil(p, view, realMs);
     this.updateLightning(p, view, realMs, gameMs);
     this.sound?.update(realMs);
   }
 
-  private updateRain(p: WeatherFxParams, view: ViewRect): void {
+  private updateRain(q: Precipitation, view: ViewRect): void {
     const r = WEATHER_FX.rain;
-    const drops = p.kind === 'rain' ? Math.round(p.rate) : 0;
-    const splashes = Math.round(drops * r.splashShare);
-    this.retune(this.rain, 'rain', drops - splashes, (r.lifeMs[0] + r.lifeMs[1]) / 2);
-    this.retune(this.splash, 'splash', splashes, 260);
-    if (drops === 0) return;
+    this.retune(this.rain, 'rain', q.rain, q.caps.rain, (r.lifeMs[0] + r.lifeMs[1]) / 2);
+    this.retune(this.splash, 'splash', q.splash, q.caps.splash, 260);
+    if (q.rain + q.splash === 0) return;
     // Born anywhere a streak can fall into view from: above it, and upwind.
     const fall = (lerp(r.speed, 0.5) * this.zk * lerp(r.lifeMs, 0.5)) / 1000;
     const dx = fall * Math.sin(this.slant * DEG);
@@ -183,11 +182,10 @@ export class WeatherFxSystem {
     this.splashZone.setTo(view.x, view.y, view.width, view.height);
   }
 
-  private updateSnow(p: WeatherFxParams, view: ViewRect): void {
+  private updateSnow(p: WeatherFxParams, q: Precipitation, view: ViewRect): void {
     const s = WEATHER_FX.snow;
-    const flakes = p.kind === 'snow' ? Math.round(p.rate) : 0;
-    this.retune(this.snow, 'snow', flakes, (s.lifeMs[0] + s.lifeMs[1]) / 2);
-    if (flakes > 0) {
+    this.retune(this.snow, 'snow', q.snow, q.caps.snow, (s.lifeMs[0] + s.lifeMs[1]) / 2);
+    if (q.snow > 0) {
       const drift = s.driftPx * p.wind * 7 * this.zk;
       this.snowZone.setTo(view.x - drift, view.y - 60 * this.zk, view.width + drift, view.height + 60 * this.zk);
     }
@@ -259,17 +257,17 @@ export class WeatherFxSystem {
     this.setLight(p.ambientScale * (1 + boost));
   }
 
-  /** Emitter timing for about `alive` particles; touched only when the wanted count moves. */
-  private retune(e: Phaser.GameObjects.Particles.ParticleEmitter, key: keyof WeatherFxSystem['emitted'], alive: number, lifeMs: number): void {
-    if (this.emitted[key] === alive) return;
+  /** Emitter timing for about `alive` particles under its share of the drop budget; touched only when either moves. */
+  private retune(e: Phaser.GameObjects.Particles.ParticleEmitter, key: keyof WeatherFxSystem['emitted'], alive: number, cap: number, lifeMs: number): void {
+    if (this.emitted[key] === alive && e.maxAliveParticles === cap) return;
     this.emitted[key] = alive;
+    e.maxAliveParticles = cap;
     const em = emission(alive, lifeMs);
     if (!em) {
       // The last drops fall out on their own.
       e.stop();
       return;
     }
-    e.maxAliveParticles = Math.min(WEATHER.maxDrops, Math.ceil(alive * 1.15) + 2);
     e.setFrequency(em.frequency, em.quantity);
     if (!e.emitting) e.start();
   }
