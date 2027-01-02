@@ -12,6 +12,21 @@ Az 1.0 előtt egy új mérföldkő vagy nagyobb funkciócsomag a középső
 
 ### Új
 
+- **Évszakok és időjárás:** a beállítóképernyő új „Évszak” sora: váltakozó
+  (alapértelmezett: tavasz, nyár, ősz és tél, egyenként 15 játékperc,
+  tavasszal indul) vagy egy rögzített évszak. Tavasszal élénkebb zöld és
+  virágzás, ősszel arany, narancs és rozsdaszínű fák, télen hó a földön és
+  minden tetőn, kopasz lombhullató fák és hidegebb víz. Az eső, a villámló,
+  mennydörgő zivatar, a havazás (csak télen) és a köd a térkép magjából
+  számolt menetrend szerint jön, eső- és szélhanggal; esőben és ködben a fény
+  kicsit tompább. Az óra melletti jel az évszakot és az időjárást mutatja
+  („Ősz · eső”), a súgója az évszakból hátralévő perceket. A megjelenítési
+  beállítások új „Időjárás-effektek” kapcsolója kikapcsolva elveszi a
+  részecskéket, a villámlást, a fénytompítást és az időjárás hangját; az
+  évszak színei maradnak. Csak megjelenés: a mozgás, a látótáv, a gyűjtés, a
+  harc és az AI változatlan. A kampány küldetései és a régi mentések nyáron
+  futnak, és úgy néznek ki, mint eddig. A mentés sémája 22. A `perf:texmem`
+  új kapcsolója a `--winter`.
 - **Városharang:** a kijelölt saját, kész városháza „Harang” gombjára a
   20 mezőn belüli falusiak abbahagyják a munkát, és a legközelebbi városházába
   menekülnek, ahol van hely (városházánként 10). Amíg bent vannak, a városháza

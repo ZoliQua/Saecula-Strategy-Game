@@ -3270,6 +3270,80 @@ gyűjtés, harc), az AI, a szimulációk és a körmérkőzés bitre változatla
   < 1 MB; mérve télen, havazásban a `scripts/perf/texmem.mjs`-szel. Képkocka-CPU:
   a 96×96, 4 játékosos eset p95-e havazásban és zivatarban legfeljebb 1 ms-mal
   nő; JS-bundle < 2 MB gzip.
+- **Állapot (2027-01-02):** kész, egy keret-túllépéssel (lásd lent: képkocka-CPU).
+  Évszak és időjárás: `src/game/seasons.ts` (`seasonAt`, áttűnés smoothstep-pel,
+  a nem véges idő 0), `src/game/weather.ts` (`weatherAt`: szakaszonként a magból
+  és a szakasz sorszámából húzott időjárás, a szakasz elejének évszakával;
+  gyakoriság tavasszal / nyáron / ősszel / télen derült .45/.6/.3/.4, eső
+  .35/.15/.3/0, zivatar .05/.2/.05/0, havazás csak télen .4, köd .15/.05/.35/.2),
+  `src/game/seasonGrade.ts`, `src/game/weatherFx.ts` (tiszta paraméterek,
+  determinisztikus villámlás 7 s-os játékidő-szeletekben). Színátalakítás:
+  `src/iso/art/lighting/isoLightFrag.ts` és két évszak-csővezeték (`IsoLightSeason`
+  a terepnek és a szirteknek, `IsoLightSeasonFoliage` a fáknak és bokroknak —
+  Claude döntése: egy árnyaló nem tudja megkülönböztetni a terep és a lomb
+  képpontjait); nyáron a régi csővezeték fut, a kép bitre a régi, és a tétlen
+  évszak-csővezetékek nem dolgoznak (`seasonGate.ts`). `SeasonDirector` és
+  `MatchWeather` (`src/scenes/game/`) köti be a meccsbe; a menü, a bemutatók, a fej
+  nélküli meccs és az AI nem importálja. Hó a tetőkön: a festő a tető-lapokat
+  naplózza (`lighting/roofFaces.ts`), `art/snowOverlayArt.ts` (fél felbontás, 2×2
+  részminta, a később festett lap takar), `iso/snowTextures.ts` (`snow~<sziluett>`,
+  a csapatszín-változatok közösek, LRU 24, a forrás normal map-jét kölcsönzi),
+  `BuildingSnow`; a festés folytatható, képkockánként `SNOW_OVERLAY.paintBudgetMs`
+  (1,5 ms) időkeretben (Claude döntése az átnézés után: egy teljes festés Node-ban
+  akár 50 ms volt), és amikor a hó 0-ra fogy, minden réteg felszabadul (nyáron
+  nincs `snow~` textúra). Időjárás: `iso/art/weatherArt.ts`, `WeatherFxSystem`
+  (közös részecske-keret ≤ `WEATHER.maxDrops` 600, köd-fátyol, villámlás,
+  fénytompítás a `LightManager.setAmbientScale`-lel), `audio/WeatherAudio.ts`
+  (eső- és szélzaj hurokban, mennydörgés), „Időjárás-effektek” kapcsoló, HUD-jel
+  (`ui/panels/SeasonChip.ts`), fejlesztői `window.__weather(fajta)`.
+  `schemaVersion` 22 valódi v21-mentéssel; a hibás `season` beállítás
+  „váltakozó” lesz, a kampány és a régi mentés „nyár”. Claude döntései: a
+  kikapcsoló az időjárás hangját is elnémítja; az eső, a hó és a fátyol a
+  térkép rombuszára vágva (nem rajzol a térképen kívüli ürességre); az eső és a
+  hó a világhoz rögzített részecske a kamera nézetében; betöltéskor a már elmúlt
+  villám nem ismétlődik; az időjárás a canvas-rajzolón is látszik, a szín és a
+  hó ott nem. Mérve (`scripts/perf/`, 1280×720): JS-bundle **0,86 MB** gzip.
+  Textúra (swiftshader; a `texmem.mjs --winter` télen, havazásban indul, a hat
+  városházát meglátogatja, majd a hó-gyorsítótárat a 24 legnagyobb épület-sziluett
+  rétegével tölti fel — a legrosszabb eset; az új `--tour` ugyanezt teszi tél
+  nélkül, az egyenlő idejű összevetéshez): `distinct6` 195,4 → **199,6 MB**
+  (a 24 hó-réteg 4,2 MB, a részecske-textúrák 0,3 MB minden évszakban);
+  `naval6 --ships --trade --winter` **395,0 MB** ≤ 400 (hó 3,5 MB). Ugyanaz
+  `--tour`-ral, tél nélkül, **403,8 MB** — a túllépés nem a hóé: a hosszabb
+  (~5 perces) mérés alatt a Nehéz AI-k újabb egységlapjai (lándzsás 5,5, szerzetes
+  3,3, számszeríjász 3,3 MB…) is betöltődtek; a régi, rövidebb protokollal ugyanebben
+  a munkamenetben 391,6 MB (tél nélkül) és 387,6 MB (télen, a feltöltés nélkül 4
+  réteggel). A tengeres legrosszabb eset tehát továbbra is a 400 MB-os keret
+  szélén áll (M21: 396,5), az M37 legfeljebb ~4,5 MB-ot tesz hozzá; a
+  `SNOW_OVERLAY.max` nem változott. Képkocka-CPU (`frametime.mjs`, `medium4`, fej
+  nélküli Chrome GPU-val, 1 játékperc bemelegítés 4×-en és 15 s 16×-on az
+  áttűnéshez, majd 30 s mintavétel ~5,7 játékpercnél; az új `--season`,
+  `--weather` és `--onset` kapcsolókkal; ismétlésenként a p95): nyár, derült 7,4 /
+  8,5 / 8,5 / 7,8 / 6,9 / 6,9 ms (medián 7,6); tél, havazás 11,9 / 9,5 / 8,7 / 9,9
+  (medián 9,7); tél, zivatar 11,3 / 9,8 / 10,1 / 9,9 (medián 10,0); bontás: tél
+  derülttel (csak a színátalakítás és a hó) 8,6 / 8,4, nyár havazással (csak a
+  részecskék) 8,2 / 8,6; a tél kezdete (`--onset`: 2 s-onként minden hó-réteg
+  újrafestése) 8,3 / 8,1 — a festés-hullám nem látszik, ezért a
+  `paintBudgetMs` 1,5 maradt. **A p95 a fej nélküli mérésben havazásban kb. +2,
+  zivatarban kb. +2,4 ms-mal nő, a +1 ms-os keret fölött;** a színátalakítás és a
+  részecskék kb. 0,8–0,9 ms-mal járulnak hozzá, a képkockák száma 30 s alatt
+  ~470-ről ~330–400-ra esik (a GPU kitöltése: évszak-árnyaló, részecskék). A
+  fej nélküli Chrome ~11–16 képkockát rajzol másodpercenként, és ugyanazon
+  feltétel ismétlései között ±2 ms a szórás; a medián képkocka (p50) egy rövid
+  próbában minden feltételben 0,8 ms, a rajzhívások száma télen nem nő (55 → 46).
+  Valódi Chrome-ablakban mérendő (mint az 1.0 kiadási feltétele, 2. pont); ha ott
+  is túllép, a `WEATHER.maxDrops` csökkentése vagy az évszak-árnyaló zajának
+  egyszerűsítése a következő lépés (tulajdonosi döntés). A teljes tesztcsomag
+  4905 teszt (3 kihagyott), `smoke:input` 5/5, a szimulációk és a
+  rajz-rögzítések változatlanok. Ismert, nyitva hagyott apróságok: a forrás
+  visszaolvasása (`getImageData`) egy egységként fut (swiftshaderen 6–28 ms, GPU-n
+  0,3–0,8 ms); ha egy nézetben 24-nél több különböző sziluett látszik, a használt
+  rétegek a keret fölé is mehetnek (használtat az LRU nem dob el); a kopasz fák
+  árnyéka és kijelölési alakja a nyári sprite-é; a canvas-rajzolón nincs hideg víz;
+  havazásról esőre váltáskor a pelyhek néhány másodpercig a keret fölött élnek;
+  derült időben halk szélzaj szól; újra bekapcsolt effekteknél egy elmúlt villám
+  egyszer felvillanhat; a `GameScene.ts` 502 soros; a kinézetet csak fej
+  nélküli képernyőképek ellenőrizték (tesztjáték kell).
 
 **Becsült munkaóra szólóban, parttime (heti ~10-15h):**
 - M0-M1: 4-6 hét
