@@ -79,7 +79,7 @@ stopped and saved, and "Reload and continue" loads the same match. It prints
 | `--trade` | texmem only: every player at age 2 with a finished market, its landmark and a trade cart (M17) |
 | `--winter` | texmem only: a fixed winter with forced snowfall; visits every town centre, then fills the roof snow cache (`SNOW_OVERLAY.max`) from the largest building silhouettes — the snow worst case (M37). Settles 6 s per view point |
 | `--tour` | texmem only: the same town visits and settle time without winter, the fair baseline for `--winter` |
-| `--season` | frametime only: fixed setup season (`summer`, `winter`…) |
+| `--season` | frametime only: fixed setup season (`cycle`, `spring`, `summer`, `autumn`, `winter`) |
 | `--weather` | frametime only: forced weather after the warm-up (`clear`, `rain`, `storm`, `snow`, `fog`), faded in at 16× before sampling |
 | `--onset` | frametime only (winter): frees and repaints every roof snow overlay every 2 s while sampling |
 

@@ -94,7 +94,7 @@ try {
   console.log(`peak ${peak.totalMB} MB at zoom ${peak.zoom}; match start ${(loadMs / 1000).toFixed(1)} s`);
   console.log(`${withinBudget ? 'WITHIN' : 'OVER'} the ${sea ? 'water' : 'land'} map budget of ${budgetMB} MB`);
   if (!withinBudget) process.exitCode = 1;
-  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, tour, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
+  const path = writeResult(`texmem-${scenario}${winter ? '-winter' : tour ? '-tour' : ''}-${width}x${height}`, { scenario, setup, ships: !!args.ships, trade: !!args.trade, winter, tour, civs: civs ?? tradeCivs, sea, budgetMB, withinBudget, viewport: [width, height], loadMs, rows, peak, errors });
   console.log(`written ${path}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {

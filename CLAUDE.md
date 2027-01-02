@@ -3313,9 +3313,12 @@ gyűjtés, harc), az AI, a szimulációk és a körmérkőzés bitre változatla
   (~5 perces) mérés alatt a Nehéz AI-k újabb egységlapjai (lándzsás 5,5, szerzetes
   3,3, számszeríjász 3,3 MB…) is betöltődtek; a régi, rövidebb protokollal ugyanebben
   a munkamenetben 391,6 MB (tél nélkül) és 387,6 MB (télen, a feltöltés nélkül 4
-  réteggel). A tengeres legrosszabb eset tehát továbbra is a 400 MB-os keret
-  szélén áll (M21: 396,5), az M37 legfeljebb ~4,5 MB-ot tesz hozzá; a
-  `SNOW_OVERLAY.max` nem változott. Képkocka-CPU (`frametime.mjs`, `medium4`, fej
+  réteggel). **A tengeres eredmény (395,0 ≤ 400) a keret szélén áll, és nincs
+  egyenlő feltételű párral igazolva:** az egyetlen azonos protokollú pár (télen
+  395,0, tél nélkül 403,8) a hosszabb futás AI-egységlapjai miatt nem vethető
+  össze; a hó és az időjárás része a textúra-összesítő szerint ~4,5 MB (4,2 +
+  0,3), a tengeres forgatókönyv futásonkénti szórása viszont nagyobb, mint a
+  tartalék (M21: 396,5). A `SNOW_OVERLAY.max` nem változott. Képkocka-CPU (`frametime.mjs`, `medium4`, fej
   nélküli Chrome GPU-val, 1 játékperc bemelegítés 4×-en és 15 s 16×-on az
   áttűnéshez, majd 30 s mintavétel ~5,7 játékpercnél; az új `--season`,
   `--weather` és `--onset` kapcsolókkal; ismétlésenként a p95): nyár, derült 7,4 /
@@ -3333,7 +3336,12 @@ gyűjtés, harc), az AI, a szimulációk és a körmérkőzés bitre változatla
   próbában minden feltételben 0,8 ms, a rajzhívások száma télen nem nő (55 → 46).
   Valódi Chrome-ablakban mérendő (mint az 1.0 kiadási feltétele, 2. pont); ha ott
   is túllép, a `WEATHER.maxDrops` csökkentése vagy az évszak-árnyaló zajának
-  egyszerűsítése a következő lépés (tulajdonosi döntés). A teljes tesztcsomag
+  egyszerűsítése a következő lépés (tulajdonosi döntés). **Claude döntése:** a grafika (évszak-
+  színátalakítás, tetőhó, részecskék) változatlan marad, mert a grafikai minőség
+  az első; a fej nélküli +2,1 / +2,4 ms a +1 ms-os célt nem teljesíti, de a
+  legrosszabb p95 (10,0 ms) jóval a 60 FPS-hez tartozó 16,7 ms alatt van; a
+  valódi Chrome-ablakos mérés dönt, és ha az is túllép, a `WEATHER.maxDrops`
+  csökkentése vagy az évszak-árnyaló zajának egyszerűsítése a tulajdonos döntése. A teljes tesztcsomag
   4905 teszt (3 kihagyott), `smoke:input` 5/5, a szimulációk és a
   rajz-rögzítések változatlanok. Ismert, nyitva hagyott apróságok: a forrás
   visszaolvasása (`getImageData`) egy egységként fut (swiftshaderen 6–28 ms, GPU-n

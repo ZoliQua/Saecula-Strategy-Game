@@ -83,7 +83,7 @@ hibánál 1-es kóddal lép ki.
 | `--trade` | csak a texmem: minden játékos a 2. korban, kész piaccal, egyedi épülettel és kereskedőkocsival (M17) |
 | `--winter` | csak a texmem: rögzített tél, kényszerített havazással; minden városházát meglátogat, majd a tetők hó-gyorsítótárát (`SNOW_OVERLAY.max`) a legnagyobb épület-sziluettekből tölti fel — a hó legrosszabb esete (M37). Nézőpontonként 6 s várakozás |
 | `--tour` | csak a texmem: ugyanezek a látogatások és várakozások tél nélkül, a `--winter` egyenlő idejű összevetéséhez |
-| `--season` | csak a frametime: rögzített évszak (`summer`, `winter`…) |
+| `--season` | csak a frametime: rögzített évszak (`cycle` — váltakozó, `spring`, `summer`, `autumn`, `winter`) |
 | `--weather` | csak a frametime: kényszerített időjárás a bemelegítés után (`clear`, `rain`, `storm`, `snow`, `fog`), 16×-os sebességgel beúsztatva a mintavétel előtt |
 | `--onset` | csak a frametime (télen): mintavétel közben 2 s-onként minden tető hó-rétegét eldobja és újrafesti |
 
